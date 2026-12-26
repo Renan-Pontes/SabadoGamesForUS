@@ -1,5 +1,4 @@
 import {
-  actedIds,
   allOnlineActed,
   answerDeadline,
   deadlineIn,
@@ -10,756 +9,587 @@ import {
   refreshActed,
   sameIds,
   shuffle,
-  tally,
   timeUp,
-  topIds,
-  topUnique,
-  type TallyEntry,
+  withActed,
 } from '../../engine/helpers'
 import type { BaseState, EngineCtx, HalloweenEngine } from '../../engine/types'
-import { CITY_NOTES, EPITAPHS, KILLER_NOTES } from './content'
+import { makeClue, suspicion, type Clue, type PublicFacts } from './clues'
 
 /**
- * 🔪 Cidade Dorme — dedução social em que ninguém fecha o olho.
+ * Motor da "Cidade Dorme" (Virada 2027).
  *
- * Toda noite TODO MUNDO mexe no celular ao mesmo tempo (a tela é igual para
- * todos, só o título muda): o assassino escolhe quem morre, o detetive
- * investiga, o anjo protege, o cidadão aposta em quem é o assassino e os
- * mortos assombram. De manhã a TV narra o estrago; de dia a cidade conversa
- * e vota em quem sai.
+ * Festa de réveillon numa casa de praia. A cada hora a luz cai: no escuro, os
+ * PENETRAS fazem um convidado capotar de sono. A luz volta, a TV dá uma pista
+ * verdadeira, a turma conversa e expulsa alguém. Os convidados vencem tirando
+ * todos os penetras antes da meia-noite; se sobrar um, os penetras vencem.
  *
- *   roles (20 s) ─► night (60 s) ─► morning (10–26 s) ─► day (2–4 min) ─► vote (45 s) ─► verdict (10 s)
- *                     ▲                  └─ assassinos empataram em número ─► end            │
- *                     └───────────────────── próxima noite ◄── ninguém venceu ◄──────────────┘
- *                                                               └─ alguém venceu (ou 10ª noite) ─► end
+ * Ninguém fica de fora: quem dormiu (ou foi expulso à toa) vira SONÂMBULO —
+ * escolhe de quem a próxima pista vai falar, murmura um nome na conversa e
+ * vale meio voto. Penetra expulso continua ajudando os comparsas no escuro.
  *
- * Os papéis, os recados e as descobertas moram no `private` de cada um — o
- * público só ganha o que a cidade inteira pode saber (quem morreu, os votos,
- * o bilhete do assassino). No fim, tudo é revelado em `final`.
- *
- * Como todo motor: `step` é puro e idempotente, devolve o MESMO objeto quando
- * nada muda, trata `skip` como prazo vencido (`timeUp`) e nunca espera por
- * quem está offline.
+ * Fases: roles → [ night → morning → clue → day → vote → (runoff) → verdict ] → end
  */
 
-/** Ver o papel: acaba antes quando todo mundo toca "Entendi". */
-export const ROLES_SECONDS = 20
-export const NIGHT_SECONDS = 60
-export const VOTE_SECONDS = 45
-export const VERDICT_SECONDS = 10
-/**
- * Manhã: base + extra se alguém morreu + o tempo de a voz lenta ler cada
- * bilhete e as assombrações — com teto, para a cidade não cochilar.
- */
-export const MORNING_SECONDS = 10
-export const MORNING_DEATH_SECONDS = 4
-/** Por bilhete: "Um bilhete foi encontrado:" + ~1 s a cada 12 letras do bilhete. */
-export const MORNING_NOTE_SECONDS = 3
-export const MORNING_NOTE_CHARS_PER_SECOND = 12
-/** A voz cita até 3 assombrados ("A, B, C e mais 2"). */
-export const MAX_SPOKEN_HAUNTS = 3
-export const MORNING_MAX_SECONDS = 40
-export const DAY_CHOICES = [2, 3, 4] as const
-export const DEFAULT_DAY_MINUTES = 3
-/** Votos mínimos para alguém sair da cidade (e sem empate). */
-export const MIN_VOTES = 2
-/** Trava de segurança: depois da 10ª noite os assassinos fogem (vitória deles). */
-export const MAX_ROUNDS = 10
-/** Tamanho máximo de um recado (em caracteres). */
-export const NOTE_MAX = 80
-/** No máximo 3 bilhetes para a cidade por noite (são no máximo 3 assassinos). */
-export const MAX_CITY_NOTES = 3
+export type Role = 'crasher' | 'gossip' | 'coffee' | 'guest'
 
-export type Role = 'killer' | 'detective' | 'angel' | 'citizen'
-export type Team = 'city' | 'killers'
-export type Phase = 'roles' | 'night' | 'morning' | 'day' | 'vote' | 'verdict' | 'end'
-export type EndReason = 'caught' | 'outnumbered' | 'escaped'
+export type Phase = 'roles' | 'night' | 'morning' | 'clue' | 'day' | 'vote' | 'runoff' | 'verdict' | 'end'
 
-/** Uma escolha de noite guardada para a linha do tempo do fim. */
-export type Mark = { round: number; target: number }
-export type Clue = { round: number; target: number; killer: boolean }
+/** Quem saiu da festa: dormiu no sofá ou foi expulso pelo voto. */
+export type Out = { id: number; round: number; how: 'sleep' | 'vote'; role: Role; flavor: number }
 
-/**
- * O segredo de cada um. Só os campos do próprio papel existem:
- * assassino (team, picks, inbox, hits), detetive (clues), anjo (guards),
- * cidadão (bets). `savedAt` aparece em quem o anjo salvou.
- */
-export type Secret = {
-  role: Role
-  /** Assassinos: todos os assassinos da partida (eles se conhecem). */
-  team?: number[]
-  /** Assassinos: a escolha ao vivo de cada assassino vivo nesta noite. */
-  picks?: Record<string, number>
-  /** Assassinos: os recados anônimos que chegaram na última noite. */
-  inbox?: string[]
-  /** Assassinos: quem o grupo escolheu em cada noite. */
-  hits?: Mark[]
-  /** Detetive: o que descobriu, noite a noite. */
-  clues?: Clue[]
-  /** Anjo: quem protegeu em cada noite. */
-  guards?: Mark[]
-  /** Cidadão: em quem apostou em cada noite (faro). */
-  bets?: Mark[]
-  /** Noite em que fui atacado e o anjo me salvou. */
-  savedAt?: number
-}
-
-/** Uma cova do cemitério da cidade (o papel só aparece se for revelado). */
-export type Grave = { id: number; round: number; how: 'night' | 'vote'; role: Role | null }
-
-/** O que a cidade fica sabendo de manhã. */
+/** O que se viu quando a luz voltou. */
 export type News = {
   round: number
-  /** Quem morreu (null = ninguém). */
-  killed: number | null
-  /** Papel do morto, se a opção revela (ou se a partida acabou). */
-  role: Role | null
-  /** Os assassinos atacaram, mas o anjo protegeu a vítima. */
-  saved: boolean
-  epitaph: string
-  /** Bilhetes anônimos dos assassinos para a cidade. */
-  notes: string[]
-  /** Quem os fantasmas assombraram (sem dizer qual fantasma). */
-  haunts: { id: number; count: number }[]
-  /** Quantos recados anônimos chegaram aos assassinos. */
-  letters: number
+  /** scare = 1ª hora, só cochilou · slept = dormiu · saved = o café salvou · quiet = nada · duel = só restava um convidado. */
+  kind: 'scare' | 'slept' | 'saved' | 'quiet' | 'duel'
+  id: number | null
+  flavor: number
 }
 
-/**
- * Por que ninguém saiu (ou 'out'): empate no topo, ninguém com 2 votos,
- * ninguém votou, ou o "🤷 Ninguém sai" empatou/venceu o mais votado.
- */
-export type VerdictReason = 'out' | 'tie' | 'few' | 'none' | 'skip'
+/** `halves` = votos em metades (acordado vale 2, sonâmbulo vale 1). */
+export type VoteEntry = { id: number; halves: number; voters: number[] }
 
 export type Verdict = {
-  round: number
-  /** Quem saiu da cidade (null = ninguém). */
   out: number | null
   role: Role | null
-  tally: TallyEntry[]
-  reason: VerdictReason
-  /** Quantos votaram em "ninguém". */
-  abstain: number
+  /** Como resolveu: no voto, no desempate, na garrafa (empatou de novo) ou ninguém votou. */
+  how: 'votes' | 'runoff' | 'bottle' | 'none'
+  tally: VoteEntry[]
+  flavor: number
 }
 
-/**
- * Linha do tempo pública: o que a cidade viu em cada rodada. `voted` é false
- * quando a partida acabou de manhã (não teve votação naquele dia).
- */
-export type DayLog = { round: number; killed: number | null; saved: boolean; voted: boolean; out: number | null }
+export type Ballot = { round: number; runoff: boolean; votes: Record<string, number> }
 
-/** Linha do tempo do fim, com os segredos de cada noite. */
-export type NightRecap = DayLog & {
-  /** Quem os assassinos escolheram. */
-  target: number | null
-  /** Quem o anjo protegeu. */
-  guard: number | null
-  /** Quem o detetive investigou e o resultado. */
-  clue: { target: number; killer: boolean } | null
-}
+export type RoundLog = { round: number; news: News['kind']; who: number | null; out: number | null; caught: boolean }
 
-export type FaroEntry = { id: number; hits: number; bets: number }
+export type EndReason =
+  /** Todos os penetras expulsos. */
+  | 'caught'
+  /** Deu meia-noite com penetra na festa. */
+  | 'midnight'
+  /** Todo convidado dormiu ou foi embora. */
+  | 'asleep'
+  /** Mais penetras do que votações: não dá mais tempo. */
+  | 'relegated'
+
+export type AwardKey = 'nose' | 'framed' | 'sleeper' | 'ninja' | 'coffee' | 'thumb'
+export type Award = { key: AwardKey; ids: number[]; value: number }
 
 export type Final = {
-  winner: Team
+  winner: 'party' | 'crashers'
   reason: EndReason
-  /** Todos os papéis, revelados. */
   roles: Record<string, Role>
-  nights: NightRecap[]
-  /** Ranking de "melhor faro": apostas certas dos cidadãos. */
-  faro: FaroEntry[]
+  awards: Award[]
+}
+
+export type Secret = {
+  role: Role
+  /** Penetra: todos os penetras da festa. */
+  team?: number[]
+  /** Penetra: quem cada comparsa escolheu neste apagão (ao vivo). */
+  picks?: Record<string, number>
+  /** Fofoqueira: o que já descobriu. */
+  gossip?: { round: number; target: number; crasher: boolean }[]
+  /** Tia do Café: quem já tomou café. */
+  coffee?: { round: number; target: number; saved: boolean }[]
+  /** Convidado: palpites no escuro (valem para o prêmio de melhor faro). */
+  hunches?: { round: number; target: number }[]
 }
 
 export type State = BaseState & {
   phase: Phase
-  round: number
-  /** Quando a fase começou (ms do servidor) — para as animações da TV. */
+  /** Quando a fase começou (ms do servidor). */
   since: number
+  round: number
+  totalRounds: number
   acted: number[]
-  alive: number[]
-  /** Tempo de conversa de dia, em ms. */
-  dayMs: number
-  revealRole: boolean
-  graveyard: Grave[]
+  talkSeconds: number
+  /** Acordados e dentro da festa, na ordem do roster. */
+  awake: number[]
+  out: Out[]
+  /** Penetras que ainda estão na festa (público: o papel de quem sai é revelado). */
+  crashersLeft: number
+  /** Já provou que é convidado (cochilou na 1ª hora) e segue acordado. */
+  cleared: number[]
   news: News | null
-  /** Votos ao vivo (público, como numa votação de verdade). null = "ninguém". */
-  votes: Record<string, number | null>
+  /** Todas as pistas; a de agora é a última com `round` igual ao da partida. */
+  clues: Clue[]
+  /** O nome mais cochichado pelos convidados no último apagão. */
+  buzz: { id: number; count: number } | null
+  /** Conversa: { sonâmbulo: nome que ele murmurou }. */
+  murmurs: Record<string, number>
+  ballots: Ballot[]
+  /** Desempate: só dá para votar nestes. */
+  tied: number[]
   verdict: Verdict | null
-  timeline: DayLog[]
-  /** Preenchido só no fim natural (o "Encerrar" do host não passa pelo motor). */
+  log: RoundLog[]
   final: Final | null
   private: Record<string, Secret>
 }
 
-// ---------------------------------------------------------------------------
-// Papéis
-// ---------------------------------------------------------------------------
+export const ROLES_SECONDS = 30
+export const NIGHT_SECONDS = 22
+/** O apagão nunca é instantâneo: dá clima e esconde quem respondeu por último. */
+export const NIGHT_MIN_MS = 7000
+export const MORNING_SECONDS = 8
+export const CLUE_SECONDS = 8
+export const VOTE_SECONDS = 20
+export const RUNOFF_SECONDS = 12
+export const VERDICT_SECONDS = 11
+export const TALK_CHOICES = [60, 75, 90, 120] as const
+export const TALK_DEFAULT = 75
 
-/** Assassinos por tamanho de mesa: 1 até 7, 2 até 11, 3 a partir de 12. */
-export function killerCount(players: number): number {
-  if (players <= 0) return 0
-  if (players >= 12) return 3
-  if (players >= 8) return 2
-  return 1
+/**
+ * Quantos de cada papel para uma mesa de `n`. Os dois números daqui (penetras
+ * e horas) são o equilíbrio do jogo — medido em balance.test.ts.
+ */
+export function roleCounts(n: number): Record<Role, number> {
+  const crasher = n <= 8 ? 2 : 3
+  return { crasher, gossip: 1, coffee: 1, guest: Math.max(0, n - crasher - 2) }
 }
 
-/** Quantos de cada papel (mesas pequenas demais perdem anjo/detetive). */
-export function roleCounts(players: number): Record<Role, number> {
-  const n = Math.max(0, players)
-  const killer = Math.min(killerCount(n), n)
-  const detective = n > killer ? 1 : 0
-  const angel = n > killer + detective ? 1 : 0
-  return { killer, detective, angel, citizen: n - killer - detective - angel }
-}
-
-/** O segredo do começo da partida para cada papel (os testes fixam papéis com ele). */
-export function freshSecret(role: Role, team: number[]): Secret {
-  switch (role) {
-    case 'killer':
-      return { role, team, picks: {}, inbox: [], hits: [] }
-    case 'detective':
-      return { role, clues: [] }
-    case 'angel':
-      return { role, guards: [] }
-    default:
-      return { role, bets: [] }
-  }
-}
-
-function dealRoles(roster: readonly number[], rng: () => number): Record<string, Secret> {
-  const counts = roleCounts(roster.length)
-  const deck: Role[] = (['killer', 'detective', 'angel', 'citizen'] as const).flatMap((role) =>
-    Array.from({ length: counts[role] }, () => role),
-  )
-  const order = shuffle(roster, rng)
-  const roleById = new Map(order.map((id, index) => [id, deck[index] ?? 'citizen']))
-  const team = roster.filter((id) => roleById.get(id) === 'killer')
-  return Object.fromEntries(roster.map((id) => [String(id), freshSecret(roleById.get(id) ?? 'citizen', team)]))
-}
-
-export function secretOf(state: State, id: number): Secret | undefined {
-  return state.private?.[String(id)]
-}
-
-export function roleOf(state: State, id: number): Role {
-  return secretOf(state, id)?.role ?? 'citizen'
-}
-
-export function isKiller(state: State, id: number): boolean {
-  return roleOf(state, id) === 'killer'
-}
-
-/** Quem o anjo protegeu na noite anterior (não pode repetir). */
-export function blockedGuard(secret: Secret | null | undefined, round: number): number | null {
-  return secret?.guards?.find((mark) => mark.round === round - 1)?.target ?? null
-}
-
-/** Alguém venceu com estes vivos? Cidade: sem assassino. Assassinos: tantos quanto os outros. */
-export function winnerOf(state: State, alive: readonly number[] = state.alive): Team | null {
-  const killers = alive.filter((id) => isKiller(state, id)).length
-  if (killers === 0) return 'city'
-  return killers >= alive.length - killers ? 'killers' : null
-}
-
-// ---------------------------------------------------------------------------
-// Entradas (o que chega dos celulares)
-// ---------------------------------------------------------------------------
-
-/** Recado limpo: só texto, sem quebra de linha nem controle, até NOTE_MAX caracteres. */
-export function cleanNote(raw: unknown): string {
-  if (typeof raw !== 'string') return ''
-  // Caractere de controle (quebra de linha, tab, \0...) vira espaço.
-  const printable = Array.from(raw, (char) => {
-    const code = char.codePointAt(0) ?? 0
-    return code < 0x20 || code === 0x7f ? ' ' : char
-  }).join('')
-  const text = printable.replace(/\s+/g, ' ').trim()
-  return Array.from(text).slice(0, NOTE_MAX).join('').trim()
+/** Quantas horas (rodadas) até a meia-noite: a festa começa às 21h ou às 19h. */
+export function roundsFor(n: number): number {
+  return n <= 8 ? 3 : 5
 }
 
 /**
- * O alvo da noite vale para quem mandou? Precisa estar vivo. Assassino não
- * mata parceiro; detetive e cidadão escolhem outra pessoa; o anjo pode se
- * proteger, mas não repete a pessoa da noite anterior; fantasma assombra
- * qualquer vivo.
+ * Quanto a pista aperta: chance do principal suspeito depois dela. Sobe com
+ * as horas — no começo é assunto, no fim é quase uma acusação.
  */
-export function validNightTarget(state: State, actor: number, target: unknown): number | null {
-  if (typeof target !== 'number' || !state.alive.includes(target)) return null
-  if (!state.roster.includes(actor)) return null
-  if (!state.alive.includes(actor)) return target
-  switch (roleOf(state, actor)) {
-    case 'killer':
-      return isKiller(state, target) ? null : target
-    case 'angel':
-      return target === blockedGuard(secretOf(state, actor), state.round) ? null : target
-    default:
-      return target === actor ? null : target
+export function clueAim(round: number): number {
+  return Math.min(0.8, 0.35 + 0.12 * (round - 1))
+}
+
+// ---------------------------------------------------------------------------
+// Consultas (as telas também usam)
+// ---------------------------------------------------------------------------
+
+export function isOut(state: State, id: number): boolean {
+  return !state.awake.includes(id)
+}
+
+/** Sonâmbulos: quem saiu e não era penetra. Votam (meio voto) e sonham. */
+export function dreamersOf(state: State): number[] {
+  return state.out.filter((entry) => entry.role !== 'crasher').map((entry) => entry.id)
+}
+
+export function caughtOf(state: State): number[] {
+  return state.out.filter((entry) => entry.role === 'crasher').map((entry) => entry.id)
+}
+
+export function publicFacts(state: State): PublicFacts {
+  return { awake: state.awake, cleared: state.cleared, caught: caughtOf(state), left: state.crashersLeft, clues: state.clues }
+}
+
+export function clueOf(state: State): Clue | null {
+  const last = state.clues.at(-1)
+  return last && last.round === state.round ? last : null
+}
+
+/** Quem pode votar agora: acordados e sonâmbulos. */
+export function votersOf(state: State): number[] {
+  const dreamers = dreamersOf(state)
+  return state.roster.filter((id) => state.awake.includes(id) || dreamers.includes(id))
+}
+
+/** Em quem dá para votar: os acordados ou, no desempate, só os empatados. */
+export function candidatesOf(state: State): number[] {
+  return state.phase === 'runoff' ? state.tied : state.awake
+}
+
+/** A Tia não serve café para a mesma pessoa duas vezes seguidas. */
+export function lastCoffee(secret: Secret | null | undefined, round: number): number | null {
+  return secret?.coffee?.find((cup) => cup.round === round - 1)?.target ?? null
+}
+
+/** Quem este jogador pode escolher no escuro. */
+export function nightTargets(state: State, id: number, secret: Secret | null | undefined): number[] {
+  const skip = secret?.role === 'coffee' && !isOut(state, id) ? lastCoffee(secret, state.round) : null
+  const team = secret?.role === 'crasher' ? (secret.team ?? []) : []
+  return state.awake.filter((other) => other !== id && other !== skip && !team.includes(other))
+}
+
+/** Soma os votos em metades: acordado = 2, sonâmbulo = 1. Do mais votado ao menos. */
+export function tallyVotes(state: State, votes: Record<string, number>): VoteEntry[] {
+  const byTarget = new Map<number, VoteEntry>()
+  for (const [voter, target] of Object.entries(votes)) {
+    const id = Number(voter)
+    const entry = byTarget.get(target) ?? { id: target, halves: 0, voters: [] }
+    entry.halves += state.awake.includes(id) ? 2 : 1
+    entry.voters.push(id)
+    byTarget.set(target, entry)
+  }
+  return [...byTarget.values()].sort((a, b) => b.halves - a.halves || a.id - b.id)
+}
+
+function leaders(tally: readonly VoteEntry[]): number[] {
+  return tally.filter((entry) => entry.halves === tally[0].halves).map((entry) => entry.id)
+}
+
+// ---------------------------------------------------------------------------
+// Começo
+// ---------------------------------------------------------------------------
+
+export function freshSecret(role: Role, team: number[]): Secret {
+  switch (role) {
+    case 'crasher':
+      return { role, team, picks: {} }
+    case 'gossip':
+      return { role, gossip: [] }
+    case 'coffee':
+      return { role, coffee: [] }
+    case 'guest':
+      return { role, hunches: [] }
   }
 }
 
-/** Escolha válida de cada assassino vivo, ao vivo (só eles veem). */
-export function killerPicks(state: State, ctx: EngineCtx): Record<string, number> {
-  const picks: Record<string, number> = {}
-  for (const id of state.alive) {
-    if (!isKiller(state, id)) continue
-    const target = validNightTarget(state, id, inputFor(ctx, state.inputKey, id)?.target)
-    if (target !== null) picks[String(id)] = target
+function init(ctx: EngineCtx): State {
+  const roster = onlineRoster(ctx)
+  const counts = roleCounts(roster.length)
+  const deck = shuffle(
+    (['crasher', 'gossip', 'coffee', 'guest'] as const).flatMap((role) => Array.from({ length: counts[role] }, () => role)),
+    ctx.rng,
+  )
+  const role = (index: number): Role => deck[index] ?? 'guest'
+  const team = roster.filter((_, index) => role(index) === 'crasher')
+  return {
+    phase: 'roles',
+    inputKey: 'roles',
+    deadline: answerDeadline(ctx.now, ROLES_SECONDS),
+    since: ctx.now,
+    round: 1,
+    totalRounds: roundsFor(roster.length),
+    roster,
+    acted: [],
+    over: false,
+    talkSeconds: readOption<number>(ctx.options, 'talkSeconds', TALK_DEFAULT, TALK_CHOICES),
+    awake: [...roster],
+    out: [],
+    crashersLeft: team.length,
+    cleared: [],
+    news: null,
+    clues: [],
+    buzz: null,
+    murmurs: {},
+    ballots: [],
+    tied: [],
+    verdict: null,
+    log: [],
+    final: null,
+    private: Object.fromEntries(roster.map((id, index) => [String(id), freshSecret(role(index), team)])),
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Passagem das fases
+// ---------------------------------------------------------------------------
+
+function enter(state: State, ctx: EngineCtx, phase: Phase, seconds: number, answers: boolean, patch: Partial<State> = {}): State {
+  return {
+    ...state,
+    ...patch,
+    phase,
+    inputKey: `${phase}-${patch.round ?? state.round}`,
+    deadline: answers ? answerDeadline(ctx.now, seconds) : deadlineIn(ctx.now, seconds),
+    since: ctx.now,
+    acted: [],
+  }
+}
+
+function startNight(state: State, ctx: EngineCtx, round: number): State {
+  const secrets = Object.fromEntries(
+    Object.entries(state.private).map(([id, secret]) => [id, secret.role === 'crasher' ? { ...secret, picks: {} } : secret]),
+  )
+  return enter(state, ctx, 'night', NIGHT_SECONDS, true, {
+    round,
+    news: null,
+    buzz: null,
+    murmurs: {},
+    tied: [],
+    verdict: null,
+    private: secrets,
+  })
+}
+
+/** Escolhas válidas do apagão: { jogador: alvo }. */
+function nightPicks(state: State, ctx: EngineCtx): Record<number, number> {
+  const picks: Record<number, number> = {}
+  for (const id of state.roster) {
+    const target = inputFor(ctx, state.inputKey, id)?.target
+    if (typeof target === 'number' && nightTargets(state, id, state.private[String(id)]).includes(target)) picks[id] = target
   }
   return picks
 }
 
-/** Votos válidos do dia: só os vivos votam, em outro vivo ou em "ninguém" (null). */
-export function collectVotes(state: State, ctx: EngineCtx): Record<string, number | null> {
-  const votes: Record<string, number | null> = {}
-  for (const voter of state.alive) {
-    const input = inputFor(ctx, state.inputKey, voter)
-    if (!input || !('vote' in input)) continue
-    const target = input.vote
-    if (target === null) votes[String(voter)] = null
-    else if (typeof target === 'number' && target !== voter && state.alive.includes(target)) {
-      votes[String(voter)] = target
+/** Comparsas veem ao vivo quem cada um escolheu — devolve o mesmo estado se nada mudou. */
+function sharePicks(state: State, picks: Record<number, number>): State {
+  const team = state.roster.filter((id) => state.private[String(id)].role === 'crasher')
+  const mine = Object.fromEntries(team.filter((id) => picks[id] !== undefined).map((id) => [String(id), picks[id]]))
+  const old = state.private[String(team[0])]?.picks ?? {}
+  if (JSON.stringify(old) === JSON.stringify(mine)) return state
+  const secrets = { ...state.private }
+  for (const id of team) secrets[String(id)] = { ...secrets[String(id)], picks: mine }
+  return { ...state, private: secrets }
+}
+
+/** O mais escolhido (empate no sorteio), ou null se ninguém escolheu. */
+function plurality(targets: readonly number[], rng: () => number): number | null {
+  if (!targets.length) return null
+  const count = (id: number) => targets.filter((target) => target === id).length
+  const best = Math.max(...targets.map(count))
+  return pick([...new Set(targets)].filter((id) => count(id) === best), rng)
+}
+
+/** A luz volta: resolve o escuro, escolhe a pista e conta o que aconteceu. */
+function resolveNight(state: State, ctx: EngineCtx): State {
+  const picks = nightPicks(state, ctx)
+  const roleOf = (id: number) => state.private[String(id)].role
+  const { round } = state
+  const guestsAwake = state.awake.filter((id) => roleOf(id) !== 'crasher')
+  const of = (role: Role) => state.awake.find((id) => roleOf(id) === role && picks[id] !== undefined)
+
+  const target = plurality(state.roster.filter((id) => roleOf(id) === 'crasher' && picks[id] !== undefined).map((id) => picks[id]), ctx.rng)
+  const auntie = of('coffee')
+  const saved = target !== null && auntie !== undefined && picks[auntie] === target
+  const kind: News['kind'] =
+    target === null ? 'quiet' : round === 1 ? 'scare' : guestsAwake.length <= 1 ? 'duel' : saved ? 'saved' : 'slept'
+  const flavor = Math.floor(ctx.rng() * 1000)
+  const news: News = { round, kind, id: kind === 'slept' || kind === 'scare' ? target : null, flavor }
+
+  // Cada segredo guarda o que o dono descobriu.
+  const secrets = { ...state.private }
+  for (const id of state.awake) {
+    const chosen = picks[id]
+    if (chosen === undefined) continue
+    const secret = secrets[String(id)]
+    if (secret.role === 'gossip') {
+      secrets[String(id)] = { ...secret, gossip: [...(secret.gossip ?? []), { round, target: chosen, crasher: roleOf(chosen) === 'crasher' }] }
+    } else if (secret.role === 'coffee') {
+      secrets[String(id)] = { ...secret, coffee: [...(secret.coffee ?? []), { round, target: chosen, saved: kind === 'saved' }] }
+    } else if (secret.role === 'guest') {
+      secrets[String(id)] = { ...secret, hunches: [...(secret.hunches ?? []), { round, target: chosen }] }
     }
+  }
+
+  const sleeper = kind === 'slept' ? target : null
+  const awake = state.awake.filter((id) => id !== sleeper)
+  const out: Out[] = sleeper === null ? state.out : [...state.out, { id: sleeper, round, how: 'sleep', role: roleOf(sleeper), flavor }]
+  const cleared = [...state.cleared.filter((id) => id !== sleeper), ...(kind === 'scare' && target !== null ? [target] : [])]
+
+  // O nome mais cochichado: só convidado comum conta (o resto entregaria papel).
+  const hunches = state.awake.filter((id) => roleOf(id) === 'guest' && picks[id] !== undefined).map((id) => picks[id])
+  const counts = [...new Set(hunches)].map((id) => ({ id, count: hunches.filter((other) => other === id).length }))
+  const loudest = counts.filter((entry) => entry.count === Math.max(...counts.map(({ count }) => count)))
+  const buzz = loudest.length === 1 && loudest[0].count >= 2 && awake.includes(loudest[0].id) ? loudest[0] : null
+
+  const dreams = dreamersOf(state).filter((id) => picks[id] !== undefined).map((id) => picks[id])
+  const dream = plurality(dreams.filter((id) => awake.includes(id)), ctx.rng)
+  const facts: PublicFacts = { awake, cleared, caught: caughtOf(state), left: state.crashersLeft, clues: state.clues }
+  const clue = makeClue({
+    facts,
+    round,
+    crashers: awake.filter((id) => roleOf(id) === 'crasher'),
+    players: ctx.players,
+    dream,
+    lastVotes: state.ballots.filter((ballot) => !ballot.runoff).at(-1)?.votes ?? null,
+    aim: clueAim(round),
+    rng: ctx.rng,
+  })
+
+  const next: State = {
+    ...state,
+    awake,
+    out,
+    cleared,
+    news,
+    buzz,
+    clues: clue ? [...state.clues, clue] : state.clues,
+    log: [...state.log, { round, news: kind, who: news.id, out: null, caught: false }],
+    private: secrets,
+  }
+  return enter(next, ctx, 'morning', MORNING_SECONDS, false)
+}
+
+/** Murmúrios válidos dos que já saíram — devolve o mesmo estado se nada mudou. */
+function shareMurmurs(state: State, ctx: EngineCtx): State {
+  const murmurs: Record<string, number> = {}
+  for (const { id } of state.out) {
+    const target = inputFor(ctx, state.inputKey, id)?.murmur
+    if (typeof target === 'number' && state.awake.includes(target)) murmurs[String(id)] = target
+  }
+  return JSON.stringify(murmurs) === JSON.stringify(state.murmurs) ? state : { ...state, murmurs }
+}
+
+function readVotes(state: State, ctx: EngineCtx): Record<string, number> {
+  const candidates = candidatesOf(state)
+  const votes: Record<string, number> = {}
+  for (const id of votersOf(state)) {
+    const target = inputFor(ctx, state.inputKey, id)?.vote
+    if (typeof target === 'number' && target !== id && candidates.includes(target)) votes[String(id)] = target
   }
   return votes
 }
 
-function sameRecord<T>(a: Record<string, T> | undefined, b: Record<string, T>): boolean {
-  const left = a ?? {}
-  const keys = Object.keys(b)
-  return Object.keys(left).length === keys.length && keys.every((key) => key in left && left[key] === b[key])
-}
+function countVotes(state: State, ctx: EngineCtx): State {
+  const votes = readVotes(state, ctx)
+  const tally = tallyVotes(state, votes)
+  const runoff = state.phase === 'runoff'
+  const next: State = { ...state, ballots: [...state.ballots, { round: state.round, runoff, votes }] }
+  const top = tally.length ? leaders(tally) : runoff ? state.tied : []
+  if (top.length > 1 && !runoff) return enter(next, ctx, 'runoff', RUNOFF_SECONDS, true, { tied: top })
 
-/**
- * O resultado de uma votação — o motor fecha com ele e a TV marca, ao vivo,
- * quem está saindo. Sai o mais votado com pelo menos MIN_VOTES votos, sem
- * empate e com MAIS votos que o "🤷 Ninguém sai" (que também concorre:
- * 2 votos no Pedro contra 10 em "ninguém sai" não expulsa o Pedro).
- */
-export function voteOutcome(votes: Record<string, number | null>): {
-  tally: TallyEntry[]
-  out: number | null
-  reason: VerdictReason
-  abstain: number
-} {
-  const entries = tally(votes)
-  const abstain = Object.values(votes).filter((vote) => vote === null).length
-  const best = entries[0]?.count ?? 0
-  const leader = topUnique(entries)
-  const result = (out: number | null, reason: VerdictReason) => ({ tally: entries, out, reason, abstain })
-  if (!entries.length && !abstain) return result(null, 'none')
-  if (abstain >= best) return result(null, 'skip')
-  if (best < MIN_VOTES) return result(null, 'few')
-  if (leader === null) return result(null, 'tie')
-  return result(leader, 'out')
-}
-
-/** Quanto a voz lenta da TV leva para ler um bilhete (com a abertura "Um bilhete foi encontrado"). */
-export function noteSeconds(note: string): number {
-  return MORNING_NOTE_SECONDS + Math.ceil(Array.from(note).length / MORNING_NOTE_CHARS_PER_SECOND)
-}
-
-/** Quanto dura a manhã: mais tempo quando tem morte, bilhete e assombração para ler. */
-export function morningSeconds(news: News): number {
-  const notes = news.notes.slice(0, MAX_CITY_NOTES).reduce((total, note) => total + noteSeconds(note), 0)
-  const haunts = news.haunts.length ? 2 + Math.min(MAX_SPOKEN_HAUNTS, news.haunts.length) : 0
-  const total = MORNING_SECONDS + (news.killed !== null ? MORNING_DEATH_SECONDS : 0) + notes + haunts
-  return Math.min(MORNING_MAX_SECONDS, total)
-}
-
-/** Fases em que o prazo tem a folga de 2 s (respostas que contam até o fim). */
-export function hasGrace(phase: Phase): boolean {
-  return phase === 'roles' || phase === 'night' || phase === 'vote'
-}
-
-/** Duração total da fase atual (a vela cheia), em ms. */
-export function phaseTotalMs(state: State): number {
-  switch (state.phase) {
-    case 'roles':
-      return ROLES_SECONDS * 1000
-    case 'night':
-      return NIGHT_SECONDS * 1000
-    case 'morning':
-      return (state.news ? morningSeconds(state.news) : MORNING_SECONDS) * 1000
-    case 'day':
-      return state.dayMs
-    case 'vote':
-      return VOTE_SECONDS * 1000
-    case 'verdict':
-      return VERDICT_SECONDS * 1000
-    default:
-      return 0
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Fases
-// ---------------------------------------------------------------------------
-
-function startNight(state: State, now: number, round: number): State {
-  return {
-    ...state,
-    phase: 'night',
-    round,
-    since: now,
-    // Uma chave por noite: escolha da noite passada não vale nesta.
-    inputKey: `night-${round}`,
-    deadline: answerDeadline(now, NIGHT_SECONDS),
-    acted: [],
-    votes: {},
-    verdict: null,
-  }
-}
-
-/** Durante a noite: ✓ de quem já agiu e a escolha ao vivo dos assassinos — só se mudou. */
-function refreshNight(state: State, ctx: EngineCtx): State {
-  const acted = actedIds(ctx, state.inputKey, state.roster)
-  const picks = killerPicks(state, ctx)
-  const killers = state.alive.filter((id) => isKiller(state, id))
-  const actedSame = sameIds(state.acted, acted)
-  const picksSame = killers.every((id) => sameRecord(secretOf(state, id)?.picks, picks))
-  if (actedSame && picksSame) return state
-  const next = actedSame ? state : { ...state, acted }
-  if (picksSame) return next
-  const secrets = { ...state.private }
-  for (const id of killers) {
-    const secret = secrets[String(id)]
-    if (secret) secrets[String(id)] = { ...secret, picks }
-  }
-  return { ...next, private: secrets }
-}
-
-/** Fecha a noite: quem morre, quem foi salvo, o que o detetive descobriu, recados e assombrações. */
-function resolveNight(state: State, ctx: EngineCtx): State {
-  const { round, alive, roster, inputKey } = state
-  const input = (id: number) => inputFor(ctx, inputKey, id)
-  const choice = (id: number) => validNightTarget(state, id, input(id)?.target)
-  const roleIs = (role: Role) => (id: number) => roleOf(state, id) === role
-
-  // 🔪 A vítima: a mais escolhida pelos assassinos vivos; empate sorteia.
-  const leaders = topIds(tally(killerPicks(state, ctx)))
-  const victim = leaders.length === 0 ? null : leaders.length === 1 ? leaders[0] : pick(leaders, ctx.rng)
-
-  // 😇 O anjo protege; 🔎 o detetive investiga.
-  const angel = alive.find(roleIs('angel'))
-  const guard = angel === undefined ? null : choice(angel)
-  const saved = victim !== null && guard === victim
-  const killed = victim !== null && !saved ? victim : null
-  const detective = alive.find(roleIs('detective'))
-  const probe = detective === undefined ? null : choice(detective)
-
-  // 📨 Recados: quem não é assassino escreve para os assassinos; o assassino,
-  // para a cidade. Embaralhados — a ordem não pode entregar quem mandou.
-  const toKillers: string[] = []
-  const toCity: string[] = []
-  for (const id of alive) {
-    const note = cleanNote(input(id)?.note)
-    if (!note) continue
-    if (isKiller(state, id)) toCity.push(note)
-    else toKillers.push(note)
-  }
-  const inbox = shuffle(toKillers, ctx.rng)
-  const notes = shuffle(toCity, ctx.rng).slice(0, MAX_CITY_NOTES)
-
-  // 👻 Fantasmas assombram (só aparece na TV, sem dizer qual fantasma).
-  const hauntVotes: Record<number, number> = {}
-  for (const ghost of roster) {
-    if (alive.includes(ghost)) continue
-    const target = choice(ghost)
-    if (target !== null) hauntVotes[ghost] = target
-  }
-  const haunts = tally(hauntVotes).map(({ id, count }) => ({ id, count }))
-
-  // Os segredos de cada um, noite a noite.
-  const secrets: Record<string, Secret> = { ...state.private }
-  for (const id of roster) {
-    const key = String(id)
-    const secret = secrets[key]
-    if (!secret) continue
-    let next = secret
-    if (secret.role === 'killer') {
-      next = {
-        ...next,
-        picks: {},
-        inbox: alive.includes(id) ? inbox : [],
-        hits: victim !== null ? [...(secret.hits ?? []), { round, target: victim }] : (secret.hits ?? []),
-      }
-    } else if (id === detective && probe !== null) {
-      next = { ...next, clues: [...(secret.clues ?? []), { round, target: probe, killer: isKiller(state, probe) }] }
-    } else if (id === angel && guard !== null) {
-      next = { ...next, guards: [...(secret.guards ?? []), { round, target: guard }] }
-    } else if (secret.role === 'citizen' && alive.includes(id)) {
-      const bet = choice(id)
-      if (bet !== null) next = { ...next, bets: [...(secret.bets ?? []), { round, target: bet }] }
-    }
-    if (saved && id === victim) next = { ...next, savedAt: round }
-    if (next !== secret) secrets[key] = next
-  }
-
-  const nextAlive = killed === null ? alive : alive.filter((id) => id !== killed)
-  // Papel revelado se a opção pede — ou se esta morte acabou com a partida.
-  const revealed = killed !== null && (state.revealRole || winnerOf(state, nextAlive) !== null)
-  const role = revealed && killed !== null ? roleOf(state, killed) : null
-  const news: News = {
-    round,
-    killed,
-    role,
-    saved,
-    epitaph: killed !== null ? pick(EPITAPHS, ctx.rng) : '',
-    notes,
-    haunts,
-    letters: toKillers.length,
-  }
-
-  return {
-    ...state,
-    phase: 'morning',
-    since: ctx.now,
-    deadline: deadlineIn(ctx.now, morningSeconds(news)),
-    acted: actedIds(ctx, inputKey, roster),
-    alive: nextAlive,
-    graveyard: killed === null ? state.graveyard : [...state.graveyard, { id: killed, round, how: 'night', role }],
-    news,
-    timeline: [...state.timeline, { round, killed, saved, voted: false, out: null }],
-    private: secrets,
-  }
-}
-
-function startDay(state: State, now: number): State {
-  return {
-    ...state,
-    phase: 'day',
-    since: now,
-    inputKey: `day-${state.round}`,
-    deadline: deadlineIn(now, state.dayMs / 1000),
-    acted: [],
-  }
-}
-
-function startVote(state: State, now: number): State {
-  return {
-    ...state,
-    phase: 'vote',
-    since: now,
-    inputKey: `vote-${state.round}`,
-    deadline: answerDeadline(now, VOTE_SECONDS),
-    acted: [],
-    votes: {},
-  }
-}
-
-/** Durante a votação: votos ao vivo e ✓ — só se mudou. */
-function refreshVotes(state: State, ctx: EngineCtx): State {
-  const votes = collectVotes(state, ctx)
-  const acted = actedIds(ctx, state.inputKey, state.alive)
-  if (sameRecord(state.votes, votes) && sameIds(state.acted, acted)) return state
-  return { ...state, votes, acted }
-}
-
-/** Fecha a votação: sai o mais votado com pelo menos 2 votos, sem empate e vencendo o "ninguém sai". */
-function resolveVote(state: State, ctx: EngineCtx): State {
-  const votes = collectVotes(state, ctx)
-  const { tally: entries, out, reason, abstain } = voteOutcome(votes)
-  const nextAlive = out === null ? state.alive : state.alive.filter((id) => id !== out)
-  const revealed = out !== null && (state.revealRole || winnerOf(state, nextAlive) !== null)
-  const role = revealed && out !== null ? roleOf(state, out) : null
-  return {
-    ...state,
-    phase: 'verdict',
-    since: ctx.now,
-    deadline: deadlineIn(ctx.now, VERDICT_SECONDS),
-    acted: actedIds(ctx, state.inputKey, state.alive),
-    votes,
-    alive: nextAlive,
-    graveyard: out === null ? state.graveyard : [...state.graveyard, { id: out, round: state.round, how: 'vote', role }],
-    verdict: {
-      round: state.round,
-      out,
-      role,
-      tally: entries,
-      reason,
-      abstain,
-    },
-    timeline: state.timeline.map((day) => (day.round === state.round ? { ...day, voted: true, out } : day)),
-  }
-}
-
-/** A linha do tempo do fim: o público de cada rodada + os segredos de cada noite. */
-export function nightRecap(state: State): NightRecap[] {
-  const killer = state.roster.find((id) => isKiller(state, id))
-  const angel = state.roster.find((id) => roleOf(state, id) === 'angel')
-  const detective = state.roster.find((id) => roleOf(state, id) === 'detective')
-  const hits = killer === undefined ? [] : (secretOf(state, killer)?.hits ?? [])
-  const guards = angel === undefined ? [] : (secretOf(state, angel)?.guards ?? [])
-  const clues = detective === undefined ? [] : (secretOf(state, detective)?.clues ?? [])
-  return state.timeline.map((day) => {
-    const clue = clues.find((entry) => entry.round === day.round)
-    return {
-      ...day,
-      target: hits.find((mark) => mark.round === day.round)?.target ?? null,
-      guard: guards.find((mark) => mark.round === day.round)?.target ?? null,
-      clue: clue ? { target: clue.target, killer: clue.killer } : null,
-    }
+  const out = top.length ? (top.length === 1 ? top[0] : pick(top, ctx.rng)) : null
+  const role = out === null ? null : state.private[String(out)].role
+  const how: Verdict['how'] = out === null ? 'none' : top.length > 1 ? 'bottle' : runoff ? 'runoff' : 'votes'
+  const flavor = Math.floor(ctx.rng() * 1000)
+  const verdict: Verdict = { out, role, how, tally, flavor }
+  const caught = role === 'crasher'
+  return enter(next, ctx, 'verdict', VERDICT_SECONDS, false, {
+    verdict,
+    awake: state.awake.filter((id) => id !== out),
+    cleared: state.cleared.filter((id) => id !== out),
+    out: out === null || role === null ? state.out : [...state.out, { id: out, round: state.round, how: 'vote', role, flavor }],
+    crashersLeft: state.crashersLeft - (caught ? 1 : 0),
+    log: state.log.map((entry) => (entry.round === state.round ? { ...entry, out, caught } : entry)),
   })
 }
 
-/**
- * "Melhor faro": apostas certas de cada cidadão. Mesmo número de acertos:
- * quem errou menos (2 de 2 vence 2 de 4); sem acerto, ordem da mesa.
- */
-export function faroRanking(state: State): FaroEntry[] {
-  return state.roster
-    .filter((id) => roleOf(state, id) === 'citizen')
-    .map((id) => {
-      const bets = secretOf(state, id)?.bets ?? []
-      return { id, bets: bets.length, hits: bets.filter((bet) => isKiller(state, bet.target)).length }
-    })
-    .sort(
-      (a, b) =>
-        b.hits - a.hits ||
-        (a.hits > 0 ? a.bets - b.bets : 0) ||
-        state.roster.indexOf(a.id) - state.roster.indexOf(b.id),
-    )
+// ---------------------------------------------------------------------------
+// Fim
+// ---------------------------------------------------------------------------
+
+function endReason(state: State): EndReason | null {
+  if (state.crashersLeft === 0) return 'caught'
+  if (state.awake.length <= state.crashersLeft) return 'asleep'
+  const votesLeft = state.totalRounds - state.round
+  if (votesLeft === 0) return 'midnight'
+  return state.crashersLeft > votesLeft ? 'relegated' : null
 }
 
-function finish(state: State, now: number, winner: Team, reason: EndReason): State {
-  return {
-    ...state,
-    phase: 'end',
-    over: true,
-    deadline: null,
-    since: now,
-    acted: [],
-    final: {
-      winner,
-      reason,
-      roles: Object.fromEntries(state.roster.map((id) => [String(id), roleOf(state, id)])),
-      nights: nightRecap(state),
-      faro: faroRanking(state),
-    },
+/** Prêmios engraçados do fim (só entram os que fazem sentido na partida). */
+function awardsOf(state: State): Award[] {
+  const secretOf = (id: number) => state.private[String(id)]
+  const crashers = state.roster.filter((id) => secretOf(id).role === 'crasher')
+  const guests = state.roster.filter((id) => !crashers.includes(id))
+  const votesBy = (id: number) => state.ballots.map((ballot) => ballot.votes[String(id)]).filter((target) => target !== undefined)
+  const votesOn = (id: number) => state.ballots.flatMap((ballot) => Object.values(ballot.votes)).filter((target) => target === id).length
+  const best = (key: AwardKey, ids: readonly number[], value: (id: number) => number, min: number, lowest = false): Award[] => {
+    if (!ids.length) return []
+    const values = ids.map(value)
+    const top = lowest ? Math.min(...values) : Math.max(...values)
+    // Mais de três empatados não é prêmio, é multidão.
+    const winners = ids.filter((_, index) => values[index] === top)
+    return top >= min && winners.length <= 3 ? [{ key, ids: winners, value: top }] : []
   }
+  const hits = (id: number) =>
+    [...votesBy(id), ...(secretOf(id).hunches ?? []).map((hunch) => hunch.target)].filter((target) => crashers.includes(target)).length
+  const survivors = crashers.filter((id) => state.awake.includes(id))
+  return [
+    ...best('nose', guests, hits, 1),
+    ...best('framed', guests, votesOn, 2),
+    ...best('ninja', survivors, votesOn, 0, true),
+    ...best('coffee', guests, (id) => (secretOf(id).coffee ?? []).filter((cup) => cup.saved).length, 1),
+    ...best('thumb', guests, (id) => votesBy(id).filter((target) => !crashers.includes(target)).length, 2),
+    ...state.out.filter((entry) => entry.how === 'sleep').slice(0, 1).map((entry): Award => ({ key: 'sleeper', ids: [entry.id], value: entry.round })),
+  ]
 }
 
-/** Fim de uma rodada (ou dos papéis): alguém venceu? senão, cai a noite. */
-function nextNightOrEnd(state: State, now: number): State {
-  const winner = winnerOf(state)
-  if (winner) return finish(state, now, winner, winner === 'city' ? 'caught' : 'outnumbered')
-  if (state.round >= MAX_ROUNDS) return finish(state, now, 'killers', 'escaped')
-  return startNight(state, now, state.round + 1)
+function finish(state: State, reason: EndReason): State {
+  const final: Final = {
+    winner: reason === 'caught' ? 'party' : 'crashers',
+    reason,
+    roles: Object.fromEntries(Object.entries(state.private).map(([id, secret]) => [id, secret.role])),
+    awards: awardsOf(state),
+  }
+  return { ...state, phase: 'end', inputKey: 'end', deadline: null, acted: [], over: true, final }
 }
 
 // ---------------------------------------------------------------------------
-// O motor
+// O passo
 // ---------------------------------------------------------------------------
 
-export const engine: HalloweenEngine<State> = {
-  init(ctx) {
-    const roster = onlineRoster(ctx)
-    const dayMinutes = readOption<number>(ctx.options, 'dayMinutes', DEFAULT_DAY_MINUTES, DAY_CHOICES)
-    const revealRole = readOption<boolean>(ctx.options, 'revealRole', true)
-    return {
-      phase: 'roles',
-      inputKey: 'roles',
-      deadline: answerDeadline(ctx.now, ROLES_SECONDS),
-      roster,
-      over: false,
-      acted: [],
-      round: 0,
-      since: ctx.now,
-      alive: [...roster],
-      dayMs: dayMinutes * 60_000,
-      revealRole,
-      graveyard: [],
-      news: null,
-      votes: {},
-      verdict: null,
-      timeline: [],
-      final: null,
-      private: dealRoles(roster, ctx.rng),
-    }
-  },
+function step(state: State, ctx: EngineCtx): State {
+  if (state.over) return state
+  switch (state.phase) {
+    case 'roles':
+      if (timeUp(state, ctx) || allOnlineActed(ctx, state.inputKey, state.roster)) return startNight(state, ctx, 1)
+      return refreshActed(state, ctx)
 
-  step(state, ctx) {
-    if (state.over) return state
-    switch (state.phase) {
-      case 'roles':
-        // Todo mundo viu o papel (ou o prazo/"Pular"): cai a primeira noite.
-        if (timeUp(state, ctx) || allOnlineActed(ctx, state.inputKey, state.roster)) {
-          return nextNightOrEnd(state, ctx.now)
-        }
-        return refreshActed(state, ctx)
-      case 'night':
-        // Acaba quando todos os VIVOS online agiram — fantasma não segura a noite.
-        if (timeUp(state, ctx) || allOnlineActed(ctx, state.inputKey, state.alive)) return resolveNight(state, ctx)
-        return refreshNight(state, ctx)
-      case 'morning': {
-        if (!timeUp(state, ctx)) return state
-        const winner = winnerOf(state)
-        if (winner) return finish(state, ctx.now, winner, winner === 'city' ? 'caught' : 'outnumbered')
-        return startDay(state, ctx.now)
-      }
-      case 'day':
-        // "✋ Pronto para votar" de todos os vivos online também encerra a conversa.
-        if (timeUp(state, ctx) || allOnlineActed(ctx, state.inputKey, state.alive)) return startVote(state, ctx.now)
-        return refreshActed(state, ctx, state.inputKey, state.alive)
-      case 'vote':
-        if (timeUp(state, ctx) || allOnlineActed(ctx, state.inputKey, state.alive)) return resolveVote(state, ctx)
-        return refreshVotes(state, ctx)
-      case 'verdict':
-        return timeUp(state, ctx) ? nextNightOrEnd(state, ctx.now) : state
-      default:
-        return state
+    case 'night': {
+      const everyone = allOnlineActed(ctx, state.inputKey, state.roster) && ctx.now >= state.since + NIGHT_MIN_MS
+      if (timeUp(state, ctx) || everyone) return resolveNight(state, ctx)
+      return sharePicks(refreshActed(state, ctx), nightPicks(state, ctx))
     }
-  },
 
-  bot(state, playerId, ctx) {
-    if (state.over || !state.roster.includes(playerId)) return null
-    const alive = state.alive.includes(playerId)
-    switch (state.phase) {
-      case 'roles':
-        return { ok: true }
-      case 'night':
-        return nightBot(state, playerId, ctx.rng)
-      case 'day':
-        return alive ? { ready: true } : null
-      case 'vote':
-        return alive ? voteBot(state, playerId, ctx.rng) : null
-      default:
-        return null
+    case 'morning':
+      if (!timeUp(state, ctx)) return state
+      return clueOf(state) ? enter(state, ctx, 'clue', CLUE_SECONDS, false) : enter(state, ctx, 'day', state.talkSeconds, true)
+
+    case 'clue':
+      return timeUp(state, ctx) ? enter(state, ctx, 'day', state.talkSeconds, true) : state
+
+    case 'day': {
+      if (timeUp(state, ctx) || allOnlineActed(ctx, state.inputKey, state.awake)) return enter(state, ctx, 'vote', VOTE_SECONDS, true)
+      return shareMurmurs(refreshActed(state, ctx, state.inputKey, state.awake), ctx)
     }
-  },
-}
 
-/** Bot da noite: escolhe um alvo válido; assassinos tendem a seguir o parceiro. */
-function nightBot(state: State, id: number, rng: () => number): Record<string, unknown> | null {
-  const options = state.alive.filter((target) => validNightTarget(state, id, target) !== null)
-  if (!options.length) return null
-  if (!state.alive.includes(id)) return rng() < 0.6 ? { target: pick(options, rng) } : null
-  const secret = secretOf(state, id)
-  let target = pick(options, rng)
-  if (secret?.role === 'killer') {
-    const partner = Object.values(secret.picks ?? {}).find((value) => options.includes(value))
-    if (partner !== undefined && rng() < 0.7) target = partner
+    case 'vote':
+    case 'runoff': {
+      if (timeUp(state, ctx) || allOnlineActed(ctx, state.inputKey, votersOf(state))) return countVotes(state, ctx)
+      const acted = Object.keys(readVotes(state, ctx)).map(Number)
+      return sameIds(state.acted, acted) ? state : withActed(state, acted)
+    }
+
+    case 'verdict': {
+      if (!timeUp(state, ctx)) return state
+      const reason = endReason(state)
+      return reason ? finish(state, reason) : startNight(state, ctx, state.round + 1)
+    }
+
+    default:
+      return state
   }
-  const reply: Record<string, unknown> = { target }
-  if (rng() < 0.3) reply.note = pick(secret?.role === 'killer' ? KILLER_NOTES : CITY_NOTES, rng)
-  return reply
 }
 
-/**
- * Bot da votação: parte da mesa segue o "suspeito do dia" (para alguém
- * juntar 2 votos), parte fareja o assassino de verdade, parte vota em
- * qualquer um ou em ninguém. Assassinos votam num inocente.
- */
-function voteBot(state: State, id: number, rng: () => number): Record<string, unknown> {
-  const options = state.alive.filter((target) => target !== id)
-  if (!options.length) return { vote: null }
-  const roll = rng()
-  if (roll < 0.08) return { vote: null }
-  const innocents = options.filter((target) => !isKiller(state, target))
-  if (isKiller(state, id)) return { vote: pick(innocents.length ? innocents : options, rng) }
-  const killers = options.filter((target) => isKiller(state, target))
-  if (roll < 0.35 && killers.length) return { vote: pick(killers, rng) }
-  const suspect = state.alive[(state.round * 7) % state.alive.length]
-  if (roll < 0.8 && suspect !== id) return { vote: suspect }
-  return { vote: pick(options, rng) }
+// ---------------------------------------------------------------------------
+// Bot (testes e prévia): gente comum — segue a pista metade das vezes
+// ---------------------------------------------------------------------------
+
+function bot(state: State, playerId: number, ctx: EngineCtx): Record<string, unknown> | null {
+  const secret = state.private[String(playerId)]
+  const { rng } = ctx
+  switch (state.phase) {
+    case 'roles':
+      return { ok: true }
+    case 'night': {
+      const targets = nightTargets(state, playerId, secret)
+      return targets.length ? { target: pick(targets, rng) } : { target: null }
+    }
+    case 'day':
+      return isOut(state, playerId) ? { murmur: pick(state.awake, rng) } : { ready: true }
+    case 'vote':
+    case 'runoff': {
+      const options = candidatesOf(state).filter((id) => id !== playerId)
+      if (!options.length || !votersOf(state).includes(playerId)) return null
+      const known = secret.gossip?.find((entry) => entry.crasher && options.includes(entry.target))
+      if (known) return { vote: known.target }
+      const team = secret.team ?? []
+      const others = options.filter((id) => !team.includes(id))
+      const pool = others.length ? others : options
+      if (rng() < 0.5) return { vote: pick(pool, rng) }
+      const chance = suspicion(publicFacts(state))
+      const top = Math.max(...pool.map((id) => chance[id] ?? 0))
+      return { vote: pick(pool.filter((id) => (chance[id] ?? 0) === top), rng) }
+    }
+    default:
+      return null
+  }
 }
+
+/** Sorteio de frase estável a partir do número guardado no estado. */
+export function lineOf<T>(lines: readonly T[], flavor: number): T {
+  return lines[((flavor % lines.length) + lines.length) % lines.length]
+}
+
+export const engine: HalloweenEngine<State> = { init, step, bot }

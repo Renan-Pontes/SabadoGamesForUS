@@ -104,9 +104,9 @@ no `roster` — quem entrou no meio vê "Partida rolando" (o framework cuida).
 - **Música**: vem do `meta.music` (sem trilha, a TV fica no `'lobby'`; no
   fim, `'victory'`). Para trocar por fase, chame `useMusic('night')` dentro da
   `Tv` — o pedido do jogo vence o da moldura.
-- **Visitas de Natal** (`../../scare`), só na TV: pequenas, nos cantos e no
-  fundo, som baixinho e sem fala — `triggerScare('cookie')`,
-  `triggerScare('peek', { name })` (duende desconfiado: "Hmm… Ana?"),
+- **Visitas da Virada** (`../../scare`), só na TV: pequenas, nas beiradas e no
+  céu, som baixinho e sem fala — `triggerScare('caramelo')`,
+  `triggerScare('peek', { name })` (pombo desconfiado: "Hmm… Ana?"),
   `triggerScare('cameo')` (sorteada). Nada de tela cheia nem susto nos jogos
   da temporada (um teste confere). `useSuppressScares(phase === 'reveal')`
   segura as visitas automáticas nos momentos importantes. Os sustos de

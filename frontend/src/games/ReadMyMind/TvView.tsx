@@ -2,14 +2,14 @@ import { Box, Typography } from '@mui/material'
 import { useMusic } from '../../halloween/audio'
 import { useNow } from '../utils'
 import { Confetti } from '../ui'
-import { AdventCalendar, FeltTable, OrnamentLives, PlayerSeat, SnowBurst, type SeatTone } from './decor'
+import { WindowRow, BeachTable, GlassLives, PlayerSeat, SparkBurst, type SeatTone } from './decor'
 import { useFreshFor, useTableSounds } from './hooks'
-import { ADVENT_TREATS, GAME_TITLE, NUMBER_FONT, TITLE_FONT, XMAS } from './look'
+import { WINDOW_TREATS, GAME_TITLE, NUMBER_FONT, TITLE_FONT, NIGHT } from './look'
 import type { GameState } from './types'
 import {
   cardWord,
   cardsLeft,
-  doorsOpen,
+  windowsLit,
   finalBreak,
   mistakeIndexes,
   mistakeLine,
@@ -18,7 +18,7 @@ import {
   pileTilt,
   type Mistake,
 } from './view'
-import XmasCard from './XmasCard'
+import MenteCard from './MenteCard'
 
 interface TvViewProps {
   roomCode: string
@@ -33,9 +33,9 @@ const MISTAKE_SHOW_MS = 7500
 const TIMER_FROM_S = 20
 
 /**
- * TV da Mente Natalina: a mesa de feltro da ceia. No centro, a pilha onde
- * as cartas caem; em cima, o calendário do Advento (níveis) e as bolas da
- * árvore (vidas); embaixo, cada jogador com as cartas viradas que ainda tem.
+ * TV da Mente da Virada: uma canga no deck da praia. No centro, a pilha
+ * onde as cartas caem; em cima, o prédio da orla (níveis) e as taças
+ * (vidas); embaixo, cada jogador com as cartas viradas que ainda tem.
  * Letras para 3 metros: números das cartas enormes, frases de 28 px para cima.
  */
 export default function TvView({ roomCode, gameState }: TvViewProps) {
@@ -43,7 +43,9 @@ export default function TvView({ roomCode, gameState }: TvViewProps) {
   const state = gameState
   const over = state.phase === 'gameOver'
 
-  useMusic(over ? (state.winner ? 'wish' : null) : state.phase === 'waiting' ? 'jingle' : 'natal')
+  // Relógio apertando: a música vira contagem.
+  const rush = state.phase === 'playing' && state.deadlineTs !== undefined && state.deadlineTs - now <= TIMER_FROM_S * 1000
+  useMusic(over ? (state.winner ? 'festa' : null) : rush ? 'contagem' : 'virada')
   useTableSounds(state)
 
   const mistake = mistakeOf(state)
@@ -68,12 +70,12 @@ export default function TvView({ roomCode, gameState }: TvViewProps) {
         position: 'relative',
         overflow: 'hidden',
         background:
-          'radial-gradient(ellipse 90% 60% at 50% 0%, rgba(245, 194, 66, 0.14), transparent 60%), var(--bg-veil)',
+          'radial-gradient(ellipse 90% 60% at 50% 0%, rgba(255, 210, 63, 0.14), transparent 60%), var(--bg-veil)',
       }}
     >
       <TopBar state={state} roomCode={roomCode} />
 
-      <FeltTable sx={{ flex: 1, minHeight: 0 }}>
+      <BeachTable sx={{ flex: 1, minHeight: 0 }}>
         {state.phase === 'waiting' && <WaitingCenter />}
         {state.phase === 'playing' && (
           <PlayCenter state={state} now={now} mistakeFresh={mistakeFresh} />
@@ -81,7 +83,7 @@ export default function TvView({ roomCode, gameState }: TvViewProps) {
         {state.phase === 'roundBreak' && <LevelDoneCenter state={state} now={now} />}
         {over && <FinalCenter state={state} />}
         {state.phase === 'playing' && mistake && mistakeFresh && <MistakeMoment mistake={mistake} state={state} />}
-      </FeltTable>
+      </BeachTable>
 
       {/* Os jogadores em volta da mesa */}
       <Box
@@ -115,7 +117,7 @@ export default function TvView({ roomCode, gameState }: TvViewProps) {
 }
 
 // ---------------------------------------------------------------------------
-// Barra de cima: título, calendário do Advento, vidas
+// Barra de cima: título, prédio da orla, vidas
 // ---------------------------------------------------------------------------
 
 function TopBar({ state, roomCode }: { state: GameState; roomCode: string }) {
@@ -132,41 +134,41 @@ function TopBar({ state, roomCode }: { state: GameState; roomCode: string }) {
             fontWeight: 700,
             fontSize: 'clamp(2.4rem, 4.4vw, 4.6rem)',
             lineHeight: 0.95,
-            backgroundImage: `linear-gradient(100deg, ${XMAS.goldLight}, #fff6dc 40%, ${XMAS.candy} 75%, ${XMAS.goldLight})`,
+            backgroundImage: `linear-gradient(100deg, ${NIGHT.goldLight}, #fffaf0 40%, ${NIGHT.pink} 75%, ${NIGHT.goldLight})`,
             backgroundSize: '200% auto',
             WebkitBackgroundClip: 'text',
             backgroundClip: 'text',
             WebkitTextFillColor: 'transparent',
             animation: 'shimmer 7s linear infinite',
-            filter: 'drop-shadow(0 3px 0 rgba(0,0,0,0.45)) drop-shadow(0 0 18px rgba(245, 194, 66, 0.35))',
+            filter: 'drop-shadow(0 3px 0 rgba(0,0,0,0.45)) drop-shadow(0 0 18px rgba(255, 210, 63, 0.35))',
             whiteSpace: 'nowrap',
           }}
         >
           {/* O emoji fica fora do recorte em gradiente (senão vira um borrão dourado). */}
           <Box component="span" sx={{ WebkitTextFillColor: 'initial', mr: 1.5, fontSize: '0.8em' }} aria-hidden>
-            🎄
+            🧠
           </Box>
           {GAME_TITLE}
         </Typography>
         <Typography sx={{ mt: 0.75, fontSize: 'clamp(1.2rem, 1.6vw, 1.75rem)', color: 'var(--text-secondary)', fontWeight: 600 }}>
-          {coop ? '🤝 Co-op · cartas em ordem crescente, sem falar nada' : '⚔️ Versus · quem se adiantar vira boneco de neve'}
+          {coop ? '🤝 Co-op · cartas em ordem crescente, sem falar nada' : '⚔️ Versus · quem se adiantar vai buscar gelo'}
         </Typography>
       </Box>
 
       <Box sx={{ display: { xs: 'none', md: 'flex' }, flexDirection: 'column', alignItems: 'center', gap: 0.75 }}>
-        <Typography sx={{ fontSize: 'clamp(1rem, 1.2vw, 1.35rem)', letterSpacing: '0.24em', fontWeight: 800, color: XMAS.goldLight, lineHeight: 1 }}>
-          {state.phase === 'waiting' ? 'CALENDÁRIO DO ADVENTO' : `NÍVEL ${Math.min(state.round, state.maxRounds)} DE ${state.maxRounds}`}
+        <Typography sx={{ fontSize: 'clamp(1rem, 1.2vw, 1.35rem)', letterSpacing: '0.24em', fontWeight: 800, color: NIGHT.goldLight, lineHeight: 1 }}>
+          {state.phase === 'waiting' ? '10 NÍVEIS ATÉ A MEIA-NOITE' : `NÍVEL ${Math.min(state.round, state.maxRounds)} DE ${state.maxRounds}`}
         </Typography>
-        <AdventCalendar opened={doorsOpen(state)} current={current} max={state.maxRounds} size={44} />
+        <WindowRow opened={windowsLit(state)} current={current} max={state.maxRounds} size={44} />
       </Box>
 
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexShrink: 0 }}>
         {coop ? (
-          <OrnamentLives lives={state.lives} max={state.maxLives} size={48} />
+          <GlassLives lives={state.lives} max={state.maxLives} size={48} />
         ) : (
           <Box sx={{ textAlign: 'center' }}>
-            <Typography sx={{ fontSize: '1rem', letterSpacing: '0.2em', fontWeight: 800, color: 'var(--text-secondary)' }}>DE PÉ</Typography>
-            <Typography sx={{ fontFamily: NUMBER_FONT, fontWeight: 700, fontSize: '3.4rem', lineHeight: 1, color: XMAS.goldLight }}>
+            <Typography sx={{ fontSize: '1.4rem', letterSpacing: '0.2em', fontWeight: 800, color: 'var(--text-secondary)' }}>DE PÉ</Typography>
+            <Typography sx={{ fontFamily: NUMBER_FONT, fontWeight: 700, fontSize: '3.4rem', lineHeight: 1, color: NIGHT.goldLight }}>
               {standing}
             </Typography>
           </Box>
@@ -198,7 +200,7 @@ const centerSx = {
   p: 3,
 } as const
 
-const bigLine = { fontSize: 'clamp(1.75rem, 2.4vw, 2.8rem)', fontWeight: 700, color: '#fff6dc', textShadow: '0 2px 0 rgba(0,0,0,0.4)' } as const
+const bigLine = { fontSize: 'clamp(1.75rem, 2.4vw, 2.8rem)', fontWeight: 700, color: '#fffaf0', textShadow: '0 2px 0 rgba(0,0,0,0.4)' } as const
 
 function WaitingCenter() {
   return (
@@ -206,16 +208,16 @@ function WaitingCenter() {
       <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 2 }}>
         {[-14, 0, 14].map((tilt, index) => (
           <Box key={tilt} sx={{ animation: 'hop 2.4s ease-in-out infinite', animationDelay: `${index * 0.3}s` }}>
-            <XmasCard faceDown size="clamp(12px, 2.2vh, 28px)" tilt={tilt} />
+            <MenteCard faceDown size="clamp(12px, 2.2vh, 28px)" tilt={tilt} />
           </Box>
         ))}
       </Box>
-      <Typography sx={{ fontFamily: TITLE_FONT, fontWeight: 700, fontSize: 'clamp(2.6rem, 4vw, 4.4rem)', color: XMAS.goldLight, lineHeight: 1 }}>
-        A mesa da ceia está posta
+      <Typography sx={{ fontFamily: TITLE_FONT, fontWeight: 700, fontSize: 'clamp(2.6rem, 4vw, 4.4rem)', color: NIGHT.goldLight, lineHeight: 1 }}>
+        Ninguém fala. Só pensa.
       </Typography>
       <Typography sx={bigLine}>Aguardando o host distribuir as cartas…</Typography>
       <Typography sx={{ ...bigLine, fontSize: 'clamp(1.5rem, 1.9vw, 2.2rem)', color: 'var(--text-secondary)' }}>
-        🤫 Regra de ouro: ninguém fala o número. Só sintonia!
+        🤫 Nem mímica, nem tossidinha. A tia está de olho!
       </Typography>
     </Box>
   )
@@ -245,13 +247,13 @@ function PlayCenter({ state, now, mistakeFresh }: { state: GameState; now: numbe
               key={`${state.round}-${played.length}`}
               className="animate-pop-in"
               noWrap
-              sx={{ fontFamily: TITLE_FONT, fontWeight: 700, fontSize: 'clamp(2.6rem, 4vw, 4.6rem)', lineHeight: 1, color: XMAS.goldLight, maxWidth: '100%' }}
+              sx={{ fontFamily: TITLE_FONT, fontWeight: 700, fontSize: 'clamp(2.6rem, 4vw, 4.6rem)', lineHeight: 1, color: NIGHT.goldLight, maxWidth: '100%' }}
             >
               {nameOf(state, last.playerId)}
             </Typography>
           </>
         ) : (
-          <Typography sx={{ fontFamily: TITLE_FONT, fontWeight: 700, fontSize: 'clamp(2.4rem, 3.6vw, 4.2rem)', lineHeight: 1.05, color: XMAS.goldLight, textAlign: 'right' }}>
+          <Typography sx={{ fontFamily: TITLE_FONT, fontWeight: 700, fontSize: 'clamp(2.4rem, 3.6vw, 4.2rem)', lineHeight: 1.05, color: NIGHT.goldLight, textAlign: 'right' }}>
             Quem tem a menor carta? 🤫
           </Typography>
         )}
@@ -261,7 +263,7 @@ function PlayCenter({ state, now, mistakeFresh }: { state: GameState; now: numbe
         {showTimer && secondsLeft !== null && (
           <Typography
             className="animate-urgent"
-            sx={{ ...bigLine, color: secondsLeft <= 10 ? XMAS.candy : XMAS.goldLight, textAlign: 'right' }}
+            sx={{ ...bigLine, color: secondsLeft <= 10 ? NIGHT.pink : NIGHT.goldLight, textAlign: 'right' }}
           >
             ⏳ Alguém joga! {secondsLeft}s
           </Typography>
@@ -276,10 +278,10 @@ function PlayCenter({ state, now, mistakeFresh }: { state: GameState; now: numbe
               width: '6em',
               height: '8.4em',
               borderRadius: '0.55em',
-              border: '0.12em dashed rgba(255, 246, 220, 0.5)',
+              border: '0.12em dashed rgba(255, 250, 240, 0.5)',
               display: 'grid',
               placeItems: 'center',
-              color: 'rgba(255, 246, 220, 0.75)',
+              color: 'rgba(255, 250, 240, 0.75)',
               fontSize: '1em',
               fontWeight: 700,
               textAlign: 'center',
@@ -302,7 +304,7 @@ function PlayCenter({ state, now, mistakeFresh }: { state: GameState; now: numbe
                 key={`${state.round}-${absolute}`}
                 sx={{ position: 'absolute', left: '50%', top: '50%', transform: `translate(calc(-50% + ${at.x}em), calc(-50% + ${at.y}em))` }}
               >
-                <XmasCard
+                <MenteCard
                   value={card.value}
                   size={PILE_SIZE}
                   tilt={top ? 0 : at.rotate}
@@ -359,9 +361,9 @@ function Sequence({ state, mistakes }: { state: GameState; mistakes: Set<number>
               fontWeight: 700,
               fontSize: 'clamp(1.4rem, 1.7vw, 2rem)',
               lineHeight: 1.35,
-              background: wrong ? 'rgba(232, 57, 74, 0.25)' : newest ? XMAS.goldLight : XMAS.cream,
-              color: wrong ? '#ffd0d4' : XMAS.ink,
-              border: `2px solid ${wrong ? XMAS.red : 'transparent'}`,
+              background: wrong ? 'rgba(255, 79, 154, 0.25)' : newest ? NIGHT.goldLight : NIGHT.cream,
+              color: wrong ? '#ffc2dc' : NIGHT.ink,
+              border: `2px solid ${wrong ? NIGHT.pink : 'transparent'}`,
               textDecoration: wrong ? 'line-through' : 'none',
               boxShadow: '0 3px 8px rgba(0,0,0,0.35)',
             }}
@@ -380,19 +382,19 @@ function MistakeMoment({ mistake, state }: { mistake: Mistake; state: GameState 
   const cutterOut = state.players.find((p) => p.id === mistake.cutterId)?.isEliminated ?? false
   const victimOut = mistake.victimId ? (state.players.find((p) => p.id === mistake.victimId)?.isEliminated ?? false) : false
   const footer = mistake.coop
-    ? '💔 Caiu um enfeite da árvore'
+    ? '💔 Quebrou uma taça'
     : cutterOut && victimOut && mistake.victimName && mistake.victimId !== mistake.cutterId
-      ? `☃️ ${mistake.cutterName} e ${mistake.victimName} viraram boneco de neve`
+      ? `🧊 ${mistake.cutterName} e ${mistake.victimName} foram buscar gelo`
       : cutterOut
-        ? `☃️ ${mistake.cutterName} virou boneco de neve`
-        : '☃️ Alguém virou boneco de neve'
+        ? `🧊 ${mistake.cutterName} foi buscar gelo`
+        : '🧊 Alguém foi buscar gelo'
   return (
     <Box
       sx={{
         ...centerSx,
         zIndex: 6,
         gap: 2.5,
-        background: 'radial-gradient(ellipse at center, rgba(6, 16, 31, 0.78), rgba(6, 16, 31, 0.92))',
+        background: 'radial-gradient(ellipse at center, rgba(8, 10, 36, 0.78), rgba(8, 10, 36, 0.92))',
         animation: 'fadeIn 300ms ease both',
       }}
     >
@@ -403,8 +405,8 @@ function MistakeMoment({ mistake, state }: { mistake: Mistake; state: GameState 
           fontWeight: 700,
           fontSize: 'clamp(4rem, 8vw, 8rem)',
           lineHeight: 0.9,
-          color: XMAS.candy,
-          textShadow: `0 6px 0 ${XMAS.ink}, 0 0 40px rgba(232, 57, 74, 0.7)`,
+          color: NIGHT.pink,
+          textShadow: `0 6px 0 ${NIGHT.ink}, 0 0 40px rgba(255, 79, 154, 0.7)`,
         }}
       >
         OPS!{' '}
@@ -415,20 +417,20 @@ function MistakeMoment({ mistake, state }: { mistake: Mistake; state: GameState 
 
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: { xs: 2, lg: 4 }, flexWrap: 'wrap' }}>
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
-          <XmasCard value={mistake.card} size={REVEAL_SIZE} mistake anim="land" tilt={-6} />
+          <MenteCard value={mistake.card} size={REVEAL_SIZE} mistake anim="land" tilt={-6} />
           <Typography noWrap sx={{ ...bigLine, fontSize: 'clamp(1.4rem, 1.8vw, 2.1rem)', maxWidth: 260 }}>
             {mistake.cutterName}
           </Typography>
         </Box>
         {hidden.length > 0 && (
-          <Typography sx={{ fontFamily: NUMBER_FONT, fontWeight: 700, fontSize: 'clamp(3rem, 5vw, 5.4rem)', color: XMAS.goldLight, lineHeight: 1 }}>
+          <Typography sx={{ fontFamily: NUMBER_FONT, fontWeight: 700, fontSize: 'clamp(3rem, 5vw, 5.4rem)', color: NIGHT.goldLight, lineHeight: 1 }}>
             {'>'}
           </Typography>
         )}
         {hidden.map((card, index) => (
           <Box key={`${card.playerId}-${card.value}`} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
-            <XmasCard value={card.value} size={REVEAL_SIZE} anim="flip" delay={700 + index * 260} highlight tilt={index % 2 ? 4 : -3} />
-            <Typography noWrap sx={{ ...bigLine, fontSize: 'clamp(1.4rem, 1.8vw, 2.1rem)', maxWidth: 220, color: XMAS.ice }}>
+            <MenteCard value={card.value} size={REVEAL_SIZE} anim="flip" delay={700 + index * 260} highlight tilt={index % 2 ? 4 : -3} />
+            <Typography noWrap sx={{ ...bigLine, fontSize: 'clamp(1.4rem, 1.8vw, 2.1rem)', maxWidth: 220, color: NIGHT.cyan }}>
               {card.name}
             </Typography>
           </Box>
@@ -436,7 +438,7 @@ function MistakeMoment({ mistake, state }: { mistake: Mistake; state: GameState 
       </Box>
 
       <Typography sx={{ ...bigLine, maxWidth: '80%' }}>{mistakeLine(mistake)}</Typography>
-      <Typography sx={{ ...bigLine, color: XMAS.candy }}>{footer}</Typography>
+      <Typography sx={{ ...bigLine, color: NIGHT.pink }}>{footer}</Typography>
     </Box>
   )
 }
@@ -447,7 +449,7 @@ function LevelDoneCenter({ state, now }: { state: GameState; now: number }) {
   const seconds = state.nextRoundTs ? Math.max(0, Math.ceil((state.nextRoundTs - now) / 1000)) : null
   return (
     <Box sx={centerSx}>
-      <SnowBurst key={state.round} seed={state.round} count={32} spread={520} />
+      <SparkBurst key={state.round} seed={state.round} count={32} spread={520} />
       <Typography sx={{ fontSize: 'clamp(4rem, 7vw, 7rem)', lineHeight: 1 }} className="animate-pop-in">
         {last ? '🏆' : '🎉'}
       </Typography>
@@ -458,27 +460,27 @@ function LevelDoneCenter({ state, now }: { state: GameState; now: number }) {
           fontWeight: 700,
           fontSize: 'clamp(3.2rem, 6vw, 6.4rem)',
           lineHeight: 1,
-          color: XMAS.goldLight,
-          textShadow: '0 4px 0 rgba(0,0,0,0.45), 0 0 30px rgba(245, 194, 66, 0.55)',
+          color: NIGHT.goldLight,
+          textShadow: '0 4px 0 rgba(0,0,0,0.45), 0 0 30px rgba(255, 210, 63, 0.55)',
         }}
       >
         {last ? 'Os 10 níveis!' : `Nível ${state.round} completo!`}
       </Typography>
       <Typography sx={bigLine}>
         {last
-          ? 'Vocês leram a mente do Papai Noel. Preparando a festa…'
-          : `Portinha ${state.round} do calendário aberta: ${ADVENT_TREATS[(state.round - 1) % ADVENT_TREATS.length]}`}
+          ? 'O prédio inteiro acendeu. Preparando a festa…'
+          : `Acendeu a janela ${state.round} da orla: ${WINDOW_TREATS[(state.round - 1) % WINDOW_TREATS.length]}`}
       </Typography>
       {!last && (
         <>
           <Box sx={{ display: 'flex', mt: 1 }}>
             {Array.from({ length: Math.min(next, 10) }, (_, index) => (
               <Box key={index} sx={{ ml: index ? '-1.4em' : 0, fontSize: 'clamp(8px, 1.3vh, 16px)' }}>
-                <XmasCard faceDown size="1em" anim="deal" delay={index * 120} tilt={(index - (Math.min(next, 10) - 1) / 2) * 6} />
+                <MenteCard faceDown size="1em" anim="deal" delay={index * 120} tilt={(index - (Math.min(next, 10) - 1) / 2) * 6} />
               </Box>
             ))}
           </Box>
-          <Typography sx={{ ...bigLine, color: XMAS.ice }}>
+          <Typography sx={{ ...bigLine, color: NIGHT.cyan }}>
             Nível {next}: {next} {cardWord(next)} para cada um{seconds !== null ? ` · em ${seconds}s` : '…'}
           </Typography>
         </>
@@ -495,9 +497,9 @@ function FinalCenter({ state }: { state: GameState }) {
   return (
     <Box sx={centerSx}>
       {won && <Confetti />}
-      {won && <SnowBurst seed={99} count={36} spread={600} />}
+      {won && <SparkBurst seed={99} count={36} spread={600} />}
       <Typography className="animate-pop-in" sx={{ fontSize: 'clamp(4.4rem, 8vw, 8rem)', lineHeight: 1 }}>
-        {won ? (winnerName ? '👑' : '🎄') : '🫠'}
+        {won ? (winnerName ? '👑' : '🎆') : '🫠'}
       </Typography>
       <Typography
         className="animate-pop-in"
@@ -506,23 +508,23 @@ function FinalCenter({ state }: { state: GameState }) {
           fontWeight: 700,
           fontSize: 'clamp(3.4rem, 6.4vw, 7rem)',
           lineHeight: 1,
-          color: won ? XMAS.goldLight : XMAS.candy,
-          textShadow: '0 4px 0 rgba(0,0,0,0.45), 0 0 34px rgba(245, 194, 66, 0.5)',
+          color: won ? NIGHT.goldLight : NIGHT.pink,
+          textShadow: '0 4px 0 rgba(0,0,0,0.45), 0 0 34px rgba(255, 210, 63, 0.5)',
         }}
       >
-        {won ? (winnerName ? `${winnerName} venceu!` : 'Feliz Natal!') : coop ? 'A árvore ficou pelada!' : 'Fim de jogo'}
+        {won ? (winnerName ? `${winnerName} venceu!` : 'Feliz ano novo!') : coop ? 'Acabaram as taças!' : 'Fim de jogo'}
       </Typography>
       <Typography sx={bigLine}>
         {won
           ? winnerName
-            ? 'Leu a mente de todo mundo — e ainda sobrou rabanada.'
-            : 'Os 10 níveis em sintonia total. Vocês são uma família de telepatas!'
+            ? 'Leu a mente de todo mundo. Cuidado com o que vocês pensam!'
+            : 'Os 10 níveis em sintonia total. Podem cancelar o grupo da família.'
           : coop
-            ? `Acabaram os enfeites no nível ${reached}. Ano que vem tem revanche!`
+            ? `Brindaram cedo demais, no nível ${reached}. Ano que vem tem revanche!`
             : (state.gameOverReason ?? 'Partida encerrada.')}
       </Typography>
       {coop && (
-        <AdventCalendar opened={doorsOpen(state)} current={null} max={state.maxRounds} size={52} />
+        <WindowRow opened={windowsLit(state)} current={null} max={state.maxRounds} size={52} />
       )}
     </Box>
   )

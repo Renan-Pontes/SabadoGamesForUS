@@ -10,8 +10,8 @@ type LoadingScreenProps = {
 /**
  * Tela de carregamento única do app.
  *
- * Em vez de um spinner genérico, um boneco de neve pulando — leva o mesmo
- * tempo e já entra no clima do Natal.
+ * Em vez de um spinner genérico, o caramelo de óculos de 2027 pulando — leva
+ * o mesmo tempo e já entra no clima da virada.
  */
 export default function LoadingScreen({
   label = 'CARREGANDO',
@@ -31,7 +31,7 @@ export default function LoadingScreen({
       <Box sx={{ textAlign: 'center' }}>
         <Box sx={{ position: 'relative', width: 130, height: 170, mx: 'auto', mb: 2 }}>
           <Snowman glow={accent} />
-          {/* Sombra no chão: encolhe quando o boneco pula */}
+          {/* Sombra no chão: encolhe quando ele pula */}
           <Box
             aria-hidden
             sx={{
@@ -65,8 +65,11 @@ export default function LoadingScreen({
 }
 
 /**
- * Boneco de neve: cartola, cachecol vermelho que balança, nariz de cenoura,
- * bochechas rosadas e olhos que piscam. Pula de leve.
+ * O mascote da Virada: um vira-lata caramelo de óculos de 2027 e camisa
+ * branca, abanando o rabo. Pula de leve.
+ *
+ * O nome ficou do Natal, quando era um boneco de neve (jogos importam
+ * `Snowman`).
  */
 export function Snowman({ glow = 'var(--accent-gold)', size = 120 }: { glow?: string; size?: number }) {
   return (
@@ -83,47 +86,37 @@ export function Snowman({ glow = 'var(--accent-gold)', size = 120 }: { glow?: st
         animation: 'hop 2.4s ease-in-out infinite',
         transformOrigin: 'bottom center',
         filter: `drop-shadow(0 0 16px ${withAlpha(glow, 0.45)})`,
-        '& .snow-eye': {
-          transformBox: 'fill-box',
-          transformOrigin: 'center',
-          animation: 'blink 4.2s ease-in-out infinite',
-        },
-        '& .snow-scarf-tail': {
-          transformBox: 'fill-box',
-          transformOrigin: 'top center',
-          animation: 'ornamentSwing 1.6s ease-in-out infinite',
-        },
+        '& .dog-tail': { transformOrigin: '88px 126px', animation: 'ornamentSwing 0.7s ease-in-out infinite' },
+        '& .dog-ear': { transformBox: 'fill-box', transformOrigin: 'top right', animation: 'ornamentSwing 2.2s ease-in-out infinite' },
       }}
     >
-      <defs>
-        <radialGradient id="snowman-body" cx="40%" cy="35%" r="70%">
-          <stop offset="0%" stopColor="#ffffff" />
-          <stop offset="100%" stopColor="#cfe0f5" />
-        </radialGradient>
-      </defs>
-      {/* Corpo */}
-      <circle cx="60" cy="112" r="34" fill="url(#snowman-body)" />
-      <circle cx="60" cy="62" r="25" fill="url(#snowman-body)" />
-      {/* Botões */}
-      <circle cx="60" cy="100" r="3.2" fill="#1b2e4d" />
-      <circle cx="60" cy="113" r="3.2" fill="#1b2e4d" />
-      <circle cx="60" cy="126" r="3.2" fill="#1b2e4d" />
-      {/* Cachecol */}
-      <path d="M36 78 Q60 90 84 78 L84 86 Q60 98 36 86 Z" fill="#e8394a" />
-      <path d="M40 80 L44 88 M50 84 L53 92 M66 85 L68 93 M77 82 L79 89" stroke="#ffffff" strokeWidth="2" opacity="0.6" />
-      <path className="snow-scarf-tail" d="M72 86 L80 86 L84 108 L74 108 Z" fill="#c21f33" />
-      {/* Olhos, bochechas e nariz */}
-      <ellipse className="snow-eye" cx="51" cy="57" rx="3.4" ry="4.2" fill="#1b2e4d" />
-      <ellipse className="snow-eye" cx="69" cy="57" rx="3.4" ry="4.2" fill="#1b2e4d" />
-      <ellipse cx="45" cy="67" rx="4.5" ry="2.6" fill="#ff9ec4" opacity="0.7" />
-      <ellipse cx="75" cy="67" rx="4.5" ry="2.6" fill="#ff9ec4" opacity="0.7" />
-      <path d="M59 63 L80 67 L59 68 Z" fill="#ff8a1c" />
-      <path d="M52 73 Q60 78 68 73" stroke="#1b2e4d" strokeWidth="2" fill="none" strokeLinecap="round" />
-      {/* Cartola com fita verde */}
-      <rect x="40" y="36" width="40" height="5" rx="2" fill="#13233f" />
-      <rect x="46" y="14" width="28" height="24" rx="3" fill="#13233f" />
-      <rect x="46" y="30" width="28" height="5" fill="#1f9d55" />
-      <circle cx="70" cy="32.5" r="3" fill="#e8394a" />
+      <path className="dog-tail" d="M86 126 Q108 122 106 98 Q105 92 100 95 Q100 112 84 116 Z" fill="#c9792e" />
+      {/* Corpo sentado, de camisa branca */}
+      <path d="M32 146 Q28 100 60 94 Q92 100 88 146 Z" fill="#d98c3f" />
+      <path d="M34 128 Q34 98 60 93 Q86 98 86 128 Q60 138 34 128 Z" fill="#fffaf0" />
+      <path d="M60 95 V132" stroke="#d9d2ea" strokeWidth="1.6" />
+      <circle cx="60" cy="108" r="1.7" fill="#c9c1ea" />
+      <circle cx="60" cy="118" r="1.7" fill="#c9c1ea" />
+      <ellipse cx="46" cy="145" rx="11" ry="5.4" fill="#f6d6a8" />
+      <ellipse cx="74" cy="145" rx="11" ry="5.4" fill="#f6d6a8" />
+      {/* Cabeça: uma orelha em pé, outra caída */}
+      <path className="dog-ear" d="M36 40 Q16 38 18 70 Q26 78 38 66 Z" fill="#8f4f1c" />
+      <path d="M76 38 Q88 10 96 34 Q98 52 86 58 Z" fill="#8f4f1c" />
+      <ellipse cx="60" cy="60" rx="30" ry="31" fill="#d98c3f" />
+      <ellipse cx="60" cy="76" rx="18" ry="14" fill="#f6d6a8" />
+      <ellipse cx="60" cy="69" rx="6.4" ry="4.6" fill="#23203a" />
+      <path d="M60 73 V78 M50 78 Q55 84 60 78 Q65 84 70 78" stroke="#23203a" strokeWidth="2.4" strokeLinecap="round" fill="none" />
+      <path d="M61 81 Q70 80 69 91 Q62 95 60 84 Z" fill="#ff6f8f" />
+      {/* Óculos 2027: os dois do meio são as lentes */}
+      <g fontFamily="Fredoka, sans-serif" fontWeight="700" fontSize="27" textAnchor="middle" fill="#ffd23f" stroke="#8a1a4e" strokeWidth="1.4" paintOrder="stroke">
+        <text x="27" y="61">2</text>
+        <text x="93" y="61">7</text>
+      </g>
+      <g fill="rgba(35, 32, 58, 0.9)" stroke="#ffd23f" strokeWidth="4">
+        <circle cx="47" cy="51" r="9.6" />
+        <circle cx="73" cy="51" r="9.6" />
+      </g>
+      <path d="M43 47 L47 51 M69 47 L73 51" stroke="rgba(255,255,255,0.75)" strokeWidth="2.4" strokeLinecap="round" />
     </Box>
   )
 }

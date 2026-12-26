@@ -8,9 +8,10 @@ import type { Room } from '../lib/types'
 import { useMusic } from '../halloween/audio'
 import { useWakeLock } from '../halloween/framework/wakeLock'
 import { assignAvatars } from '../natal/avatars'
+import ViradaClock from '../virada/ViradaClock'
 import {
   Brand,
-  ChristmasTree,
+  GlassTower,
   LoadingScreen,
   MIST,
   Panel,
@@ -44,9 +45,9 @@ function readDeviceId() {
  * Ordem de leitura de longe: QR + código (como entrar), regras do jogo
  * escolhido (o que vai acontecer) e a mesa se enchendo (quem já chegou).
  *
- * Natal: o QR vem embrulhado em papel de bengala com laço, e no alto da TV
- * um pinheiro ganha uma bola (na cor da pessoa) a cada um que entra; com
- * todo mundo pronto, a estrela acende.
+ * Virada: relógio até a meia-noite no alto e uma torre de champanhe que enche
+ * uma taça (com o avatar da pessoa boiando) a cada um que entra; com todo
+ * mundo pronto, a garrafa abre em cima dela.
  */
 export default function TvDisplay() {
   const { code } = useParams()
@@ -58,7 +59,7 @@ export default function TvDisplay() {
 
   // Trilha do lobby: a camada de som decide quando pode tocar (a TV precisa
   // de um clique para destravar o áudio — o aviso é dela).
-  useMusic('natal')
+  useMusic('virada')
   // A TV fica no lobby entre um jogo e outro: notebook ligado nela não pode
   // entrar no descanso de tela.
   useWakeLock(true)
@@ -106,9 +107,9 @@ export default function TvDisplay() {
   const meta = game ? getGameMeta(game.slug) : null
   const readyCount = players.filter((player) => player.ready).length
   const everyoneReady = players.length > 0 && readyCount === players.length
-  // A bola de cada pessoa na árvore é o avatar dela (o mesmo da mesa e do celular).
+  // Cada taça da torre tem o avatar da pessoa (o mesmo da mesa e do celular).
   const seatAvatars = assignAvatars(players)
-  const treeAvatars = players.flatMap((player) => seatAvatars.get(player.id) ?? [])
+  const towerAvatars = players.flatMap((player) => seatAvatars.get(player.id) ?? [])
   const tutorial = (room?.state?.tutorial ?? null) as { active: boolean; step: number } | null
   // Sempre uma cadeira vazia a mais (até o máximo do jogo): convida quem falta.
   const capacity = game
@@ -143,11 +144,11 @@ export default function TvDisplay() {
           zIndex: 1,
         }}
       >
-        {/* Pinheiro da sala: uma bola por pessoa. No meio, sem empurrar nada. */}
+        {/* Torre da sala: uma taça por pessoa. No meio, sem empurrar nada. */}
         <Box
           sx={{
             position: 'absolute',
-            left: '50%',
+            left: '52.5%',
             // Abaixo do aviso de som (que fica no alto, no centro).
             top: 'clamp(40px, 6.5vh, 76px)',
             transform: 'translateX(-50%)',
@@ -156,20 +157,18 @@ export default function TvDisplay() {
             '@media (min-width: 1100px)': { display: 'block' },
           }}
         >
-          <ChristmasTree
-            ornaments={treeAvatars.map((avatar) => avatar.color)}
-            avatars={treeAvatars}
-            lit={everyoneReady}
-            height="clamp(64px, 13vh, 170px)"
-          />
+          <GlassTower avatars={towerAvatars} lit={everyoneReady} height="clamp(80px, 14vh, 180px)" />
         </Box>
 
         {/* Marca menor em TV baixinha: o espaço é do QR e da mesa */}
-        <Box sx={{ pl: { md: 4 }, display: 'none', '@media (min-height: 860px)': { display: 'block' } }}>
-          <Brand size="md" />
-        </Box>
-        <Box sx={{ pl: { md: 4 }, '@media (min-height: 860px)': { display: 'none' } }}>
-          <Brand size="sm" />
+        <Box sx={{ pl: { md: 4 }, display: 'flex', alignItems: 'center', gap: 'clamp(16px, 2.4vw, 48px)' }}>
+          <Box sx={{ display: 'none', '@media (min-height: 860px)': { display: 'block' } }}>
+            <Brand size="md" />
+          </Box>
+          <Box sx={{ '@media (min-height: 860px)': { display: 'none' } }}>
+            <Brand size="sm" />
+          </Box>
+          <ViradaClock size="clamp(1.2rem, 3.6vh, 2.6rem)" />
         </Box>
         {game && (
           <Box sx={{ textAlign: 'right', pr: { md: 6 }, minWidth: 0 }}>
@@ -204,7 +203,7 @@ export default function TvDisplay() {
         sx={{
           flex: 1,
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1.2fr) minmax(0, 1fr)' },
+          gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1.32fr) minmax(0, 1fr)' },
           // TV baixinha (960×540): as regras viram só o resumo, então o QR e o
           // código ganham mais largura para ficarem lado a lado.
           '@media (min-width: 900px) and (max-height: 620px)': {
@@ -222,7 +221,9 @@ export default function TvDisplay() {
             alignItems: 'center',
             justifyContent: 'center',
             gap: 'clamp(16px, 2.6vw, 48px)',
-            flexWrap: 'wrap',
+            // Lado a lado na TV: um embaixo do outro empurrava a mesa para
+            // fora da tela.
+            flexWrap: { xs: 'wrap', md: 'nowrap' },
           }}
         >
           {/* QR: escaneou, digitou o apelido, está na sala */}
@@ -235,15 +236,15 @@ export default function TvDisplay() {
                 aspectRatio: '1 / 1',
                 p: 'clamp(6px, 1.1vh, 14px)',
                 borderRadius: 'var(--radius-xl)',
-                // Papel de presente listrado de bengala na borda; o QR fica no branco.
+                // Moldura de festa na borda; o QR fica no branco.
                 border: 'clamp(5px, 0.9vh, 10px) solid transparent',
                 background:
-                  'linear-gradient(#fffdf6, #fffdf6) padding-box, repeating-linear-gradient(45deg, #e8394a 0 14px, #ffffff 14px 26px) border-box',
-                boxShadow: '0 0 0 5px rgba(6, 16, 31, 0.9), 0 0 60px rgba(255, 90, 102, 0.45)',
+                  'linear-gradient(#fffdf6, #fffdf6) padding-box, linear-gradient(135deg, #ffd23f, #ff4f9a 45%, #7c4dff 75%, #38d6ff) border-box',
+                boxShadow: '0 0 0 5px rgba(8, 10, 36, 0.9), 0 0 60px rgba(255, 79, 154, 0.45)',
                 mx: 'auto',
               }}
             >
-              {/* Laço do presente */}
+              {/* Rolha estourando no canto */}
               <Box
                 aria-hidden
                 className="animate-wobble"
@@ -256,14 +257,14 @@ export default function TvDisplay() {
                   filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.45))',
                 }}
               >
-                🎀
+                🍾
               </Box>
               <QRCodeSVG
                 value={joinUrl}
                 size={512}
                 level="M"
                 marginSize={1}
-                fgColor="#06101f"
+                fgColor="#080a24"
                 bgColor="#fffdf6"
                 title={`Entrar na sala ${roomCode}`}
                 style={{ width: '100%', height: '100%', display: 'block' }}
@@ -279,7 +280,7 @@ export default function TvDisplay() {
                 letterSpacing: '0.04em',
                 whiteSpace: 'nowrap',
                 color: 'var(--pumpkin)',
-                textShadow: '0 0 20px rgba(255, 90, 102, 0.5)',
+                textShadow: '0 0 20px rgba(255, 79, 154, 0.5)',
               }}
             >
               📱 ESCANEIE PARA ENTRAR
@@ -316,7 +317,11 @@ export default function TvDisplay() {
                 mt: 'clamp(8px, 1.8vh, 24px)',
                 fontFamily: 'var(--font-mono)',
                 fontSize: 'clamp(0.75rem, 1.7vh, 1.15rem)',
-                letterSpacing: '0.18em',
+                letterSpacing: '0.12em',
+                lineHeight: 1.35,
+                // Quebra na largura do código, em vez de alargar a coluna.
+                width: 0,
+                minWidth: '100%',
                 color: room?.status === 'ended' ? 'var(--accent-red-light)' : everyoneReady ? 'var(--status-ready)' : 'var(--text-muted)',
                 animation: everyoneReady ? 'none' : 'pulse 2.4s ease-in-out infinite',
               }}
@@ -325,7 +330,7 @@ export default function TvDisplay() {
                 ? 'PARTIDA ENCERRADA'
                 : everyoneReady
                   ? 'TODOS PRONTOS — O HOST JÁ PODE COMEÇAR'
-                  : 'ESPERANDO A GALERA CHEGAR... 🛷'}
+                  : 'ESPERANDO A GALERA ACHAR VAGA... 🚗'}
             </Typography>
 
             {error && (
@@ -349,7 +354,7 @@ export default function TvDisplay() {
                 mb: 'clamp(4px, 0.8vh, 10px)',
               }}
             >
-              🎄 COMO JOGAR
+              🥂 COMO JOGAR
             </Typography>
             <Typography
               sx={{
@@ -387,7 +392,7 @@ export default function TvDisplay() {
                       placeItems: 'center',
                       fontFamily: 'var(--font-numeric)',
                       fontSize: 'clamp(1rem, 2.6vh, 1.7rem)',
-                      color: '#06101f',
+                      color: '#080a24',
                       background: accent,
                       boxShadow: `0 0 16px ${withAlpha(accent, 0.45)}`,
                     }}
@@ -452,7 +457,7 @@ export default function TvDisplay() {
           <Box component="span" sx={{ color: 'var(--text-primary)' }}>
             {players.length}
           </Box>{' '}
-          {players.length === 1 ? 'DUENDE' : 'DUENDES'} · {readyCount} {readyCount === 1 ? 'PRONTO' : 'PRONTOS'}
+          {players.length === 1 ? 'FESTEIRO' : 'FESTEIROS'} · {readyCount} {readyCount === 1 ? 'PRONTO' : 'PRONTOS'}
         </Typography>
         <SeatGrid players={players} capacity={capacity} variant="tv" />
       </Box>

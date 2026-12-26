@@ -1,180 +1,206 @@
-import type { Role } from './engine'
+import type { ClueKind } from './clues'
+import type { AwardKey, EndReason, News, Role, Verdict } from './engine'
 
 /**
- * Conteúdo do "Vila Dorme" (o Cidade Dorme de Natal): os papéis, as falas da
- * narração, as plaquinhas de quem vira boneco de neve à noite e as sugestões
- * de recado. Tudo original, em pt-BR, com humor natalino — ninguém morre: os
- * Duendes Travessos transformam os moradores em boneco de neve.
- *
- * As listas são lidas por posição (noite 1 → primeira fala...): não
- * reordene no meio da festa.
+ * Os textos da tela. Regra da casa: uma frase curta por vez, humor de festa e
+ * ninguém morre — só dorme no sofá antes da virada. O que a TV fala em voz
+ * alta mora em voice.ts (sem nomes).
  */
 
 export type RoleInfo = {
-  name: string
-  plural: string
   icon: string
-  /** Para a narração e o fim: "Era a Rena Detetive". */
-  was: string
-  /** A missão, na cartinha do papel (uma frase curta). */
-  mission: string
-  /** Complemento do "Escolha alguém" da noite — só isto muda entre os papéis. */
-  night: string
-  /** O que o campo de recado faz para este papel. */
-  notePlaceholder: string
+  name: string
+  full: string
   color: string
+  /** O que fazer, em uma frase. */
+  mission: string
+  /** O que o toque no apagão faz: a legenda que todo celular mostra igual. */
+  does: string
+  /** A pergunta do apagão, só dentro do "Meu segredo". */
+  dark: string
+  /** "Era..." na TV, quando a pessoa sai. */
+  was: string
 }
 
 export const ROLE_INFO: Record<Role, RoleInfo> = {
-  killer: {
-    name: 'Duende Travesso',
-    plural: 'Duendes Travessos',
-    icon: '🧝',
-    was: 'Era duende travesso',
-    mission: 'Toda noite escolha quem vira boneco de neve. Não deixe a vila te pegar.',
-    night: 'para virar boneco de neve',
-    notePlaceholder: 'Cartãozinho anônimo para a vila (aparece na TV)',
-    color: '#ff4d6d',
+  crasher: {
+    icon: '🕶️',
+    name: 'Penetra',
+    full: 'Penetra',
+    color: '#ff5c7a',
+    mission: 'Toda vez que a luz cair, faça um convidado capotar de sono. Não seja expulso até a meia-noite.',
+    does: 'Penetra derruba',
+    dark: 'Quem vai capotar de sono?',
+    was: 'Era penetra!',
   },
-  detective: {
-    name: 'Rena Detetive',
-    plural: 'Renas Detetives',
-    icon: '🦌',
-    was: 'Era a Rena Detetive',
-    mission: 'Toda noite fareje alguém. De manhã você descobre se é duende travesso.',
-    night: 'para farejar esta noite',
-    notePlaceholder: 'Recado anônimo para os duendes',
-    color: '#7fd8ff',
+  gossip: {
+    icon: '👂',
+    name: 'Fofoqueira',
+    full: 'Fofoqueira do Condomínio',
+    color: '#c79bff',
+    mission: 'Toda vez que a luz cair, escolha alguém: você descobre se é penetra.',
+    does: 'Fofoqueira investiga',
+    dark: 'Quem você quer investigar?',
+    was: 'Era a Fofoqueira do Condomínio',
   },
-  angel: {
-    name: 'Anjo do Natal',
-    plural: 'Anjos do Natal',
-    icon: '😇',
-    was: 'Era o Anjo do Natal',
-    mission: 'Toda noite proteja alguém do frio (pode ser você). Só não repita quem protegeu ontem.',
-    night: 'para cobrir com um cobertor quentinho',
-    notePlaceholder: 'Recado anônimo para os duendes',
-    color: '#f5c242',
+  coffee: {
+    icon: '☕',
+    name: 'Tia do Café',
+    full: 'Tia do Café',
+    color: '#ffb066',
+    mission: 'Toda vez que a luz cair, sirva um café: essa pessoa não capota.',
+    does: 'Tia protege',
+    dark: 'Quem vai ganhar um café?',
+    was: 'Era a Tia do Café',
   },
-  citizen: {
-    name: 'Morador da Vila',
-    plural: 'Moradores da Vila',
-    icon: '🏡',
-    was: 'Era um morador da vila',
-    mission: 'Descubra os duendes travessos. À noite, aposte em quem é: acerto vale ponto de faro.',
-    night: 'que você acha que é duende travesso',
-    notePlaceholder: 'Recado anônimo para os duendes',
-    color: '#4fd67e',
+  guest: {
+    icon: '🥳',
+    name: 'Convidado',
+    full: 'Convidado',
+    color: '#5fe0b0',
+    mission: 'Preste atenção nas pistas, desconfie de todo mundo e vote para expulsar os penetras.',
+    does: 'Convidado palpita',
+    dark: 'Quem tem cara de penetra?',
+    was: 'Era só convidado',
   },
 }
 
-/** Quem já virou boneco de neve também mexe no celular: joga bola de neve em alguém (só aparece na TV). */
-export const SNOWMAN_INFO = {
-  icon: '⛄',
-  night: 'para levar uma bola de neve (aparece na TV)',
+export const ROLE_ORDER: readonly Role[] = ['crasher', 'gossip', 'coffee', 'guest']
+
+/** A linhazinha do apagão de quem já saiu. */
+export const DREAM_DARK = 'De quem a pista vai falar?'
+export const CAUGHT_DARK = 'Ajude: quem vai capotar?'
+
+/** Como a pessoa capotou (embaixo do nome dela). */
+export const SLEEP_HOW: readonly string[] = [
+  'Ouviu três horas de história de pescaria.',
+  'Viu as 400 fotos da viagem para Gramado.',
+  'Perguntou como funciona consórcio. Responderam.',
+  'Pegou o tio do pavê inspirado.',
+  'Sentou no sofá “só cinco minutinhos”.',
+  'Recebeu um áudio de onze minutos.',
+  'Tentou explicar o impedimento para a mesa.',
+  'Leu o termo de uso do aplicativo inteiro.',
+  'Caiu na rodinha de violão. Só sofrência.',
+  'Ouviu o podcast do primo. Os quatro episódios.',
+  'Foi ver o jogo gravado do primo na várzea.',
+  'Repetiu a lentilha três vezes.',
+]
+
+/** E o que a turma aprontou com quem dormiu. */
+export const SLEEP_PRANK: readonly string[] = [
+  'Já tem bigode de canetinha.',
+  'Já virou figurinha no grupo.',
+  'Tem fila para tirar selfie do lado.',
+  'O caramelo deitou em cima.',
+  'Virou cabide de casaco.',
+  'Está roncando no ritmo do samba.',
+  'Colocaram óculos de 2027 na cara.',
+  'O grupo da família já sabe.',
+]
+
+/** A primeira hora é só susto: ninguém sai antes de falar. */
+export const SCARE_HOW: readonly string[] = [
+  'Cochilou em pé e acordou com o próprio ronco.',
+  'Apagou por dois segundos no meio da frase.',
+  'Pescou o próprio queixo e disfarçou.',
+  'Fechou o olho “só para descansar a vista”.',
+  'Quase dormiu dentro do pote de farofa.',
+]
+
+/** Como saiu quem foi expulso à toa. */
+export const KICKED_GUEST: readonly string[] = [
+  'Levou o pratinho de salgadinho junto.',
+  'Pediu um Uber: 300 reais.',
+  'Está no portão com a cadeira de praia.',
+  'Levou a farofa embora. Perda irreparável.',
+  'Saiu do grupo “Réveillon 2027”.',
+  'Vai ver os fogos da calçada.',
+]
+
+/** Como saiu quem era penetra mesmo. */
+export const KICKED_CRASHER: readonly string[] = [
+  'Disse que era amigo do dono. A casa é alugada.',
+  'Já tinha comido catorze coxinhas.',
+  'Não sabia nem de quem era a festa.',
+  'Trouxe gelo. Só gelo.',
+  'A pulseirinha era de outro cruzeiro.',
+  'Entrou dizendo que era do buffet.',
+]
+
+export const NEWS_TITLE: Record<News['kind'], string> = {
+  scare: 'Quase capotou!',
+  slept: 'Capotou de sono!',
+  saved: 'O café salvou alguém!',
+  quiet: 'Todo mundo de pé!',
+  duel: 'Ninguém dorme agora!',
 }
 
-/*
- * As falas da TV (voz do navegador): uma por fase, curtas — até umas 14
- * palavras, sem emoji nem onomatopeia. Os recados e as bolas de neve da
- * manhã ficam só na tela.
- */
-
-/** Narração quando a noite cai — uma por noite, em ordem (depois repete). */
-export const NIGHT_LINES: readonly string[] = [
-  'A noite caiu na vila. Todo mundo no celular, em silêncio.',
-  'Mais uma noite na vila. Escolham alguém no celular.',
-  'As luzinhas se apagaram. Celular na mão, e nada de espiar o vizinho.',
-  'Silêncio na vila. Façam suas escolhas no celular.',
-  'Mais uma noite fria. Escolham com cuidado.',
-  'A neve não para de cair. Cada um no seu celular.',
-  'As renas estão inquietas. Celular na mão.',
-  'A vila está cheia de bonecos de neve. Façam suas escolhas.',
-]
-
-/** A última noite antes de os duendes fugirem (ver MAX_ROUNDS). */
-export const LAST_NIGHT_LINE = 'Última noite! Se a vila não pegar os duendes amanhã, eles fogem.'
-
-export const SAVED_LINES: readonly string[] = [
-  'Bom dia! O anjo chegou primeiro e ninguém virou boneco de neve.',
-  'Bom dia! Teve travessura, mas o anjo salvou alguém.',
-  'Bom dia! O anjo salvou alguém esta noite.',
-]
-
-export const QUIET_LINES: readonly string[] = [
-  'Bom dia! Ninguém virou boneco de neve esta noite.',
-  'Bom dia! Todo mundo acordou quentinho. Os duendes tiraram folga?',
-  'Bom dia! Nenhum boneco de neve novo. Por enquanto.',
-]
-
-export const DAY_LINES: readonly string[] = [
-  'Conversem. Quem tem cara de duende travesso?',
-  'Hora de acusar. Quem estava mexendo demais no celular?',
-  'Conversem. Alguém aqui sabe mais do que está dizendo.',
-  'A vila quer o Natal de volta. Quem foi?',
-]
-
-export const VOTE_LINE = 'Hora de votar! Quem vai de trenó pro Polo Norte?'
-
-/** Ninguém saiu na votação: o porquê, em uma frase (TV e narração). */
-export const NOBODY_OUT: Record<'tie' | 'few' | 'none' | 'skip', string> = {
-  tie: 'Empate! Ninguém vai pro Polo Norte hoje.',
-  few: 'Ninguém juntou dois votos. A vila continua igual.',
-  none: 'Ninguém votou. Os duendes agradecem.',
-  skip: 'A vila preferiu não despachar ninguém. Por enquanto.',
+export const NEWS_TEXT: Record<Exclude<News['kind'], 'slept' | 'scare'>, string> = {
+  saved: 'Os penetras tentaram, mas a Tia do Café chegou antes.',
+  quiet: 'A luz voltou e ninguém saiu do lugar. Suspeito.',
+  duel: 'Sobrou um convidado acordado. É agora ou ano que vem.',
 }
 
-export const END_LINES: Record<'caught' | 'outnumbered' | 'escaped', string> = {
-  caught: 'A vila venceu! Todos os duendes travessos foram pegos. O Natal está salvo!',
-  outnumbered: 'Os duendes travessos venceram. A vila virou um parque de bonecos de neve!',
-  escaped: 'Chegou a manhã de Natal e os duendes fugiram com os presentes. Vitória deles.',
+/** A historinha de cada tipo de pista: ícone e título. A regra vem embaixo, sempre igual. */
+export const CLUE_STORIES: Record<ClueKind, readonly { icon: string; title: string }[]> = {
+  group: [
+    { icon: '📹', title: 'A câmera do portão pegou' },
+    { icon: '🧾', title: 'Não bate com a lista' },
+    { icon: '🚽', title: 'Fila do banheiro químico' },
+    { icon: '🩴', title: 'Pegadas de chinelo no muro' },
+    { icon: '🍗', title: 'Rondando a mesa da ceia' },
+    { icon: '🐕', title: 'O caramelo latiu para estes' },
+  ],
+  pair: [
+    { icon: '🤥', title: 'Os dois juram que trouxeram a farofa' },
+    { icon: '🎟️', title: 'Uma pulseirinha para dois' },
+    { icon: '🥂', title: 'Um brindou com o copo do outro' },
+  ],
+  same: [
+    { icon: '🚗', title: 'Dividiram o Uber' },
+    { icon: '👯', title: 'Chegaram juntinhos' },
+    { icon: '🤝', title: 'Combinaram a roupa branca' },
+  ],
+  clean: [
+    { icon: '🎤', title: 'Coral de Evidências, do começo ao fim' },
+    { icon: '📸', title: 'Na foto oficial da família' },
+    { icon: '🧽', title: 'Louça lavada sem ninguém pedir' },
+    { icon: '💸', title: 'Vaquinha paga em dia' },
+  ],
+  votes: [
+    { icon: '🗳️', title: 'Vazou a votação' },
+    { icon: '📱', title: 'Print do grupo secreto' },
+  ],
 }
 
-/** Plaquinha de quem vira boneco de neve à noite (sorteada pelo motor). */
-export const EPITAPHS: readonly string[] = [
-  'Saiu pra ver a neve de pijama.',
-  'Abriu a porta pro “Papai Noel”.',
-  'Foi buscar panetone e congelou.',
-  'Lambeu o poste gelado.',
-  'Dormiu de janela aberta em dezembro.',
-  'Achou que era só o vento.',
-  'Disse “comigo não acontece”.',
-  'Confiou no duende errado.',
-  'Defendeu uva-passa no arroz. Castigo.',
-  'Comeu o biscoito do Papai Noel.',
-  'Agora tem nariz de cenoura.',
-  'Foi pegar água na cozinha.',
-  'Sabia demais sobre o amigo secreto.',
-  'Contou o amigo secreto antes da hora.',
-  'Saiu pra fazer anjinho na neve.',
-  'Cantou Jingle Bells desafinado.',
-  'Deu boa noite pro duende.',
-  'Ficou vigiando o peru da ceia.',
-  'Pisou no pisca-pisca no escuro.',
-  'Achou que o anjo ia aparecer.',
-  'Foi o primeiro a dizer “relaxa”.',
-  'Agora é decoração do jardim.',
-  'Pediu meia de presente. Ganhou neve.',
-  'Votou certo, dormiu no sereno.',
-  'Tirou selfie com o duende.',
-]
+/** O crachá rasgado (grupo por letra do nome). */
+export const LETTER_STORY = { icon: '🏷️', title: 'Crachá rasgado no chão' }
 
-/** Sugestões de recado anônimo para os duendes (toque e pronto). */
-export const CITY_NOTES: readonly string[] = [
-  'Me poupa, por favor 🙏',
-  'Eu sei quem você é 👀',
-  'Hoje não, amanhã talvez 😅',
-  'Sou só um morador inocente',
-  'Pega quem tá rindo demais 🤭',
-  'Se me congelar, eu volto de bola de neve ⛄',
-]
+/** Como a votação resolveu (só quando não foi direto no voto). */
+export const VERDICT_HOW: Record<Verdict['how'], string> = {
+  votes: '',
+  runoff: 'No desempate!',
+  bottle: 'Empatou de novo: a garrafa girou!',
+  none: 'Ninguém votou. Todo mundo fica.',
+}
 
-/** Sugestões de cartãozinho dos duendes para a vila (aparece na TV de manhã). */
-export const KILLER_NOTES: readonly string[] = [
-  'Vocês nunca vão me pegar 😜',
-  'Quem será o próximo boneco? ⛄',
-  'Comi os biscoitos de vocês 🍪',
-  'Foi o Papai Noel 🎅',
-  'Tô sentado do seu lado 👋',
-  'Obrigado pelos recados 💌',
-]
+export const END_INFO: Record<EndReason, { icon: string; title: string; text: string }> = {
+  caught: { icon: '🎆', title: 'Festa salva!', text: 'Todos os penetras na rua antes da virada.' },
+  midnight: { icon: '🕛', title: 'Feliz ano dos penetras!', text: 'Deu meia-noite, e ainda tinha penetra na festa.' },
+  asleep: { icon: '😴', title: 'Capotou geral!', text: 'Não sobrou convidado de pé. A festa é dos penetras.' },
+  relegated: { icon: '📉', title: 'Matematicamente rebaixados!', text: 'Sobrou mais penetra do que votação.' },
+}
+
+export const AWARD_INFO: Record<AwardKey, { icon: string; title: string; detail: (value: number) => string }> = {
+  nose: { icon: '👃', title: 'Melhor faro', detail: (value) => (value === 1 ? 'acertou 1 palpite' : `acertou ${value} palpites`) },
+  framed: { icon: '🫣', title: 'Mais acusado à toa', detail: (value) => `${value} votos sem dever nada` },
+  ninja: {
+    icon: '🥷',
+    title: 'Penetra profissional',
+    detail: (value) => (value === 0 ? 'nenhum voto a festa toda' : value === 1 ? 'levou só 1 voto' : `escapou de ${value} votos`),
+  },
+  coffee: { icon: '☕', title: 'Café mais forte do litoral', detail: (value) => (value === 1 ? 'salvou 1 pessoa' : `salvou ${value} vezes`) },
+  thumb: { icon: '👇', title: 'Dedo podre', detail: (value) => `${value} votos em gente inocente` },
+  sleeper: { icon: '😴', title: 'Dorminhoco da virada', detail: () => 'primeiro a capotar' },
+}

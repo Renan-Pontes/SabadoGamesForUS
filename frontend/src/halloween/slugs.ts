@@ -26,6 +26,10 @@ export const HALLOWEEN_SLUGS = [
   'intruso-no-grupo',
   'finge-que-sabe',
   'estoura-no-zero',
+  'quem-e-mais-provavel',
+  'foi-sem-querer',
+  'duvido-top-10',
+  'nem-a-pau',
 ] as const
 
 export type HalloweenSlug = (typeof HALLOWEEN_SLUGS)[number]
@@ -40,6 +44,9 @@ export function isHalloweenSlug(slug: string | null | undefined): slug is Hallow
  * em que fica pronto e testado.
  */
 export const HALLOWEEN_WIP: readonly HalloweenSlug[] = [
+  'foi-sem-querer',
+  'duvido-top-10',
+  'nem-a-pau',
 ]
 
 export function isHalloweenWip(slug: string | null | undefined): boolean {

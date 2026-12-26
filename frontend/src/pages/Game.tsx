@@ -37,7 +37,7 @@ const GAME_ROUTES: Record<string, string> = {
   'so-uma': 'so-uma',
   manada: 'manada',
   'quiz-da-mesa': 'quiz-da-mesa',
-  // Os jogos novos (Natal e os Old de Halloween) rodam todos na mesma tela, roteada pelo slug.
+  // Os jogos novos (e os Old de Halloween e Natal) rodam todos na mesma tela, roteada pelo slug.
   ...Object.fromEntries(HALLOWEEN_SLUGS.map((slug) => [slug, slug])),
 }
 
@@ -97,7 +97,7 @@ export default function Game() {
         display: 'grid',
         placeItems: 'center',
         background: `
-          radial-gradient(ellipse 110% 70% at 50% -10%, rgba(220, 38, 38, 0.18) 0%, transparent 55%),
+          radial-gradient(ellipse 110% 70% at 50% -10%, rgba(255, 79, 154, 0.18) 0%, transparent 55%),
           var(--bg-veil)
         `,
         p: 4,
@@ -124,7 +124,7 @@ export default function Game() {
 
         {message && (
           <>
-            <Typography sx={{ fontSize: '3.5rem', mb: 1 }}>🎁</Typography>
+            <Typography sx={{ fontSize: '3.5rem', mb: 1 }}>🍾</Typography>
             <Typography variant="h4" sx={{ color: 'var(--accent-red)', mb: 1.5 }}>
               {error ? 'ALGO DEU ERRADO' : 'JOGO NÃO DISPONÍVEL'}
             </Typography>

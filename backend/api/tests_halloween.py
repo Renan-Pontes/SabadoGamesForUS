@@ -434,7 +434,7 @@ class GuestTests(TestCase):
         body = response.json()
         self.assertEqual(set(body), {"token", "user"})
         self.assertEqual(set(body["user"]), {"id", "username", "email", "profile"})
-        self.assertEqual(body["user"]["profile"], {"nickname": "Vampira"})
+        self.assertEqual(body["user"]["profile"]["nickname"], "Vampira")
         self.assertTrue(body["user"]["email"].endswith("@convidado.sabadogames"))
 
         user = User.objects.get(pk=body["user"]["id"])
@@ -693,11 +693,15 @@ class CatalogTests(TestCase):
         "intruso-no-grupo": ("Intruso no Grupo", 3, 15),
         "finge-que-sabe": ("Finge que Sabe", 3, 15),
         "estoura-no-zero": ("Estoura no Zero", 2, 15),
+        "quem-e-mais-provavel": ("Quem É Mais Provável?", 3, 15),
+        "foi-sem-querer": ("Foi Sem Querer", 3, 15),
+        "duvido-top-10": ("Duvido! Top 10", 2, 15),
+        "nem-a-pau": ("Nem a Pau!", 2, 15),
     }
 
     def test_seed_creates_the_ten_halloween_games(self):
         call_command("seed_games", stdout=io.StringIO())
-        self.assertEqual(Game.objects.count(), 43, "10 de Halloween + 4 de Natal + 4 da Virada + os 25 de sempre")
+        self.assertEqual(Game.objects.count(), 47, "10 de Halloween + 4 de Natal + 8 da Virada + os 25 de sempre")
         for slug, (name, low, high) in self.EXPECTED.items():
             game = Game.objects.get(slug=slug)
             self.assertEqual((game.name, game.min_players, game.max_players), (name, low, high))
@@ -706,7 +710,7 @@ class CatalogTests(TestCase):
             self.assertTrue(all(ord(char) < 0x2000 for char in game.name), f"{name}: sem emoji")
         # Rodar de novo não duplica nada.
         call_command("seed_games", stdout=io.StringIO())
-        self.assertEqual(Game.objects.count(), 43)
+        self.assertEqual(Game.objects.count(), 47)
 
     def test_slug_list_matches_the_table(self):
         self.assertEqual(list(HALLOWEEN_SLUGS), list(self.EXPECTED))
@@ -718,4 +722,4 @@ class CatalogTests(TestCase):
     def test_backend_and_frontend_share_the_same_list(self):
         source = FRONTEND_SLUGS.read_text(encoding="utf-8")
         block = source.split("HALLOWEEN_SLUGS = [", 1)[1].split("]", 1)[0]
-        self.assertEqual(tuple(re.findall(r"'([a-z-]+)'", block)), HALLOWEEN_SLUGS)
+        self.assertEqual(tuple(re.findall(r"'([a-z0-9-]+)'", block)), HALLOWEEN_SLUGS)

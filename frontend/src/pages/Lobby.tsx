@@ -21,7 +21,7 @@ type ResumeInfo = {
   gameName?: string
 }
 
-/** Jogo que já vem escolhido: o primeiro da vitrine de Natal (listGames já ordena). */
+/** Jogo que já vem escolhido: o primeiro da vitrine da temporada (listGames já ordena). */
 function defaultGame(games: Game[]) {
   return games[0] ?? null
 }
@@ -171,7 +171,7 @@ export default function Lobby() {
               py: 0.8,
               borderRadius: 'var(--radius-lg)',
               border: '1px solid rgba(255,255,255,0.1)',
-              background: 'rgba(9, 22, 42, 0.6)',
+              background: 'rgba(16, 14, 52, 0.6)',
               textTransform: 'none',
               maxWidth: 220,
               '&:hover': { borderColor: 'var(--pumpkin)', background: 'rgba(255,255,255,0.06)' },
@@ -187,7 +187,7 @@ export default function Lobby() {
                 placeItems: 'center',
                 fontFamily: 'var(--font-numeric)',
                 fontSize: '1.05rem',
-                color: '#06101f',
+                color: '#080a24',
                 background: `radial-gradient(circle at 32% 28%, ${color}, ${color}b3 70%)`,
               }}
             >
@@ -245,7 +245,7 @@ export default function Lobby() {
                   color: 'var(--pumpkin)',
                 }}
               >
-                SUA MESA AINDA ESTÁ POSTA 🎄
+                SUA MESA AINDA ESTÁ POSTA 🥂
               </Typography>
               <Typography sx={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
                 Sala {resumeInfo.code.toUpperCase()}
@@ -338,7 +338,7 @@ export default function Lobby() {
               disabled={gamesLoading || creating || !selectedGame}
               sx={{ py: 1.8, fontSize: '1.05rem' }}
             >
-              {creating ? 'Acendendo o pisca-pisca...' : '🎄 Criar nova sala'}
+              {creating ? 'Estourando a champanhe...' : '🍾 Criar nova sala'}
             </Button>
           </Panel>
 

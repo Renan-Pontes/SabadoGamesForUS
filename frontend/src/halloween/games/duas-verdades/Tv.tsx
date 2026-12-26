@@ -1,57 +1,58 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Box, Typography } from '@mui/material'
-import { playSfx, speakFestive } from '../../audio'
+import { playSfx, speakFestive, useMusic } from '../../audio'
 import { GRACE_MS, nameOf } from '../../engine/helpers'
 import type { HPlayer, HalloweenViewProps } from '../../engine/types'
 import { useCountdown, useServerNow } from '../../framework/clockHooks'
 import { triggerScare, useSuppressScares } from '../../scare'
-import { BigReveal, FESTIVE_ROUND_FONT, PlayerBadge, XMAS_COLORS, withAlpha } from '../../ui'
-import { FestiveTitle, Fireplace, LieStamp, SantaHat, Sparkles, Stocking, XmasRain } from './Decor'
+import { BigReveal, FESTIVE_ROUND_FONT, PlayerBadge, VIRADA_COLORS, withAlpha } from '../../ui'
+import { launchFireworks } from '../../../virada/fireworks'
+import { Bonfire, FestiveTitle, Lantern, LieStamp, PartyRain, STAMP, Sparkles, StarfishClock, TallTaleFish } from './Decor'
 import { MIN_TALK_SECONDS, finalAwards, votersOf, type DvCard, type DvPhase, type DvState } from './engine'
 import { meta } from './meta'
 import { paceDelay } from '../../../lib/spokenLines'
+import { spokenLine } from './voice'
 import {
   DRUM_MS,
   SPOTLIGHT_MS,
-  WRITE_NARRATION,
   cardFont,
   cardLetter,
-  finalNarration,
   holdsScares,
   namesOf,
   outcomeCopy,
   pointsLabel,
   rankColumns,
-  revealNarration,
   revealStartedAt,
   stagger,
-  turnNarration,
+  trackFor,
 } from './view'
 
 /**
- * TV do "Duas Verdades, Uma Mentira" — o cantinho da lareira. Só desenha o
- * estado (quem decide fase e pontos é o motor) e nunca recebe segredo: qual
- * frase é a mentira só aparece na revelação. Letras para 3 metros (texto
- * ≥ 28 px), meias penduradas na lareira enquanto todo mundo escreve, a
- * cadeira do contador de histórias na vez de cada um e o carimbo "MENTIRA!".
+ * TV do "Duas Verdades, Uma Mentira" — a roda da fogueira na praia. Só
+ * desenha o estado (quem decide fase e pontos é o motor) e nunca recebe
+ * segredo: qual frase é a mentira só aparece na revelação. Letras para 3
+ * metros (texto ≥ 28 px): um varal de lanternas que acendem enquanto todo
+ * mundo escreve, a pessoa da vez com o peixe de história de pescador e o
+ * carimbo "MENTIRA!". A voz só anuncia o momento: quem lê as frases é a mesa.
  */
 
 const ACCENT = meta.accent
-const RED = XMAS_COLORS.red
-const GREEN = XMAS_COLORS.pine
-const PAPER_INK = '#2b1608'
+const RED = VIRADA_COLORS.pink
+const GREEN = VIRADA_COLORS.green
+const PAPER_INK = '#1d1440'
 
 const TEXT = 'clamp(1.75rem, 2.2vw, 2.4rem)'
 const TEXT_BIG = 'clamp(2rem, 3vw, 3.2rem)'
 const TITLE = 'clamp(3.6rem, 6vw, 6.4rem)'
-const PANEL_BG = 'var(--bg-veil-strong, rgba(6, 16, 31, 0.82))'
-const STOCKING_COLORS = [RED, XMAS_COLORS.green, XMAS_COLORS.gold, XMAS_COLORS.ice, '#ff8fd0', '#b49cff', ACCENT.main]
+const PANEL_BG = 'rgba(8, 10, 36, 0.86)'
+const LANTERN_COLORS = [VIRADA_COLORS.coral, VIRADA_COLORS.pink, VIRADA_COLORS.gold, VIRADA_COLORS.cyan, VIRADA_COLORS.violet, VIRADA_COLORS.green]
 
 type Props = HalloweenViewProps<DvState>
 
 export default function Tv({ state, players, now }: Props) {
   // Piada aleatória no meio da votação ou da revelação estraga o momento.
   useSuppressScares(holdsScares(state.phase, state.over))
+  useMusic(trackFor(state.phase, state.over))
   usePhaseSounds(state, players, now)
 
   return (
@@ -80,16 +81,8 @@ function usePhaseSounds(state: DvState, players: HPlayer[], now: () => number) {
   const moment = `${state.round}-${phase}`
   const author = nameOf(players, state.author)
   const reveal = state.reveal
-  const narration =
-    phase === 'write'
-      ? WRITE_NARRATION
-      : phase === 'vote'
-        ? turnNarration(author, state.cards)
-        : phase === 'reveal' && reveal
-          ? revealNarration(reveal, author)
-          : ''
+  const narration = spokenLine(state, phase)
   const outcome = reveal?.outcome ?? null
-  const finalLine = phase === 'final' ? finalNarration(players, finalAwards(state).champions) : ''
   /** Quando a última fala começou: duas falas nunca saem coladas. */
   const lastSpoke = useRef<number | null>(null)
 
@@ -106,11 +99,11 @@ function usePhaseSounds(state: DvState, players: HPlayer[], now: () => number) {
     }
     switch (phase) {
       case 'write':
-        playSfx('sleigh')
+        playSfx('horn', { volume: 0.7 })
         say(narration, 900)
         break
       case 'vote':
-        playSfx('chime')
+        playSfx('cork')
         say(narration, 1300)
         break
       case 'reveal':
@@ -118,27 +111,31 @@ function usePhaseSounds(state: DvState, players: HPlayer[], now: () => number) {
         later(DRUM_MS, () => {
           playSfx('boing')
           if (outcome === 'fooled-all') {
-            // Ninguém acertou: o duende desconfiado 🤨 espia o mentiroso ("Hmm… Ana?").
+            // Ninguém acertou: a visita desconfiada espia o mentiroso ("Hmm… Ana?").
+            launchFireworks({ size: 'big', colors: [VIRADA_COLORS.pink, VIRADA_COLORS.gold] })
             later(900, () => triggerScare('peek', { name: author }))
           } else if (outcome === 'all-right' || outcome === 'no-votes') {
             playSfx('fail', { delay: 0.5 })
+            if (outcome === 'all-right') launchFireworks({ size: 'big' })
           } else {
             playSfx('ding', { delay: 0.5 })
+            launchFireworks({ size: 'small' })
           }
         })
         say(narration, DRUM_MS + (outcome === 'fooled-all' ? 4200 : 1300))
         break
       case 'final':
-        playSfx('sleigh')
+        playSfx('cheer')
         playSfx('win', { delay: 1.2 })
-        say(finalLine, 2600)
+        launchFireworks({ size: 'finale' })
+        say(narration, 2600)
         break
     }
     return () => {
       for (const timer of timers) window.clearTimeout(timer)
       stopVoice?.()
     }
-  }, [moment, phase, narration, outcome, author, finalLine])
+  }, [moment, phase, narration, outcome, author])
 
   // Tique-taque no fim dos prazos de resposta.
   const answering = phase === 'write' || phase === 'vote'
@@ -160,7 +157,7 @@ function usePhaseSounds(state: DvState, players: HPlayer[], now: () => number) {
 function TopBar({ state, now }: { state: DvState; now: () => number }) {
   const answering = !state.over && (state.phase === 'write' || state.phase === 'vote')
   const label = state.over
-    ? '🎄 FIM DAS HISTÓRIAS'
+    ? '🎆 FIM DAS HISTÓRIAS'
     : state.phase === 'write'
       ? '✍️ HORA DE ESCREVER'
       : `🔥 VEZ ${state.round}/${state.totalRounds}`
@@ -174,34 +171,12 @@ function TopBar({ state, now }: { state: DvState; now: () => number }) {
   )
 }
 
-/** Relógio em forma de bola de árvore (com a tampinha dourada). */
 function Countdown({ deadline, now }: { deadline: number | null; now: () => number }) {
   const { seconds } = useCountdown(deadline, now, GRACE_MS)
   if (seconds === null) return null
   const urgent = seconds <= 5
-  const ring = urgent ? RED : ACCENT.main
   const text = seconds >= 60 ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : String(seconds)
-  return (
-    <Box className={urgent ? 'animate-urgent' : undefined} sx={{ position: 'relative', flexShrink: 0, pt: '16px' }}>
-      <Box sx={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: 30, height: 20, borderRadius: '5px 5px 2px 2px', background: XMAS_COLORS.gold }} />
-      <Box
-        sx={{
-          width: 'clamp(104px, 8.5vw, 140px)',
-          height: 'clamp(104px, 8.5vw, 140px)',
-          borderRadius: '50%',
-          display: 'grid',
-          placeItems: 'center',
-          border: `6px solid ${ring}`,
-          boxShadow: `0 0 30px ${withAlpha(ring, 0.5)}, inset -14px -18px 30px rgba(0, 0, 0, 0.35)`,
-          background: `radial-gradient(circle at 32% 28%, ${withAlpha(ring, 0.42)}, ${PANEL_BG} 70%)`,
-        }}
-      >
-        <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: text.length > 2 ? 'clamp(2.2rem, 3vw, 3.2rem)' : 'clamp(3.2rem, 4.4vw, 4.6rem)', lineHeight: 1 }}>
-          {text}
-        </Typography>
-      </Box>
-    </Box>
-  )
+  return <StarfishClock value={text} color={urgent ? RED : ACCENT.main} urgent={urgent} small={text.length > 2} />
 }
 
 function Tip({ icon, children }: { icon: string; children: ReactNode }) {
@@ -230,7 +205,7 @@ function Table({ players, ids, acted, size = 'lg' }: { players: HPlayer[]; ids: 
 }
 
 // ---------------------------------------------------------------------------
-// Escrita: as meias penduradas na lareira
+// Escrita: o varal de lanternas acendendo
 // ---------------------------------------------------------------------------
 
 function WriteBoard({ state, players }: { state: DvState; players: HPlayer[] }) {
@@ -245,23 +220,26 @@ function WriteBoard({ state, players }: { state: DvState; players: HPlayer[] }) 
             Hora de mentir! 🤞
           </FestiveTitle>
           <Tip icon="✍️">No celular, escreva 3 frases sobre você.</Tip>
-          <Tip icon="🤥">Duas verdades e uma mentira — e marque qual é a mentira.</Tip>
+          <Tip icon="🤥">Duas verdades e uma mentira. Marque qual é a mentira!</Tip>
           <Tip icon="🎭">Mentira boa parece verdade. Verdade estranha parece mentira!</Tip>
           <Typography sx={{ fontSize: TEXT_BIG, fontWeight: 800, color: ACCENT.light, mt: 1 }}>
-            🎁 {done.size}/{state.roster.length} já encheram a meia
+            🏮 {done.size}/{state.roster.length} lanternas acesas
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', justifyContent: 'center' }}>
-          <Fireplace width="min(100%, 560px)" />
+          <Bonfire width="min(100%, 600px)" />
         </Box>
       </Box>
-      {/* O varal de meias: uma por jogador; ganha um presente quando a pessoa manda as cartinhas. */}
+      {/* O varal: uma lanterna por jogador; acende quando a pessoa manda as três frases. */}
       <Box
         sx={{
           mt: 'auto',
           pt: 3,
-          borderTop: `14px solid #6b3a1e`,
-          borderRadius: '6px',
+          px: 2,
+          pb: 2,
+          borderTop: '6px solid #fff0c4',
+          borderRadius: '6px 6px 26px 26px',
+          background: 'rgba(8, 10, 36, 0.62)',
           display: 'flex',
           flexWrap: 'wrap',
           justifyContent: 'center',
@@ -274,8 +252,8 @@ function WriteBoard({ state, players }: { state: DvState; players: HPlayer[] }) 
           const offline = !players.find((player) => player.id === id)?.online
           return (
             <Box key={id} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: many ? 150 : 180, opacity: offline ? 0.5 : 1 }}>
-              <Stocking color={STOCKING_COLORS[index % STOCKING_COLORS.length]} filled={filled} size={many ? 64 : 80} delay={-(index % 5) * 0.5} />
-              <Typography noWrap sx={{ mt: 0.75, maxWidth: '100%', fontSize: TEXT, fontWeight: 800, color: filled ? 'var(--text-primary)' : 'var(--text-muted)' }}>
+              <Lantern color={LANTERN_COLORS[index % LANTERN_COLORS.length]} lit={filled} size={many ? 64 : 80} delay={-(index % 5) * 0.5} />
+              <Typography noWrap sx={{ mt: 0.75, maxWidth: '100%', fontSize: TEXT, fontWeight: 800, color: filled ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
                 {filled ? '✓ ' : offline ? '💤 ' : ''}
                 {nameOf(players, id)}
               </Typography>
@@ -288,24 +266,22 @@ function WriteBoard({ state, players }: { state: DvState; players: HPlayer[] }) 
 }
 
 // ---------------------------------------------------------------------------
-// A vez de alguém: a cadeira do contador de histórias e as 3 cartinhas
+// A vez de alguém: quem conta a história e as 3 frases
 // ---------------------------------------------------------------------------
 
-/** O contador de histórias da vez, com gorro e a lareira atrás. */
+/** Quem conta a história da vez, com o peixe que só cresce e a fogueira. */
 function Storyteller({ name, caption }: { name: string; caption: ReactNode }) {
   return (
     <Box sx={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 1, minWidth: 0 }}>
-      <Box className="dv-wiggle" sx={{ width: 'clamp(70px, 6vw, 100px)' }}>
-        <SantaHat size="100%" />
-      </Box>
+      <TallTaleFish width="min(86%, 300px)" />
       <Typography
-        sx={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(3.2rem, 5vw, 5.4rem)', lineHeight: 1, color: ACCENT.main, textShadow: `0 0 30px ${ACCENT.glow}`, wordBreak: 'break-word', maxWidth: '100%' }}
+        sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(3.2rem, 5vw, 5.4rem)', lineHeight: 1, color: ACCENT.main, textShadow: `0 0 30px ${ACCENT.glow}`, wordBreak: 'break-word', maxWidth: '100%' }}
       >
         {name}
       </Typography>
       <Typography sx={{ fontSize: TEXT, color: 'var(--text-secondary)' }}>{caption}</Typography>
       <Box sx={{ mt: 1, width: '100%', display: 'flex', justifyContent: 'center' }}>
-        <Fireplace width="min(100%, 340px)" />
+        <Bonfire width="min(100%, 360px)" />
       </Box>
     </Box>
   )
@@ -313,7 +289,7 @@ function Storyteller({ name, caption }: { name: string; caption: ReactNode }) {
 
 type CardLook = 'open' | 'lie' | 'truth'
 
-/** Uma cartinha na mesa: papel creme, selo vermelho com a letra. */
+/** Uma frase na mesa: papel claro, selo com a letra. */
 function LetterCard({ card, font, look = 'open', shake = false, footer, index }: { card: DvCard; font: string; look?: CardLook; shake?: boolean; footer?: ReactNode; index: number }) {
   const truth = look === 'truth'
   const lie = look === 'lie'
@@ -331,10 +307,10 @@ function LetterCard({ card, font, look = 'open', shake = false, footer, index }:
           minHeight: 'clamp(110px, 12vh, 150px)',
           borderRadius: 'var(--radius-xl)',
           color: PAPER_INK,
-          background: lie ? 'linear-gradient(160deg, #fff1ec 0%, #ffd9d2 100%)' : 'linear-gradient(160deg, #fffaf0 0%, #fff6dc 60%, #f6e7c8 100%)',
+          background: lie ? 'linear-gradient(160deg, #fff0f5 0%, #ffd3e2 100%)' : 'linear-gradient(160deg, #ffffff 0%, #fff9ec 60%, #f6e8c8 100%)',
           border: `4px solid ${lie ? RED : truth ? GREEN : withAlpha(ACCENT.main, 0.9)}`,
           boxShadow: lie ? `0 0 46px ${withAlpha(RED, 0.65)}` : `0 8px 26px rgba(0, 0, 0, 0.35)`,
-          opacity: truth ? 0.72 : 1,
+          opacity: truth ? 0.86 : 1,
           transition: 'opacity 400ms ease, box-shadow 400ms ease',
         }}
       >
@@ -346,9 +322,10 @@ function LetterCard({ card, font, look = 'open', shake = false, footer, index }:
             borderRadius: '50%',
             display: 'grid',
             placeItems: 'center',
-            background: `radial-gradient(circle at 35% 30%, #ff6b78, ${XMAS_COLORS.red} 60%, #9e1424)`,
-            border: `4px solid ${XMAS_COLORS.gold}`,
-            color: '#fff6dc',
+            background: lie ? STAMP : '#e0562c',
+            border: '4px solid #ffffff',
+            boxShadow: '0 4px 10px rgba(0, 0, 0, 0.3)',
+            color: '#ffffff',
             fontFamily: FESTIVE_ROUND_FONT,
             fontWeight: 700,
             fontSize: 'clamp(2.4rem, 3.4vw, 3.6rem)',
@@ -358,11 +335,11 @@ function LetterCard({ card, font, look = 'open', shake = false, footer, index }:
           {cardLetter(card.id)}
         </Box>
         {/* color: inherit — sem isso a regra global de <p> pintava o texto de azul-claro no cartão creme. */}
-        <Typography sx={{ flex: 1, minWidth: 0, color: 'inherit', fontSize: font, fontWeight: 800, lineHeight: 1.18, overflowWrap: 'anywhere', textDecoration: lie ? 'line-through' : 'none', textDecorationColor: withAlpha(RED, 0.6) }}>
+        <Typography sx={{ flex: 1, minWidth: 0, pr: lie ? 'clamp(260px, 25vw, 480px)' : 0, color: 'inherit', fontSize: font, fontWeight: 800, lineHeight: 1.18, overflowWrap: 'anywhere', textDecoration: lie ? 'line-through' : 'none', textDecorationColor: withAlpha(RED, 0.6) }}>
           {card.text}
         </Typography>
         {truth && (
-          <Typography sx={{ flexShrink: 0, fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: TEXT, color: '#147a3e' }}>✓ VERDADE</Typography>
+          <Typography sx={{ flexShrink: 0, fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: TEXT, color: '#0b7a4c' }}>✓ VERDADE</Typography>
         )}
         {lie && <LieStamp />}
       </Box>
@@ -385,7 +362,7 @@ function VoteBoard({ state, players, now }: { state: DvState; players: HPlayer[]
     <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
       <BigReveal open={spotlight} icon="🎤" title={`A vez de ${author}!`} subtitle="Duas verdades, uma mentira…" tone="pumpkin" sound={null} />
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'minmax(260px, 25%) 1fr' }, gap: { xs: 2, md: 4 }, alignItems: 'center' }}>
-        <Storyteller name={author} caption="🤞 conta três coisas sobre si…" />
+        <Storyteller name={author} caption="🤞 jura que as três são verdade" />
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
           <Typography sx={{ fontSize: TEXT_BIG, fontWeight: 800 }}>Qual é a mentira? Conversem e votem no celular! 🗳️</Typography>
           {state.cards.map((card, index) => (
@@ -393,7 +370,7 @@ function VoteBoard({ state, players, now }: { state: DvState; players: HPlayer[]
           ))}
         </Box>
       </Box>
-      <Box sx={{ mt: 'auto' }}>
+      <Box sx={{ mt: 'auto', px: 3, py: 1.5, borderRadius: '22px', background: PANEL_BG }}>
         <Typography sx={{ fontSize: TEXT, color: allVoted ? ACCENT.light : 'var(--text-secondary)', fontWeight: allVoted ? 800 : 400, mb: 1 }}>
           {allVoted
             ? waitLeft > 0
@@ -401,7 +378,7 @@ function VoteBoard({ state, players, now }: { state: DvState; players: HPlayer[]
               : 'Todo mundo votou! Revelando…'
             : `${voted.size}/${voters.length} votaram · ${author} não vota (só disfarça 😐)`}
         </Typography>
-        <Table players={players} ids={voters} acted={(id) => voted.has(id)} size={voters.length > 10 ? 'md' : 'lg'} />
+        <Table players={players} ids={voters} acted={(id) => voted.has(id)} />
       </Box>
     </Box>
   )
@@ -474,8 +451,8 @@ function RevealBoard({ state, players, now }: { state: DvState; players: HPlayer
               look={drumming ? 'open' : lie ? 'lie' : 'truth'}
               footer={
                 !drumming && (
-                  <Typography className="animate-pop-in" noWrap sx={{ mt: 0.5, ml: 2, fontSize: TEXT, color: lie ? GREEN : 'var(--text-secondary)', fontWeight: 700 }}>
-                    {ids.length ? `${lie ? '🎯' : '🤦'} ${namesOf(players, ids)}` : lie ? '🎯 ninguém achou' : '— ninguém caiu nesta'}
+                  <Typography className="animate-pop-in" noWrap sx={{ mt: 0.5, ml: 2, px: 2, width: 'fit-content', maxWidth: 'calc(100% - 32px)', borderRadius: '12px', background: PANEL_BG, fontSize: TEXT, color: lie ? GREEN : 'var(--text-secondary)', fontWeight: 700 }}>
+                    {ids.length ? `${lie ? '🎯' : '🤦'} ${namesOf(players, ids)}` : lie ? '🎯 ninguém achou' : '😌 ninguém caiu nesta'}
                   </Typography>
                 )
               }
@@ -497,7 +474,7 @@ function RevealBoard({ state, players, now }: { state: DvState; players: HPlayer
                   px: 2,
                   py: 0.75,
                   borderRadius: 'var(--radius-full)',
-                  background: withAlpha(isAuthor ? RED : ACCENT.main, 0.18),
+                  background: `linear-gradient(${withAlpha(isAuthor ? RED : ACCENT.main, 0.25)}, ${withAlpha(isAuthor ? RED : ACCENT.main, 0.25)}), ${PANEL_BG}`,
                   border: `2px solid ${isAuthor ? RED : ACCENT.main}`,
                   fontSize: TEXT,
                   fontWeight: 800,
@@ -539,7 +516,7 @@ function RankList({ state, players }: { state: DvState; players: HPlayer[] }) {
               px: 2.5,
               py: 0.75,
               borderRadius: 'var(--radius-lg)',
-              background: first ? withAlpha(ACCENT.main, 0.16) : 'rgba(255, 255, 255, 0.05)',
+              background: first ? `linear-gradient(90deg, ${withAlpha(ACCENT.main, 0.45)}, ${PANEL_BG})` : PANEL_BG,
               border: `2px solid ${first ? ACCENT.main : 'transparent'}`,
             }}
           >
@@ -547,7 +524,7 @@ function RankList({ state, players }: { state: DvState; players: HPlayer[] }) {
               {MEDALS[entry.place - 1] ?? `${entry.place}º`}
             </Typography>
             <Typography noWrap sx={{ flex: 1, fontSize: TEXT, fontWeight: 700 }}>
-              {nameOf(players, entry.id)} {first ? '🎅' : ''}
+              {nameOf(players, entry.id)} {first ? '👑' : ''}
             </Typography>
             <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(2rem, 2.6vw, 2.8rem)', minWidth: '2ch', textAlign: 'right' }}>{entry.score}</Typography>
           </Box>
@@ -564,36 +541,36 @@ function FinalBoard({ state, players }: { state: DvState; players: HPlayer[] }) 
       <Box sx={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 2 }}>
         <Sparkles />
         <Typography sx={{ fontSize: 'clamp(5rem, 8vw, 8rem)', lineHeight: 1 }}>🤐</Typography>
-        <FestiveTitle size={TITLE}>Ninguém escreveu as cartinhas…</FestiveTitle>
-        <Typography sx={{ fontSize: TEXT_BIG, fontWeight: 700 }}>A mesa mais sincera do Natal! Bora de novo?</Typography>
-        <Fireplace width="min(70%, 520px)" />
+        <FestiveTitle size={TITLE}>Ninguém escreveu nada…</FestiveTitle>
+        <Typography sx={{ fontSize: TEXT_BIG, fontWeight: 700 }}>A mesa mais sincera do réveillon! Bora de novo?</Typography>
+        <Bonfire width="min(70%, 520px)" />
       </Box>
     )
   }
   const best = awards.bestLie
   return (
     <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-      <XmasRain active count={36} />
+      <PartyRain />
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 3 }}>
         <AwardCard
           icon="🏆"
-          title="Campeão da lareira"
+          title="Campeão da fogueira"
           names={awards.champions.length ? namesOf(players, awards.champions) : 'Ninguém pontuou'}
           detail={awards.champions.length ? pointsLabel(awards.topScore) : 'a mesa ficou no zero'}
           delay={0}
-          color={XMAS_COLORS.gold}
+          color={VIRADA_COLORS.gold}
         />
         <AwardCard
-          icon="🤥"
-          title="Mentiroso de ouro"
+          icon="🎣"
+          title="Pescador de ouro"
           names={awards.liars.length ? namesOf(players, awards.liars) : 'Ninguém enganou ninguém'}
           detail={awards.liars.length ? `enganou ${awards.maxFooled} ${awards.maxFooled === 1 ? 'vez' : 'vezes'}` : 'mesa de detetives!'}
           delay={500}
           color={RED}
         />
         <AwardCard
-          icon="🦌"
-          title="Nariz de Rena"
+          icon="🐕"
+          title="Detector de lorota"
           names={awards.detectives.length ? namesOf(players, awards.detectives) : 'Ninguém farejou'}
           detail={awards.detectives.length ? `${awards.maxRight} ${awards.maxRight === 1 ? 'mentira achada' : 'mentiras achadas'}` : 'os mentirosos agradecem'}
           delay={1000}
@@ -601,7 +578,7 @@ function FinalBoard({ state, players }: { state: DvState; players: HPlayer[] }) 
         />
       </Box>
       {best && (
-        <Box className="animate-pop-in" sx={{ textAlign: 'center', px: 3, py: 1.5, borderRadius: 'var(--radius-xl)', border: `3px dashed ${ACCENT.main}`, background: withAlpha(ACCENT.main, 0.1) }}>
+        <Box className="animate-pop-in" sx={{ textAlign: 'center', px: 3, py: 1.5, borderRadius: 'var(--radius-xl)', border: `3px dashed ${ACCENT.main}`, background: PANEL_BG }}>
           <Typography sx={{ fontSize: TEXT, color: 'var(--text-secondary)' }}>🎭 Mentira da noite</Typography>
           <Typography sx={{ fontSize: TEXT_BIG, fontWeight: 800, overflowWrap: 'anywhere' }}>“{best.lie}”</Typography>
           <Typography sx={{ fontSize: TEXT, color: ACCENT.light, fontWeight: 700 }}>
@@ -635,7 +612,7 @@ function AwardCard({ icon, title, names, detail, delay, color }: { icon: string;
       <Typography className="dv-bounce" sx={{ fontSize: 'clamp(3rem, 4vw, 4.2rem)', lineHeight: 1 }}>
         {icon}
       </Typography>
-      <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2.1rem, 2.8vw, 3rem)', color, mt: 1 }}>{title}</Typography>
+      <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(2.1rem, 2.8vw, 3rem)', color, mt: 1 }}>{title}</Typography>
       <Typography sx={{ fontWeight: 800, fontSize: 'clamp(2.1rem, 2.8vw, 3.2rem)', lineHeight: 1.1, mt: 0.5, wordBreak: 'break-word' }}>{names}</Typography>
       <Typography sx={{ fontSize: TEXT, color: 'var(--text-secondary)', mt: 0.5 }}>{detail}</Typography>
     </Box>

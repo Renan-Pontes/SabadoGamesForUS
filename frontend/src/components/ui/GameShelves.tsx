@@ -6,7 +6,7 @@ import { splitSeason } from '../../season'
 import GameTile from './GameTile'
 
 type GameShelvesProps = {
-  /** Todos os jogos; a vitrine de Natal sai de `season.ts`, o resto vai para "Old". */
+  /** Todos os jogos; a vitrine da temporada sai de `season.ts`, o resto vai para "Old". */
   games: Game[]
   selectedId?: number | null
   onSelect?: (game: Game) => void
@@ -15,7 +15,7 @@ type GameShelvesProps = {
 }
 
 /**
- * A vitrine de Natal: poucos jogos, todos simples, todos à vista.
+ * A vitrine da Virada: poucos jogos, todos simples, todos à vista.
  *
  * Antes eram várias prateleiras (Noite do Terror + acervo antigo agrupado por
  * vibe). Com o catálogo enxugado (`season.ts`) virou uma grade só — no
@@ -35,7 +35,7 @@ export default function GameShelves({ games: all, selectedId, onSelect, disabled
     <Box className="stagger-in" style={{ '--stagger-index': 0 } as CSSProperties}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, mb: 1.5, px: 0.5, flexWrap: 'wrap' }}>
         <Typography aria-hidden className="animate-hop" sx={{ fontSize: '1.9rem', lineHeight: 1 }}>
-          🎄
+          🎆
         </Typography>
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Typography
@@ -46,13 +46,13 @@ export default function GameShelves({ games: all, selectedId, onSelect, disabled
               fontSize: { xs: '1.9rem', md: '2.4rem' },
               lineHeight: 1,
               color: 'var(--accent-gold)',
-              textShadow: '0 0 22px rgba(245, 194, 66, 0.4)',
+              textShadow: '0 0 22px rgba(255, 210, 63, 0.4)',
             }}
           >
-            Jogos de Natal
+            Jogos da Virada
           </Typography>
           <Typography sx={{ color: 'var(--text-secondary)', fontSize: '0.86rem', mt: 0.25 }}>
-            Regras curtinhas, até 15 pessoas. Escolha um e chame a galera.
+            Regras curtinhas, até 15 pessoas. Dá tempo de jogar antes da meia-noite.
           </Typography>
         </Box>
         <Typography sx={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem', color: 'var(--text-muted)' }}>
@@ -75,7 +75,7 @@ export default function GameShelves({ games: all, selectedId, onSelect, disabled
           maskImage: { xs: 'linear-gradient(90deg, #000 90%, transparent)', md: 'none' },
           WebkitMaskImage: { xs: 'linear-gradient(90deg, #000 90%, transparent)', md: 'none' },
           '&::-webkit-scrollbar': { height: 6 },
-          '&::-webkit-scrollbar-thumb': { background: 'var(--xmas-green)', borderRadius: 3 },
+          '&::-webkit-scrollbar-thumb': { background: 'var(--virada-violet)', borderRadius: 3 },
         }}
       >
         {games.map((game, index) => (

@@ -58,9 +58,9 @@ function item(id: number, o: number, d: number, st: Station, extra: Partial<Item
 }
 
 const dishIndex = (id: string) => DISHES.findIndex((dish) => dish.id === id)
-const RABANADA = dishIndex('rabanada')
+const PAO_DE_ALHO = dishIndex('pao-de-alho')
 const LENTILHA = dishIndex('lentilha')
-const PERU = dishIndex('peru')
+const PERNIL = dishIndex('pernil')
 
 /** Um jogador do time 0. */
 function memberOf(state: CozinhaState, team = 0): number {
@@ -144,7 +144,7 @@ describe('toques rápidos (a fila numerada)', () => {
   it('cada toque vale exatamente uma vez, mesmo repetido no pacote', () => {
     const base = cooking(4)
     const p = memberOf(base)
-    let state = withKitchen(base, [order(900, RABANADA, T0)], [item(901, 900, RABANADA, 'tabua')])
+    let state = withKitchen(base, [order(900, PAO_DE_ALHO, T0)], [item(901, 900, PAO_DE_ALHO, 'tabua')])
     const now = state.cookStart + 1000
     // Dois toques chegando juntos.
     state = engine.step(state, ctxFor(4, now, { [p]: acts(state, [{ n: 1, a: 'tap', i: 901 }, { n: 2, a: 'tap', i: 901 }]) }))
@@ -171,7 +171,7 @@ describe('toques rápidos (a fila numerada)', () => {
     const base = cooking(4)
     const p = memberOf(base)
     const rival = base.teams[1].players[0]
-    const state = withKitchen(base, [order(900, RABANADA, T0)], [item(901, 900, RABANADA, 'tabua')])
+    const state = withKitchen(base, [order(900, PAO_DE_ALHO, T0)], [item(901, 900, PAO_DE_ALHO, 'tabua')])
     const now = state.cookStart + 1000
     const stale = engine.step(state, ctxFor(4, now, { [p]: { k: 'ck-1-0', acts: [{ n: 1, a: 'tap', i: 901 }] } }))
     expect(stale.kitchens[0].items[0].taps).toBe(1)
@@ -188,7 +188,7 @@ describe('toques rápidos (a fila numerada)', () => {
   it('dois do mesmo time tocando o mesmo item somam os toques', () => {
     const base = cooking(8)
     const [a, b] = base.teams[0].players
-    const state = withKitchen(base, [order(900, RABANADA, T0)], [item(901, 900, RABANADA, 'tabua')])
+    const state = withKitchen(base, [order(900, PAO_DE_ALHO, T0)], [item(901, 900, PAO_DE_ALHO, 'tabua')])
     const now = state.cookStart + 1000
     const next = engine.step(state, ctxFor(8, now, {
       [a]: acts(state, [{ n: 1, a: 'tap', i: 901 }, { n: 2, a: 'tap', i: 901 }]),
@@ -266,9 +266,9 @@ describe('pedidos: entrega, gorjeta e esgotar', () => {
     const base = cooking(4)
     const p = memberOf(base)
     const born = base.cookStart
-    const peru = order(900, PERU, born, { exp: born + 80_000 })
-    const raw = item(901, 900, PERU, 'forno', { s: 1, ph: 'cook', t0: born + 4000, end: born + 19_000 })
-    let state = withKitchen(base, [peru], [raw])
+    const pernil = order(900, PERNIL, born, { exp: born + 80_000 })
+    const raw = item(901, 900, PERNIL, 'forno', { s: 1, ph: 'cook', t0: born + 4000, end: born + 19_000 })
+    let state = withKitchen(base, [pernil], [raw])
     const now = born + 20_000
     // Ainda no forno: montar não vale.
     state = engine.step(state, ctxFor(4, now, { [p]: acts(state, [{ n: 1, a: 'serve', i: 900 }]) }))
@@ -277,24 +277,24 @@ describe('pedidos: entrega, gorjeta e esgotar', () => {
     expect(orderReady(state.kitchens[0], 900)).toBe(true)
     state = engine.step(state, ctxFor(4, now + 200, { [p]: acts(state, [{ n: 3, a: 'serve', i: 900, at: now + 200 }, { n: 4, a: 'serve', i: 900, at: now + 200 }]) }))
     const kitchen = state.kitchens[0]
-    const tip = tipFor(peru, now + 200, false)
+    const tip = tipFor(pernil, now + 200, false)
     expect(tip).toBeGreaterThan(0)
-    expect(kitchen.score).toBe(DISHES[PERU].points + tip)
+    expect(kitchen.score).toBe(DISHES[PERNIL].points + tip)
     expect(kitchen.delivered).toBe(1)
     expect(kitchen.orders).toHaveLength(0)
     expect(kitchen.items).toHaveLength(0)
-    expect(kitchen.pop).toMatchObject({ kind: 'serve', d: PERU, tip })
+    expect(kitchen.pop).toMatchObject({ kind: 'serve', d: PERNIL, tip })
     expect(state.stats[String(p)].serve).toBe(1)
-    expect(state.served.peru).toBe(1)
-    // Gorjeta em dobro no imprevisto do Papai Noel.
-    expect(tipFor(peru, now + 200, true)).toBe(tip * 2)
+    expect(state.served.pernil).toBe(1)
+    // Gorjeta em dobro no imprevisto da tia postando.
+    expect(tipFor(pernil, now + 200, true)).toBe(tip * 2)
   })
 
   it('pedido esgotado: some com os itens e tira 10 pontos', () => {
     const base = cooking(4)
     const born = base.cookStart
-    const late = order(900, RABANADA, born, { exp: born + 30_000 })
-    const state = withKitchen(base, [late], [item(901, 900, RABANADA, 'tabua')])
+    const late = order(900, PAO_DE_ALHO, born, { exp: born + 30_000 })
+    const state = withKitchen(base, [late], [item(901, 900, PAO_DE_ALHO, 'tabua')])
     const still = engine.step(state, ctxFor(4, born + 30_000 + LATE_MS - 1))
     expect(still.kitchens[0].orders).toHaveLength(1)
     const gone = engine.step(still, ctxFor(4, born + 30_000 + LATE_MS))
@@ -317,8 +317,8 @@ describe('pedidos: entrega, gorjeta e esgotar', () => {
   })
 
   it('paciência cobre os passos; time menor e a vó mexem nela', () => {
-    expect(patienceOf(PERU, COOK_MS)).toBeGreaterThan(patienceOf(LENTILHA, COOK_MS))
-    expect(patienceOf(PERU, COOK_MS)).toBeGreaterThanOrEqual(70_000)
+    expect(patienceOf(PERNIL, COOK_MS)).toBeGreaterThan(patienceOf(LENTILHA, COOK_MS))
+    expect(patienceOf(PERNIL, COOK_MS)).toBeGreaterThanOrEqual(70_000)
     // 5 pessoas: 3 contra 2.
     const five = cooking(5)
     const small = five.teams.findIndex((team) => team.players.length === 2)
@@ -411,7 +411,7 @@ describe('simulações com bots', () => {
     expect(result.state.over).toBe(true)
   }, 60_000)
 
-  it('prêmios: chef, realeza do prato favorito e "queimou o peru"', () => {
+  it('prêmios: chef, realeza do prato favorito e "queimou o pernil"', () => {
     const result = runSimulation(engine, { players: 8, seed: 9, options: { minutes: 3, rounds: 1 }, actProbability: 0.6 })
     const list = awards(result.state)
     const keys = list.map((award) => award.key)

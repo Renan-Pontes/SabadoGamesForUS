@@ -30,6 +30,10 @@ HALLOWEEN_SLUGS = (
     "intruso-no-grupo",
     "finge-que-sabe",
     "estoura-no-zero",
+    "quem-e-mais-provavel",
+    "foi-sem-querer",
+    "duvido-top-10",
+    "nem-a-pau",
 )
 
 _HALLOWEEN_SET = frozenset(HALLOWEEN_SLUGS)

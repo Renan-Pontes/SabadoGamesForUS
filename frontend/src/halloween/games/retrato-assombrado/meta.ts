@@ -2,25 +2,25 @@ import type { HalloweenGameMeta } from '../../engine/types'
 
 export const meta: HalloweenGameMeta = {
   slug: 'retrato-assombrado',
-  name: 'Retrato de Natal',
-  icon: '🎅',
-  tagline: 'Todo mundo desenha o Natal. Um não faz ideia do quê.',
-  pitch: 'Rabisque a palavra natalina sem entregar — e descubra o duende que está só copiando.',
+  name: 'Retrato da Virada',
+  icon: '🎨',
+  tagline: 'O museu do meme abriu. Um dos artistas não faz ideia do que está pintando.',
+  pitch: 'Todo mundo desenha a mesma palavra, menos o impostor, que só copia. Rabisque sem entregar e descubra o falsário.',
   howTo: [
     'Todos veem a categoria; só o impostor fica sem a palavra.',
     'Todo mundo desenha junto no celular, em duas etapas.',
     'No meio, a TV mostra os desenhos: o impostor aproveita para copiar.',
-    'Votem no impostor na exposição de Natal.',
-    'Escapou, ganha 2 pontos; pego, ainda pode chutar a palavra.',
+    'Na exposição do museu, votem em quem é o impostor.',
+    'Se escapar, ele pontua. Se for pego, ainda pode chutar a palavra.',
   ],
   duration: '10-15 min',
   vibe: 'Blefe',
   minPlayers: 3,
   maxPlayers: 15,
   accent: {
-    main: '#3ee07f',
-    light: '#b6f7cf',
-    glow: 'rgba(62, 224, 127, 0.45)',
+    main: '#3ee08f',
+    light: '#c0f9d9',
+    glow: 'rgba(62, 224, 143, 0.45)',
     contrast: '#03190b',
     sigil: '✎',
   },
@@ -39,7 +39,7 @@ export const meta: HalloweenGameMeta = {
     {
       key: 'chaos',
       label: 'Rodadas malucas',
-      help: 'De vez em quando, todo mundo (ou ninguém) é impostor. Milagre de Natal!',
+      help: 'De vez em quando, todo mundo (ou ninguém) é impostor. Coisa de fim de ano!',
       choices: [
         { value: true, label: 'Sim' },
         { value: false, label: 'Não' },
@@ -47,6 +47,6 @@ export const meta: HalloweenGameMeta = {
       default: true,
     },
   ],
-  music: 'jingle',
-  victoryMusic: 'wish',
+  music: 'virada',
+  victoryMusic: 'festa',
 }

@@ -14,15 +14,19 @@ import {
   CAMEO_RANDOM,
   CAMEO_SOFT_SFX,
   HOST_CAMEO_BUTTONS,
+  PLANE_BANNERS,
   RANDOM_CAMEOS,
+  RETIRED_CAMEOS,
+  SHIP_BANNERS,
   cameoBubble,
+  cameoLine,
   isCameo,
   isCameoRequest,
   onCameo,
   pickCameo,
   resolveCameo,
 } from './cameos'
-import type { Cameo, CameoRequest } from './cameos'
+import type { CameoRequest, LiveCameo } from './cameos'
 
 const calls = vi.hoisted(() => ({
   sfx: [] as [string, { delay?: number; volume?: number; loud?: boolean } | undefined][],
@@ -79,13 +83,13 @@ function keyframes(css: string): Map<string, string> {
 
 const KEYFRAMES = keyframes(CSS)
 
-function render(kind: Cameo, reduced: boolean, name?: string) {
-  return renderToString(createElement(CameoScene, { kind, name, reduced, duration: CAMEO_INFO[kind].durationMs }))
+function render(kind: LiveCameo, reduced: boolean, name?: string, variant = 0) {
+  return renderToString(createElement(CameoScene, { kind, name, reduced, variant, duration: CAMEO_INFO[kind].durationMs }))
 }
 
-describe('visitas de Natal: o registro', () => {
-  it('cerca de 8 visitas (mais o desconfiado), cada uma com nome, ícone e frase', () => {
-    expect(CAMEOS.length).toBeGreaterThanOrEqual(8)
+describe('visitas da Virada: o registro', () => {
+  it('dez visitas (mais o desconfiado), cada uma com nome, ícone e frase', () => {
+    expect(RANDOM_CAMEOS).toHaveLength(10)
     for (const kind of CAMEOS) {
       const info = CAMEO_INFO[kind]
       expect(info.label, kind).toBeTruthy()
@@ -116,10 +120,10 @@ describe('visitas de Natal: o registro', () => {
   })
 })
 
-describe('visitas de Natal: o sorteio', () => {
+describe('visitas da Virada: o sorteio', () => {
   it('nunca repete a última e nunca sorteia o desconfiado', () => {
-    let previous: Cameo | null = null
-    const seen = new Set<Cameo>()
+    let previous: LiveCameo | null = null
+    const seen = new Set<LiveCameo>()
     for (let i = 0; i < 400; i += 1) {
       const kind = pickCameo(Math.random, previous)
       expect(kind).not.toBe(previous)
@@ -133,14 +137,23 @@ describe('visitas de Natal: o sorteio', () => {
   })
 
   it('pedido pelo nome fica; "cameo", "festive" e lixo viram sorteio', () => {
-    expect(resolveCameo('cookie')).toBe('cookie')
+    expect(resolveCameo('caramelo')).toBe('caramelo')
     expect(resolveCameo('peek')).toBe('peek')
     for (const kind of [CAMEO_RANDOM, FESTIVE_RANDOM, 'blizzard', 42]) {
       expect(RANDOM_CAMEOS).toContain(resolveCameo(kind))
     }
   })
 
-  it('o host nunca dispara efeito alto no Natal: tudo vira visita', () => {
+  it('visita de Natal não aparece mais: o nome antigo traz a substituta', () => {
+    for (const [old, current] of Object.entries(RETIRED_CAMEOS)) {
+      expect(isCameo(old), old).toBe(true)
+      expect(isCameoRequest(old), old).toBe(true)
+      expect(resolveCameo(old), old).toBe(current)
+      expect(CAMEOS as readonly string[], old).not.toContain(old)
+    }
+  })
+
+  it('o host nunca dispara efeito alto fora do Halloween: tudo vira visita', () => {
     for (const kind of [...FESTIVE_EFFECTS, ...SCARE_KINDS, RARE_SCARE, 'random', 'scary']) {
       expect(isCameoRequest(seasonFxKind(kind, false)), kind).toBe(true)
     }
@@ -151,7 +164,7 @@ describe('visitas de Natal: o sorteio', () => {
   })
 })
 
-describe('visitas de Natal: o barramento', () => {
+describe('visitas da Virada: o barramento', () => {
   it('triggerScare("cameo" | "festive" | visita) vai para o palco das visitas, não para a tela cheia', () => {
     const cameos: CameoRequest[] = []
     const scares: unknown[] = []
@@ -166,7 +179,7 @@ describe('visitas de Natal: o barramento', () => {
     expect(scares).toEqual([])
     expect(cameos).toHaveLength(4)
     for (const request of cameos) expect(isCameo(request.kind)).toBe(true)
-    expect(cameos[2].kind).toBe('penguin')
+    expect(cameos[2].kind).toBe('capivara')
     expect(cameos[3]).toMatchObject({ kind: 'peek', name: 'Ana' })
     // Só o desconfiado leva nome.
     expect(cameos[2].name).toBeUndefined()
@@ -183,11 +196,11 @@ describe('visitas de Natal: o barramento', () => {
     expect(cameos[0].name).toBe('Beto')
     expect(cameoBubble('peek', cameos[0].name)).toBe('Hmm… Beto?')
     expect(cameoBubble('peek', cameos[1].name)).toBe('Hmm… alguém aqui?')
-    expect(cameoBubble('cookie', 'Ana')).toBeNull()
+    expect(cameoBubble('caramelo', 'Ana')).toBeNull()
   })
 })
 
-describe('visitas de Natal: o som', () => {
+describe('visitas da Virada: o som', () => {
   it.each([...CAMEOS])('%s: só som suave, baixinho, dentro do tempo de tela e sem fala', (kind) => {
     playCameoSound(kind)
     expect(calls.sfx.length).toBeGreaterThan(0)
@@ -208,7 +221,7 @@ describe('visitas de Natal: o som', () => {
   })
 })
 
-describe('visitas de Natal: a cena', () => {
+describe('visitas da Virada: a cena', () => {
   it.each([...CAMEOS])('%s: arte pequena num canto ou no fundo; calma = cartão parado', (kind) => {
     const animated = render(kind, false, 'Ana')
     expect(animated).toContain(`hwc-root--${CAMEO_INFO[kind].layer}`)
@@ -228,19 +241,37 @@ describe('visitas de Natal: a cena', () => {
   })
 
   it('cada visita tem a sua arte', () => {
-    expect(render('cookie', false)).toContain('hwc-cookie-arm')
-    expect(render('santaSleigh', false)).toContain('hwc-santa-gift')
-    expect(render('snowman', false)).toContain('hwc-snow-hat')
-    expect(render('penguin', false)).toContain('hwc-penguin')
-    expect(render('shootingStar', false)).toContain('hwc-star-trail')
-    expect(render('parachuteGift', false)).toContain('hwc-canopy')
-    expect(render('reindeerHop', false)).toContain('hwc-hop')
-    expect(render('chimneyElf', false)).toContain('hwc-confetti')
-    expect(render('peek', false)).toContain('hwc-brow')
+    const art: Record<LiveCameo, string> = {
+      caramelo: 'hwc-tongue',
+      cruzeiro: 'hwc-ship-banner',
+      seteOndas: 'hwc-jumper',
+      rolha: 'hwc-cork',
+      pombo: 'hwc-pigeon',
+      capivara: 'hwc-capy',
+      tioDoPave: 'hwc-uncle',
+      drones: 'hwc-drone',
+      milho: 'hwc-price-new',
+      aviao: 'hwc-plane-banner',
+      peek: 'hwc-brow',
+    }
+    for (const kind of CAMEOS) expect(render(kind, false), kind).toContain(art[kind])
+  })
+
+  it('a piada escrita muda a cada visita', () => {
+    const planes = PLANE_BANNERS.map((_, variant) => render('aviao', false, undefined, variant))
+    expect(new Set(planes).size).toBe(PLANE_BANNERS.length)
+    expect(PLANE_BANNERS).toContain('UBER A R$ 300')
+    expect(render('cruzeiro', false, undefined, SHIP_BANNERS.length)).toContain(SHIP_BANNERS[0])
+    expect(cameoLine(['a', 'b'], -1)).toBe('b')
+    expect(cameoBubble('tioDoPave', undefined, 0)).not.toBe(cameoBubble('tioDoPave', undefined, 1))
+  })
+
+  it('faixa cabe na TV: no máximo 40 letras', () => {
+    for (const text of [...PLANE_BANNERS, ...SHIP_BANNERS]) expect(text.length, text).toBeLessThanOrEqual(40)
   })
 })
 
-describe('visitas de Natal: leve para a TV e sem susto', () => {
+describe('visitas da Virada: leve para a TV e sem susto', () => {
   it('as animações só mexem em transform e opacity', () => {
     expect(KEYFRAMES.size).toBeGreaterThan(10)
     for (const [name, block] of KEYFRAMES) {
@@ -275,7 +306,7 @@ describe('visitas de Natal: leve para a TV e sem susto', () => {
 })
 
 describe('painel do host', () => {
-  it('oferece só visitas de Natal (nada de efeito de tela cheia nem zoom)', () => {
+  it('oferece só visitas (nada de efeito de tela cheia nem zoom)', () => {
     expect(HOST_CAMEO_BUTTONS.map((button) => button.kind)).toEqual([...CAMEOS])
     for (const button of HOST_CAMEO_BUTTONS) {
       expect(isCameo(button.kind)).toBe(true)

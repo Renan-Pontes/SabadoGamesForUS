@@ -206,6 +206,47 @@ class Command(BaseCommand):
                 "max_players": 15,
                 "is_active": True,
             },
+            {
+                "slug": "quem-e-mais-provavel",
+                "name": "Quem É Mais Provável?",
+                "description": (
+                    "Quem da mesa é mais provável de esquecer a própria senha na virada? Todo mundo aponta, a TV entrega."
+                ),
+                "min_players": 3,
+                "max_players": 15,
+                "is_active": True,
+            },
+            {
+                "slug": "foi-sem-querer",
+                "name": "Foi Sem Querer",
+                "description": (
+                    "A TV lê a carta preta e vocês completam com a pior carta branca da mão. Vence quem fizer a mesa passar vergonha rindo."
+                ),
+                "min_players": 3,
+                "max_players": 15,
+                "is_active": True,
+            },
+            {
+                "slug": "duvido-top-10",
+                "name": "Duvido! Top 10",
+                "description": (
+                    "Cada um fala um item do top 10. Desconfiou? Duvida! Quem errar perde uma vida, e são só cinco."
+                ),
+                "min_players": 2,
+                "max_players": 15,
+                "is_active": True,
+            },
+            {
+                "slug": "nem-a-pau",
+                "name": "Nem a Pau!",
+                "description": (
+                    "Cada um chuta um número maior que o anterior. "
+                    "Exagerou? Grita NEM A PAU e desce o taco!"
+                ),
+                "min_players": 2,
+                "max_players": 15,
+                "is_active": True,
+            },
             # --- Catálogo de sempre -----------------------------------------
             {
                 "slug": "read-my-mind",
@@ -312,7 +353,7 @@ class Command(BaseCommand):
                     "uma palavra e um número. Cuidado com o assassino."
                 ),
                 "min_players": 4,
-                "max_players": 12,
+                "max_players": 15,
                 "is_active": True,
             },
             {

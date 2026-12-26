@@ -7,13 +7,13 @@ import Confetti from './Confetti'
 
 export type ResultTone = 'win' | 'lose' | 'neutral' | 'danger'
 
-// Noite Feliz: vitória é dourado de estrela, derrota é vermelho-Noel (com
-// boneco de neve derretido), perigo é chama de vela e o neutro é azul-gelo.
+// Virada: vitória é champanhe, derrota é coral (derretendo no calor), perigo
+// é pavio aceso e o neutro é azul de mar.
 const TONES: Record<ResultTone, { color: string; glow: string; sigil: string }> = {
-  win: { color: '#ffd975', glow: 'rgba(245, 194, 66, 0.5)', sigil: '🏆' },
-  lose: { color: '#ff6b78', glow: 'rgba(232, 57, 74, 0.5)', sigil: '🫠' },
-  danger: { color: '#f5c242', glow: 'rgba(245, 194, 66, 0.45)', sigil: '🔥' },
-  neutral: { color: '#a8d8ff', glow: 'rgba(47, 127, 217, 0.5)', sigil: '❄️' },
+  win: { color: '#ffe9b0', glow: 'rgba(255, 210, 63, 0.5)', sigil: '🏆' },
+  lose: { color: '#ff8098', glow: 'rgba(255, 77, 109, 0.5)', sigil: '🫠' },
+  danger: { color: '#ffd23f', glow: 'rgba(255, 210, 63, 0.45)', sigil: '🔥' },
+  neutral: { color: '#a8d8ff', glow: 'rgba(124, 77, 255, 0.5)', sigil: '🌊' },
 }
 
 type ResultOverlayProps = {
@@ -80,7 +80,7 @@ export default function ResultOverlay({
           borderRadius: 'var(--radius-xl)',
           border: `2px solid ${meta.color}`,
           background:
-            'radial-gradient(ellipse 110% 60% at 50% -10%, rgba(47, 127, 217, 0.22), transparent 60%), linear-gradient(165deg, rgba(16, 34, 62, 0.97), rgba(6, 16, 31, 0.98))',
+            'radial-gradient(ellipse 110% 60% at 50% -10%, rgba(124, 77, 255, 0.22), transparent 60%), linear-gradient(165deg, rgba(16, 34, 62, 0.97), rgba(8, 10, 36, 0.98))',
           boxShadow: `0 30px 90px rgba(0,0,0,0.7), 0 0 70px ${meta.glow}`,
           p: { xs: 3.5, md: 5 },
         }}

@@ -2,7 +2,6 @@ import type { CSSProperties } from 'react'
 import type { MusicTrack, SfxName } from '../../audio'
 import { listNames, nameOf } from '../../engine/helpers'
 import type { HPlayer } from '../../engine/types'
-import type { Cameo } from '../../scare/cameos'
 import type { RevealTone } from '../../ui'
 import { KIND_HINT, type AnswerKind } from './content'
 import { CONSOLATION_POINTS, ESCAPE_POINTS, GROUP_POINTS, SHARP_BONUS, type Phase, type PtResult, type State } from './engine'
@@ -16,7 +15,7 @@ import { CONSOLATION_POINTS, ESCAPE_POINTS, GROUP_POINTS, SHARP_BONUS, type Phas
 
 /** Linha do tempo da revelação na TV (ms desde o começo do `result`). */
 export const REVEAL_TIMING = {
-  /** Até aqui: o mais votado na mesa (com o duende desconfiado 🤨 no canto). */
+  /** Até aqui: o mais votado na mesa (com a visita desconfiada espiando no canto). */
   zoomEnd: 2600,
   /** Até aqui: o rufar "E o impostor era…". */
   drumEnd: 4600,
@@ -74,58 +73,17 @@ export function tableColumns(count: number): number {
 }
 
 /**
- * Trilha da TV: Jingle Bells na hora de responder e votar (animado), a
- * caixinha de Noite Feliz na conversa (calma, para todo mundo se ouvir) e
- * "We Wish You a Merry Christmas" no fim.
+ * Trilha da TV: a música da virada na maior parte do tempo, a contagem
+ * regressiva na votação e na revelação (tensão) e a festa no fim.
  */
 export function trackFor(phase: Phase, over: boolean): MusicTrack {
-  if (over) return 'wish'
-  if (phase === 'talk' || phase === 'answers' || phase === 'scores') return 'natal'
-  return 'jingle'
+  if (over) return 'festa'
+  return phase === 'vote' || phase === 'result' ? 'contagem' : 'virada'
 }
 
 /** Fases em que efeito aleatório da TV atrapalharia (respostas, votação e revelação). */
 export function holdsScares(phase: Phase, over: boolean): boolean {
   return over || phase === 'answers' || phase === 'vote' || phase === 'result'
-}
-
-/**
- * O que o apresentador fala ao entrar em cada momento (uma fala por fase; ''
- * = fica quieto). Igual em rodada normal e sem impostor. As respostas na mesa
- * não têm fala: é a hora de a sala ler em silêncio. O resultado fala
- * `revealSpoken`; o fim, `finalSpoken`.
- */
-export function narrationFor(state: Pick<State, 'phase' | 'round' | 'totalRounds' | 'realQuestion' | 'over'>): string {
-  if (state.over) return ''
-  switch (state.phase) {
-    case 'question': {
-      const opener = state.round === state.totalRounds && state.round > 1 ? 'Última rodada!' : `Rodada ${state.round}.`
-      return `${opener} Respondam a pergunta no celular.`
-    }
-    case 'talk':
-      return state.realQuestion ? `A pergunta de verdade era: ${state.realQuestion}` : ''
-    case 'vote':
-      return 'Hora de votar! Quem recebeu a pergunta trocada?'
-    default:
-      return ''
-  }
-}
-
-/** O resultado da rodada, falado (curto; a manchete e os pontos ficam na tela). */
-export function revealSpoken(result: PtResult, players: readonly HPlayer[]): string {
-  const impostor = nameOf(players, result.impostor)
-  const accused = nameOf(players, result.accused)
-  if (result.impostor === null) return 'Não tinha impostor! Todo mundo recebeu a mesma pergunta.'
-  if (result.caught) return `Pegaram! O impostor era ${impostor}.`
-  if (result.accused !== null) return `${accused} era inocente! O impostor era ${impostor}.`
-  return `O impostor era ${impostor}, e escapou!`
-}
-
-/** A fala do fim da partida (os campeões, se forem até 3). */
-export function finalSpoken(players: readonly HPlayer[], champions: readonly number[]): string {
-  if (!champions.length) return 'Fim da festa! Ninguém pontuou desta vez.'
-  if (champions.length > 3) return 'Fim da festa! Olhem o placar na TV.'
-  return `Fim da festa! ${champions.length > 1 ? 'Os campeões são' : 'Quem venceu foi'} ${namesOf(players, champions)}.`
 }
 
 export type RevealCopy = {
@@ -150,9 +108,9 @@ export function revealCopy(result: PtResult, players: readonly HPlayer[]): Revea
       title: 'NÃO TINHA IMPOSTOR!',
       subtitle: result.top.length
         ? `Todo mundo recebeu a mesma pergunta. ${namesOf(players, result.top)} leva +${CONSOLATION_POINTS} de consolação`
-        : 'Todo mundo recebeu a mesma pergunta — e ninguém votou!',
+        : 'Todo mundo recebeu a mesma pergunta, e ninguém votou!',
       tone: 'ghost',
-      sound: 'chime',
+      sound: 'cork',
       headline: '😇 Rodada sem impostor',
     }
   }
@@ -170,7 +128,7 @@ export function revealCopy(result: PtResult, players: readonly HPlayer[]): Revea
     return {
       icon: '😇',
       title: `${accused.toUpperCase()} ERA INOCENTE!`,
-      subtitle: `O impostor era ${impostor} — e escapou: +${ESCAPE_POINTS}`,
+      subtitle: `O impostor era ${impostor}, que escapou: +${ESCAPE_POINTS}`,
       tone: 'blood',
       sound: 'boing',
       headline: '🥸 O impostor escapou',
@@ -181,19 +139,35 @@ export function revealCopy(result: PtResult, players: readonly HPlayer[]): Revea
     title: `ERA ${impostor.toUpperCase()}!`,
     subtitle: result.top.length ? `Deu empate na votação: ${impostor} escapou e leva +${ESCAPE_POINTS}` : `Ninguém votou: ${impostor} escapou e leva +${ESCAPE_POINTS}`,
     tone: 'pumpkin',
-    sound: 'giggle',
+    sound: 'horn',
     headline: '🥸 O impostor escapou',
   }
 }
 
 /**
- * Visita de Natal depois da manchete: inocente condenado = o boneco de neve
- * perde o chapéu; sem impostor = um presente desce de paraquedas.
+ * Visita depois da manchete: alguém da turma da virada aparece quando a mesa
+ * passou vergonha (condenou inocente ou caçou impostor que não existia).
  */
-export function revealMeme(result: PtResult): Extract<Cameo, 'snowman' | 'parachuteGift'> | null {
-  if (result.impostor === null) return 'parachuteGift'
-  if (!result.caught && result.accused !== null) return 'snowman'
-  return null
+export function revealMeme(result: PtResult): 'cameo' | null {
+  if (result.impostor === null) return 'cameo'
+  return !result.caught && result.accused !== null ? 'cameo' : null
+}
+
+/** Provocações que passam na TV durante a conversa (uma de cada vez). */
+export const TALK_TEASERS = [
+  '“Eu li errado” também é uma defesa.',
+  'Quem se explica demais está suando frio.',
+  'Resposta estranha pode ser só o seu amigo mesmo.',
+  'O caramelo da rua já sabe quem é.',
+  'Peça pra pessoa repetir a pergunta. Olho no olho.',
+  'Quem ficou quieto agora? Pois é.',
+  'Se colar, colou. Se não colar, a pergunta era outra.',
+  'Tia do zap já teria espalhado o nome do culpado.',
+] as const
+export const TEASER_MS = 9000
+
+export function talkTeaser(round: number, elapsedMs: number): string {
+  return TALK_TEASERS[(round * 3 + Math.floor(Math.max(0, elapsedMs) / TEASER_MS)) % TALK_TEASERS.length]
 }
 
 export type MyOutcome = { icon: string; title: string; good: boolean | null }

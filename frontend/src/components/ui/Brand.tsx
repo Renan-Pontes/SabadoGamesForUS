@@ -5,7 +5,7 @@ type BrandProps = {
   /** Anima cada letra na entrada (só vale a pena na landing). */
   animated?: boolean
   tagline?: string
-  /** Selo "Noite Feliz 🎄". Ligado por padrão: é a edição de Natal. */
+  /** Selo "Virada 2027". Ligado por padrão: é a edição de Ano Novo. */
   badge?: boolean
 }
 
@@ -25,10 +25,9 @@ const SIZES = {
  * A marca. Estava reescrita à mão em cada tela com pesos e gradientes
  * diferentes; agora é um componente só.
  *
- * Natal: "SÁBADO" em letra de cartão de Natal, vermelho sólido (as listras
- * de bengala correndo ficavam psicodélicas), com cada letra balançando numa
- * "ola"; "GAMES" branco-neve com brilho dourado, um gorrinho de Papai Noel no
- * canto e o selo verde que pula.
+ * Virada: "SÁBADO" em letra redonda, dourada, com cada letra balançando numa
+ * "ola"; "GAMES" branco com brilho rosa, uma taça brindando no canto e o selo
+ * da edição, que pula.
  */
 export default function Brand({ size = 'md', animated = false, tagline, badge = true }: BrandProps) {
   const dims = SIZES[size]
@@ -56,16 +55,32 @@ export default function Brand({ size = 'md', animated = false, tagline, badge = 
           lineHeight: 0.95,
           letterSpacing: '0.02em',
           // Cor parada; quem se mexe são as letras.
-          color: '#ff4d5e',
+          color: '#ffd23f',
           textShadow: isHero
-            ? '0 5px 0 #9e1424, 0 0 26px rgba(255, 90, 102, 0.5)'
-            : '0 2px 0 #9e1424, 0 0 10px rgba(255, 90, 102, 0.4)',
+            ? '0 5px 0 #c2266e, 0 0 34px rgba(255, 122, 89, 0.6)'
+            : '0 2px 0 #c2266e, 0 0 12px rgba(255, 122, 89, 0.45)',
           ...(animated && { animation: 'riseFade 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards' }),
           // Cada letra balança um pouco depois da anterior: uma "ola" que corre a palavra.
           '& .brand-letter': {
             display: 'inline-block',
             transformOrigin: '50% 80%',
             animation: 'letterWave 2.8s ease-in-out infinite',
+          },
+          // Taça brindando no "S" (dentro da letra: anda junto com ela). Só na
+          // marca grande: pequena ela vira um borrão em cima da letra.
+          '& .brand-letter:first-of-type': {
+            position: 'relative',
+            '&::before': {
+              display: isHero ? 'block' : 'none',
+              content: '"🥂"',
+              position: 'absolute',
+              left: '-0.42em',
+              top: '-0.3em',
+              fontSize: '0.5em',
+              textShadow: 'none',
+              transform: 'rotate(-18deg)',
+              filter: 'drop-shadow(0 4px 6px rgba(0,0,0,0.4))',
+            },
           },
         }}
       >
@@ -75,26 +90,6 @@ export default function Brand({ size = 'md', animated = false, tagline, badge = 
           </span>
         ))}
       </Typography>
-      {/* Gorro de Papai Noel pendurado no "S" */}
-      <Box
-        aria-hidden
-        component="span"
-        sx={{
-          position: 'relative',
-          display: 'block',
-          height: 0,
-          '&::before': {
-            content: '"🎅"',
-            position: 'absolute',
-            left: isHero ? '-0.35em' : '-0.3em',
-            top: isHero ? '-1.95em' : '-1.7em',
-            fontSize: isHero ? 'clamp(1.6rem, 6vw, 3.4rem)' : `calc(${dims.sabado} * 0.55)`,
-            transform: 'rotate(-18deg)',
-            animation: 'ornamentSwing 2.6s ease-in-out infinite',
-            filter: 'drop-shadow(0 4px 6px rgba(0,0,0,0.4))',
-          },
-        }}
-      />
 
       <Typography
         aria-hidden
@@ -104,8 +99,8 @@ export default function Brand({ size = 'md', animated = false, tagline, badge = 
           fontSize: dims.games,
           lineHeight: 1.05,
           letterSpacing: dims.gap,
-          color: 'var(--snow)',
-          textShadow: '0 0 18px rgba(245, 194, 66, 0.55), 0 3px 0 rgba(12, 26, 51, 0.8)',
+          color: '#fffaf0',
+          textShadow: '0 0 18px rgba(255, 79, 154, 0.7), 0 3px 0 rgba(16, 12, 48, 0.8)',
           mt: isHero ? 0.5 : 0.25,
           ...rise(480),
         }}
@@ -131,10 +126,10 @@ export default function Brand({ size = 'md', animated = false, tagline, badge = 
               px: '0.9em',
               py: '0.32em',
               borderRadius: 'var(--radius-full)',
-              border: '1px solid rgba(245, 194, 66, 0.8)',
-              background: 'linear-gradient(120deg, #2bb466, #1f9d55 50%, #12693a)',
-              boxShadow: '0 0 20px rgba(79, 214, 126, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.2)',
-              color: '#fff6dc',
+              border: '1px solid rgba(255, 210, 63, 0.8)',
+              background: 'linear-gradient(120deg, #ff4f9a, #c2266e 55%, #7c4dff)',
+              boxShadow: '0 0 20px rgba(255, 79, 154, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.2)',
+              color: '#fffaf0',
               fontFamily: 'var(--font-body)',
               fontWeight: 800,
               fontSize: dims.badge,
@@ -148,9 +143,9 @@ export default function Brand({ size = 'md', animated = false, tagline, badge = 
             <Box component="span" aria-hidden sx={{ letterSpacing: 0, fontSize: '1.2em', lineHeight: 1 }}>
               ✨
             </Box>
-            NOITE FELIZ
+            VIRADA 2027
             <Box component="span" aria-hidden sx={{ letterSpacing: 0, fontSize: '1.3em', lineHeight: 1 }}>
-              🎄
+              ✨
             </Box>
           </Box>
         </Box>
@@ -164,6 +159,8 @@ export default function Brand({ size = 'md', animated = false, tagline, badge = 
             fontSize: isHero ? { xs: '1rem', md: '1.1rem' } : '0.8rem',
             maxWidth: isHero ? 480 : undefined,
             mx: isHero ? 'auto' : undefined,
+            // Sem palavra sozinha na segunda linha.
+            textWrap: 'balance',
             ...rise(820),
           }}
         >

@@ -1,7 +1,8 @@
 import type { Card, GamePhase, GameState, Player } from './types'
+import { TIMEOUT_LINE, TIMEOUT_VERSUS_LINE, finalLine, levelDoneLine, mistakeSpoken, newLevelLine } from './voice'
 
 /**
- * Leitura do estado para as telas da Mente Natalina. Tudo puro (sem React,
+ * Leitura do estado para as telas da Mente da Virada. Tudo puro (sem React,
  * sem relógio): as telas desenham o que sai daqui e os testes conferem.
  * As regras continuam todas no servidor.
  */
@@ -97,17 +98,6 @@ export function mistakeOf(state: GameState): Mistake | null {
   }
 }
 
-/**
- * O erro, falado: curto e sem número (os números e a piada ficam na tela,
- * em `mistakeLine`).
- */
-export function mistakeSpoken(m: Mistake): string {
-  const low = m.hidden[0]
-  if (low && low.playerId === m.cutterId) return `Ops! ${m.cutterName} tinha uma carta menor na própria mão.`
-  if (low) return `Ops! ${low.name} ainda tinha uma carta menor.`
-  return `Ops! ${m.cutterName} se adiantou.`
-}
-
 /** Frase engraçada do erro (só na tela; a voz fala `mistakeSpoken`). */
 export function mistakeLine(m: Mistake): string {
   const low = m.hidden[0]
@@ -115,7 +105,7 @@ export function mistakeLine(m: Mistake): string {
     if (m.victimName && m.victimId !== m.cutterId) {
       return m.coop
         ? `Opa! ${m.cutterName} se adiantou e ${m.victimName} ainda tinha uma carta menor!`
-        : `${m.cutterName} se adiantou e levou ${m.victimName} junto pro boneco de neve!`
+        : `${m.cutterName} se adiantou e levou ${m.victimName} junto pra buscar gelo!`
     }
     return `Opa! ${m.cutterName} se adiantou!`
   }
@@ -125,7 +115,7 @@ export function mistakeLine(m: Mistake): string {
   const lines = [
     `Opa! ${m.cutterName} jogou ${m.card}, mas ${low.name} ainda tinha ${low.value}!`,
     `${m.cutterName} se adiantou! O ${low.value} estava escondido com ${low.name}.`,
-    `O Papai Noel viu tudo: ${low.name} estava segurando o ${low.value}!`,
+    `O caramelo viu tudo: ${low.name} estava segurando o ${low.value}!`,
     `Calma, ${m.cutterName}! Ainda tinha ${low.value} na mão de ${low.name}.`,
   ]
   return lines[Math.floor(scatter(m.card, m.hidden.length) * lines.length)]
@@ -136,8 +126,8 @@ export function levelDone(state: GameState): boolean {
   return state.phase === 'roundBreak' || (state.phase === 'gameOver' && Boolean(state.winner) && state.mode === 'coop')
 }
 
-/** Portas abertas do calendário do Advento (níveis vencidos). */
-export function doorsOpen(state: GameState): number {
+/** Janelas acesas no prédio da orla (níveis vencidos). */
+export function windowsLit(state: GameState): number {
   if (state.phase === 'waiting') return 0
   if (levelDone(state)) return Math.min(state.round, state.maxRounds)
   return Math.max(0, Math.min(state.round - 1, state.maxRounds))
@@ -163,7 +153,6 @@ export type TableSnap = {
   /** O erro, como a TV fala. */
   mistakeSpoken: string
   winner: string | null
-  winnerName: string
   mode: GameState['mode']
 }
 
@@ -180,7 +169,6 @@ export function snapOf(state: GameState): TableSnap {
     mistake: m?.key ?? null,
     mistakeSpoken: m ? mistakeSpoken(m) : '',
     winner: state.winner,
-    winnerName: state.winner && state.winner !== 'team' ? nameOf(state, state.winner) : '',
     mode: state.mode,
   }
 }
@@ -214,28 +202,9 @@ export function eventsBetween(before: TableSnap, after: TableSnap): TableEvent[]
   return events
 }
 
-// Falas da TV: poucas e curtas. A carta jogada não é lida (o número está na
+// Falas da TV: poucas e curtas (o texto delas mora em voice.ts). A carta jogada não é lida (o número está na
 // mesa e a voz repetindo número a cada carta soava robótica); só começo de
 // nível, erro, nível vencido e fim.
-
-export function levelDoneLine(round: number, maxRounds: number): string {
-  if (round >= maxRounds) return 'Último nível completo!'
-  return `Nível ${round} completo!`
-}
-
-export function newLevelLine(round: number): string {
-  return round === 1 ? 'Valendo! Joguem as cartas em ordem, sem falar nada.' : `Nível ${round}. Valendo!`
-}
-
-export function finalLine(snap: Pick<TableSnap, 'winner' | 'winnerName' | 'mode'>): string {
-  if (!snap.winner) return snap.mode === 'coop' ? 'Acabaram os enfeites. Fim de jogo!' : 'Fim de jogo!'
-  if (snap.winner === 'team') return 'Vitória! Vocês jogaram em total sintonia.'
-  return `${snap.winnerName} venceu! Feliz Natal!`
-}
-
-/** Ninguém jogou a tempo: no co-op cai um enfeite; no contra, alguém sai. */
-export const TIMEOUT_LINE = 'Demoraram demais! Perderam um enfeite.'
-export const TIMEOUT_VERSUS_LINE = 'O tempo acabou! Alguém saiu do jogo.'
 
 export type TableSpeech = { ms: number; text: string; minor: boolean }
 type SnapWithMax = TableSnap & { maxRounds: number }
@@ -276,7 +245,7 @@ export function speechForEvents(events: readonly TableEvent[], after: SnapWithMa
 
 /** Cartas para mostrar quem segue com quantas (TV e host). */
 export function seatLabel(player: Player): string {
-  if (player.isEliminated) return 'boneco de neve'
+  if (player.isEliminated) return 'foi buscar gelo'
   if (!player.connected) return 'offline'
   if (player.cards.length === 0) return 'mão vazia'
   return `${player.cards.length} ${cardWord(player.cards.length)}`

@@ -1,50 +1,34 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useId, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Box, Typography } from '@mui/material'
-import { CREEPY_FONT, FESTIVE_ROUND_FONT, XMAS_COLORS, scatter, useReducedMotion, withAlpha } from '../../ui'
+import { FESTIVE_ROUND_FONT, VIRADA_COLORS, scatter, useReducedMotion, withAlpha } from '../../ui'
 import './pt.css'
 
 /**
  * Peças da "Pergunta Trocada", desenhadas aqui mesmo (CSS/SVG leve, sem
- * sorteio no render): a toalha de mesa, a plaquinha de lugar com a resposta,
- * o cartão de Natal da pergunta, enfeites, presente, brilhinhos, título
- * dourado e a chuva de presentes do fim.
+ * sorteio no render): a canga estendida na areia (com as ondas do calçadão),
+ * a plaquinha com a resposta de cada um, o cartão da pergunta, a mensagem na
+ * garrafa, os cocos do jogo dos copinhos (um deles disfarçado), a boia do
+ * relógio, o título dourado e a chuva do fim.
  */
 
 /** Papel de cartão e a tinta escura que vai nele. */
-export const PAPER = '#fff8ea'
-export const INK = '#2b1608'
-const HOLLY_RED = '#b0182c'
+export const PAPER = '#fff9ec'
+export const INK = '#1d1440'
+/** A cor da pergunta de verdade no cartão claro. */
+export const QUESTION_INK = '#0b6b78'
+const ODD_INK = '#c2185b'
+const BANDS = ['#0f7f8c', '#c2185b', '#5b3bd1', '#c65a12'] as const
 
-/** A mesa da festa: toalha xadrez de Natal com barrado de renda. Tudo da rodada fica em cima dela. */
-export function Tablecloth({ children, sx }: { children: ReactNode; sx?: object }) {
+/** A canga da turma, estendida na areia. Tudo da rodada fica em cima dela. */
+export function Canga({ children, sx }: { children: ReactNode; sx?: object }) {
   return (
-    <Box className="pt-cloth" sx={{ p: { xs: 2.5, md: 3.5 }, mb: '22px', ...sx }}>
-      <Holly corner="tl" />
-      <Holly corner="tr" />
+    <Box className="pt-canga" sx={{ p: { xs: 2.5, md: 3.5 }, pt: { xs: 4.5, md: 5.5 }, pb: { xs: 4.5, md: 5.5 }, mb: '22px', ...sx }}>
+      <div aria-hidden className="pt-waves pt-waves--top" />
+      <div aria-hidden className="pt-waves pt-waves--bottom" />
+      <div aria-hidden className="pt-fringe" />
       {children}
     </Box>
-  )
-}
-
-/** Raminho de azevinho no canto da toalha. */
-function Holly({ corner }: { corner: 'tl' | 'tr' }) {
-  const right = corner === 'tr'
-  return (
-    <svg
-      viewBox="0 0 80 60"
-      width={84}
-      aria-hidden
-      style={{ position: 'absolute', top: -26, [right ? 'right' : 'left']: -18, transform: right ? 'scaleX(-1)' : undefined, overflow: 'visible', zIndex: 2 }}
-    >
-      <path d="M8 34 C 18 14, 34 10, 44 26 C 34 22, 26 30, 30 40 C 22 34, 14 38, 8 34 Z" fill={XMAS_COLORS.green} stroke="#0c5a2e" strokeWidth="2" />
-      <path d="M72 34 C 62 14, 46 10, 36 26 C 46 22, 54 30, 50 40 C 58 34, 66 38, 72 34 Z" fill="#23b062" stroke="#0c5a2e" strokeWidth="2" />
-      <circle cx="34" cy="36" r="7" fill={XMAS_COLORS.red} />
-      <circle cx="46" cy="36" r="7" fill="#d42a3c" />
-      <circle cx="40" cy="45" r="7" fill={XMAS_COLORS.red} />
-      <circle cx="32" cy="33" r="2" fill="#ffffff" opacity="0.6" />
-      <circle cx="44" cy="33" r="2" fill="#ffffff" opacity="0.6" />
-    </svg>
   )
 }
 
@@ -85,7 +69,7 @@ export function PlaceCard({
   /** Mesa cheia: letras um pouco menores. */
   compact?: boolean
 }) {
-  const band = impostor ? XMAS_COLORS.red : index % 2 ? XMAS_COLORS.green : '#1c6fb8'
+  const band = impostor ? VIRADA_COLORS.pink : BANDS[index % BANDS.length]
   // A virada fica na caixa de fora; a plaquinha torta (e o pulso dourado) na de dentro.
   return (
     <Box className={flip ? 'pt-flip' : undefined} style={{ '--pt-i': index } as CSSProperties} sx={{ minWidth: 0 }}>
@@ -94,9 +78,9 @@ export function PlaceCard({
         sx={{
           position: 'relative',
           borderRadius: '16px',
-          background: `linear-gradient(175deg, #fffdf6 0%, ${PAPER} 65%, #f3e3c3 100%)`,
+          background: `linear-gradient(175deg, #fffdf6 0%, ${PAPER} 65%, #f1e4cb 100%)`,
           color: INK,
-          boxShadow: '0 8px 0 rgba(60, 10, 10, 0.45), 0 12px 24px rgba(0, 0, 0, 0.35)',
+          boxShadow: '0 8px 0 rgba(4, 12, 40, 0.5), 0 12px 24px rgba(0, 0, 0, 0.35)',
           transform: `rotate(${index % 3 === 0 ? -1.2 : index % 3 === 1 ? 0.9 : -0.4}deg)`,
           opacity: offline ? 0.6 : 1,
           overflow: 'visible',
@@ -115,22 +99,22 @@ export function PlaceCard({
             color: '#ffffff',
           }}
         >
-          <Typography noWrap sx={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: compact ? 'clamp(1.3rem, 1.7vw, 1.8rem)' : 'clamp(1.5rem, 2vw, 2.1rem)', lineHeight: 1.15 }}>
+          <Typography noWrap sx={{ flex: 1, minWidth: 0, color: '#ffffff', fontWeight: 800, fontSize: compact ? 'clamp(1.3rem, 1.7vw, 1.8rem)' : 'clamp(1.5rem, 2vw, 2.1rem)', lineHeight: 1.15 }}>
             {impostor ? '🥸 ' : ''}
             {name}
             {offline ? ' 💤' : ''}
           </Typography>
           {acted && (
-            <Typography aria-label="pronto" sx={{ fontWeight: 900, fontSize: 'clamp(1.3rem, 1.7vw, 1.8rem)', lineHeight: 1 }}>
+            <Typography aria-label="pronto" sx={{ color: '#ffffff', fontWeight: 900, fontSize: 'clamp(1.3rem, 1.7vw, 1.8rem)', lineHeight: 1 }}>
               ✓
             </Typography>
           )}
         </Box>
         <Box sx={{ px: 2, py: compact ? 1 : 1.5, minHeight: compact ? 64 : 84, display: 'grid', placeItems: 'center', textAlign: 'center' }}>
           {pending !== undefined ? (
-            <Typography sx={{ fontSize: compact ? 'clamp(1.3rem, 1.7vw, 1.8rem)' : 'clamp(1.5rem, 2vw, 2.1rem)', color: acted ? '#17703c' : '#9a7a5a', fontWeight: 800 }}>{pending}</Typography>
+            <Typography sx={{ fontSize: compact ? 'clamp(1.3rem, 1.7vw, 1.8rem)' : 'clamp(1.5rem, 2vw, 2.1rem)', color: acted ? '#0b6b4a' : '#77708f', fontWeight: 800 }}>{pending}</Typography>
           ) : answer === null ? (
-            <Typography sx={{ fontSize: compact ? 'clamp(1.3rem, 1.7vw, 1.8rem)' : 'clamp(1.5rem, 2vw, 2.1rem)', color: '#9a7a5a', fontWeight: 700 }}>🤐 não respondeu</Typography>
+            <Typography sx={{ fontSize: compact ? 'clamp(1.3rem, 1.7vw, 1.8rem)' : 'clamp(1.5rem, 2vw, 2.1rem)', color: '#77708f', fontWeight: 700 }}>🤐 não respondeu</Typography>
           ) : (
             <Typography
               sx={{
@@ -138,7 +122,7 @@ export function PlaceCard({
                 fontWeight: 700,
                 fontSize: compact ? 'clamp(1.7rem, 2.3vw, 2.5rem)' : 'clamp(2rem, 2.9vw, 3.1rem)',
                 lineHeight: 1.08,
-                color: impostor ? HOLLY_RED : INK,
+                color: impostor ? ODD_INK : INK,
                 wordBreak: 'break-word',
               }}
             >
@@ -160,13 +144,13 @@ export function PlaceCard({
               borderRadius: 999,
               display: 'grid',
               placeItems: 'center',
-              background: XMAS_COLORS.gold,
+              background: VIRADA_COLORS.gold,
               color: '#2a1a00',
               border: '3px solid #ffffff',
               fontFamily: FESTIVE_ROUND_FONT,
               fontWeight: 800,
               fontSize: '1.7rem',
-              boxShadow: `0 0 18px ${withAlpha(XMAS_COLORS.gold, 0.7)}`,
+              boxShadow: `0 0 18px ${withAlpha(VIRADA_COLORS.gold, 0.7)}`,
             }}
           >
             {votes}
@@ -178,10 +162,11 @@ export function PlaceCard({
 }
 
 /**
- * Cartão de Natal (TV e celular): papel creme, borda vermelha, pesponto
- * verde e azevinho no canto. `label` vai em versalete em cima.
+ * O cartão da pergunta (TV e celular): papel creme com fio dourado; em
+ * 'odd' vira rosa-choque, a cor da pergunta trocada. `label` vai em
+ * versalete em cima.
  */
-export function XmasCard({
+export function QuestionPaper({
   label,
   children,
   tone = 'paper',
@@ -190,12 +175,12 @@ export function XmasCard({
 }: {
   label?: ReactNode
   children: ReactNode
-  /** 'paper' = cartão creme; 'red' = cartão vermelho (a pergunta do impostor). */
-  tone?: 'paper' | 'red'
+  /** 'paper' = cartão creme; 'odd' = a pergunta do impostor. */
+  tone?: 'paper' | 'odd'
   sx?: object
   className?: string
 }) {
-  const red = tone === 'red'
+  const odd = tone === 'odd'
   return (
     <Box
       className={className}
@@ -206,25 +191,21 @@ export function XmasCard({
         px: 3,
         pt: 3.5,
         pb: 2.5,
-        color: red ? '#ffffff' : INK,
-        background: red
-          ? 'radial-gradient(ellipse at top, #ff5a66 0%, #b3182c 55%, #6e0b19 100%)'
-          : `linear-gradient(170deg, #fffdf6 0%, ${PAPER} 60%, #f4e2c0 100%)`,
-        border: `5px solid ${red ? XMAS_COLORS.gold : XMAS_COLORS.red}`,
-        outline: `2px dashed ${red ? withAlpha('#ffffff', 0.7) : withAlpha(XMAS_COLORS.green, 0.85)}`,
-        outlineOffset: '-12px',
-        boxShadow: `0 8px 0 rgba(0, 0, 0, 0.35), 0 0 34px ${withAlpha(red ? XMAS_COLORS.red : XMAS_COLORS.gold, 0.35)}`,
+        color: odd ? '#ffffff' : INK,
+        background: odd ? 'linear-gradient(165deg, #d81b7a 0%, #8f1d9c 60%, #4a1d8a 100%)' : `linear-gradient(170deg, #ffffff 0%, ${PAPER} 60%, #f6e8c8 100%)`,
+        border: `5px solid ${odd ? VIRADA_COLORS.gold : '#2de2c5'}`,
+        boxShadow: `0 8px 0 rgba(4, 8, 36, 0.5), 0 0 34px ${withAlpha(odd ? VIRADA_COLORS.pink : '#2de2c5', 0.35)}`,
         ...sx,
       }}
     >
-      <Typography aria-hidden sx={{ position: 'absolute', top: 10, left: 16, fontSize: '1.4rem', lineHeight: 1 }}>
-        🎄
+      <Typography aria-hidden className="pt-wiggle" sx={{ position: 'absolute', top: 10, left: 14, fontSize: 'clamp(1.4rem, 2.2vw, 2.4rem)', lineHeight: 1 }}>
+        {odd ? '🥸' : '🎉'}
       </Typography>
-      <Typography aria-hidden sx={{ position: 'absolute', top: 10, right: 16, fontSize: '1.4rem', lineHeight: 1 }}>
-        ⭐
+      <Typography aria-hidden className="pt-wiggle" sx={{ position: 'absolute', top: 10, right: 14, fontSize: 'clamp(1.4rem, 2.2vw, 2.4rem)', lineHeight: 1 }}>
+        {odd ? '🤫' : '🍹'}
       </Typography>
       {label && (
-        <Typography sx={{ fontSize: '0.85em', letterSpacing: '0.2em', fontWeight: 800, color: red ? 'rgba(255, 255, 255, 0.8)' : '#9a6a4a', textTransform: 'uppercase' }}>
+        <Typography sx={{ fontSize: '0.85em', letterSpacing: '0.12em', fontWeight: 800, px: 3, color: odd ? 'rgba(255, 255, 255, 0.88)' : '#6a5b86', textTransform: 'uppercase' }}>
           {label}
         </Typography>
       )}
@@ -233,65 +214,105 @@ export function XmasCard({
   )
 }
 
-/** Bola de árvore com gancho, faixa dourada e reflexo. */
-export function Ornament({ color = XMAS_COLORS.red, size = 60, delay = 0 }: { color?: string; size?: number | string; delay?: number }) {
+/**
+ * Coco gelado com canudinho. `disguise` = o impostor, de óculos e bigode (e
+ * suando frio). `motion` escolhe o jeito de se mexer.
+ */
+export function Coconut({ size = 120, disguise = false, motion = 'float', delay = 0 }: { size?: number | string; disguise?: boolean; motion?: 'float' | 'shake' | 'none'; delay?: number }) {
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   return (
-    <svg viewBox="0 0 60 84" width={size} className="pt-swing" style={{ display: 'block', overflow: 'visible', animationDelay: `${delay}s` }} aria-hidden>
-      <path d="M30 0 L30 12" stroke={XMAS_COLORS.gold} strokeWidth="2" />
-      <rect x="23" y="11" width="14" height="8" rx="2" fill={XMAS_COLORS.gold} />
-      <circle cx="30" cy="48" r="27" fill={color} />
-      <path d="M4 44 Q30 56 56 44 L56 52 Q30 64 4 52 Z" fill={XMAS_COLORS.gold} opacity="0.85" />
-      <ellipse cx="20" cy="36" rx="6" ry="9" fill="#ffffff" opacity="0.45" transform="rotate(25 20 36)" />
+    <svg viewBox="0 0 120 140" width={size} aria-hidden className={motion === 'none' ? undefined : `pt-${motion}`} style={{ display: 'block', overflow: 'visible', animationDelay: `${delay}s` }}>
+      <defs>
+        <radialGradient id={`${id}-shell`} cx="35%" cy="30%" r="80%">
+          <stop offset="0%" stopColor="#a5e36a" />
+          <stop offset="55%" stopColor="#4fae3f" />
+          <stop offset="100%" stopColor="#1f6b34" />
+        </radialGradient>
+      </defs>
+      <path d="M72 44 L84 4 L104 0" stroke={VIRADA_COLORS.pink} strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <path d="M72 44 L84 4" stroke="#ffffff" strokeWidth="7" strokeDasharray="6 9" fill="none" />
+      <path d="M12 84 C10 52 34 34 60 34 C86 34 110 52 108 84 C106 116 86 136 60 136 C34 136 14 116 12 84 Z" fill={`url(#${id}-shell)`} />
+      <ellipse cx="60" cy="42" rx="30" ry="10" fill="#e9dcb8" />
+      <ellipse cx="60" cy="42" rx="21" ry="6" fill="#ffffff" />
+      <ellipse cx="32" cy="72" rx="6" ry="13" fill="#ffffff" opacity="0.28" transform="rotate(18 32 72)" />
+      {/* Guarda-chuvinha */}
+      <path d="M44 42 L30 14" stroke="#8a5a2a" strokeWidth="3" strokeLinecap="round" />
+      <path d="M8 24 Q24 -4 52 8 Z" fill={VIRADA_COLORS.gold} />
+      <path d="M22 9 L30 16 M36 4 L30 16" stroke={VIRADA_COLORS.coral} strokeWidth="3" />
+      {disguise ? (
+        <g>
+          <circle cx="43" cy="80" r="14" fill="#ffffff" stroke="#141030" strokeWidth="4" />
+          <circle cx="77" cy="80" r="14" fill="#ffffff" stroke="#141030" strokeWidth="4" />
+          <path d="M57 78 Q60 75 63 78" stroke="#141030" strokeWidth="4" fill="none" />
+          <g className="pt-eyes">
+            <circle cx="43" cy="81" r="6" fill="#141030" />
+            <circle cx="77" cy="81" r="6" fill="#141030" />
+          </g>
+          <path d="M60 84 Q50 98 60 100 Q70 98 60 84 Z" fill="#f2b08a" />
+          <path d="M60 102 C48 96 34 100 28 112 C42 114 54 112 60 106 C66 112 78 114 92 112 C86 100 72 96 60 102 Z" fill="#3a2413" />
+          <path className="pt-sweat" d="M101 66 Q94 78 101 82 Q108 78 101 66 Z" fill={VIRADA_COLORS.cyan} />
+        </g>
+      ) : (
+        <g>
+          <g className="pt-eyes">
+            <circle cx="46" cy="82" r="6" fill="#123018" />
+            <circle cx="74" cy="82" r="6" fill="#123018" />
+          </g>
+          <path d="M48 98 Q60 110 72 98" stroke="#123018" strokeWidth="5" strokeLinecap="round" fill="none" />
+        </g>
+      )}
     </svg>
   )
 }
 
-/** Presente com laço. `shake` sacode (rufar); `float` flutua devagar. */
-export function GiftBox({
-  color = XMAS_COLORS.red,
-  ribbon = XMAS_COLORS.gold,
-  size = 120,
-  motion,
-  delay = 0,
-}: {
-  color?: string
-  ribbon?: string
-  size?: number | string
-  motion?: 'shake' | 'float' | 'bounce'
-  delay?: number
-}) {
-  const className = motion === 'shake' ? 'pt-shake' : motion === 'float' ? 'pt-float' : motion === 'bounce' ? 'pt-bounce' : undefined
+/** O jogo dos copinhos, com cocos: três trocando de lugar enquanto o tambor rufa. */
+export function CoconutShuffle({ size = 'clamp(150px, 13vw, 220px)' }: { size?: string }) {
   return (
-    <svg viewBox="0 0 100 100" width={size} className={className} style={{ display: 'block', overflow: 'visible', animationDelay: `${delay}s` }} aria-hidden>
-      <rect x="14" y="44" width="72" height="52" rx="5" fill={color} />
-      <rect x="44" y="44" width="12" height="52" fill={ribbon} />
-      <rect x="14" y="44" width="72" height="8" fill="#000000" opacity="0.14" />
-      <rect x="8" y="30" width="84" height="18" rx="4" fill={color} />
-      <rect x="8" y="30" width="84" height="18" rx="4" fill="#ffffff" opacity="0.12" />
-      <rect x="44" y="30" width="12" height="18" fill={ribbon} />
-      <ellipse cx="36" cy="20" rx="15" ry="8" fill={ribbon} transform="rotate(-24 36 20)" />
-      <ellipse cx="64" cy="20" rx="15" ry="8" fill={ribbon} transform="rotate(24 64 20)" />
-      <circle cx="50" cy="26" r="6" fill={ribbon} />
+    <Box aria-hidden sx={{ display: 'flex', justifyContent: 'center', gap: 'clamp(24px, 4vw, 72px)', py: 3 }}>
+      {[0, 1, 2].map((index) => (
+        <Box key={index} className={`pt-swap pt-swap--${index}`} sx={{ width: size }}>
+          <Coconut size="100%" disguise={index === 1} motion="none" />
+        </Box>
+      ))}
+    </Box>
+  )
+}
+
+/** Mensagem na garrafa: a pergunta chegando nos celulares. */
+export function MessageBottle({ size = 220 }: { size?: number | string }) {
+  return (
+    <svg viewBox="0 0 220 150" width={size} className="pt-float" style={{ display: 'block', overflow: 'visible' }} aria-hidden>
+      <g transform="rotate(-14 110 75)">
+        <path d="M20 44 H132 Q150 44 160 58 L176 62 H196 V88 H176 L160 92 Q150 106 132 106 H20 Q6 106 6 92 V58 Q6 44 20 44 Z" fill="#7fe8dc" opacity="0.42" />
+        <rect x="26" y="54" width="100" height="42" rx="6" fill="#fff6dc" />
+        <path d="M38 66 H80 M38 76 H72 M38 86 H84" stroke="#c9b58c" strokeWidth="4" strokeLinecap="round" />
+        <text x="104" y="89" textAnchor="middle" fontFamily="Fredoka, sans-serif" fontWeight="700" fontSize="40" fill={VIRADA_COLORS.pink}>
+          ?
+        </text>
+        <path d="M20 44 H132 Q150 44 160 58 L176 62 H196 V88 H176 L160 92 Q150 106 132 106 H20 Q6 106 6 92 V58 Q6 44 20 44 Z" fill="none" stroke="#d8fff8" strokeWidth="4" />
+        <path d="M22 52 H120" stroke="#ffffff" strokeWidth="5" strokeLinecap="round" opacity="0.7" />
+        <rect x="194" y="60" width="20" height="30" rx="4" fill="#c98d52" />
+        <path d="M200 62 V88 M207 62 V88" stroke="#8c5a2b" strokeWidth="2" />
+      </g>
     </svg>
   )
 }
 
-/** Envelope de cartão de Natal (a pergunta chegando nos celulares). */
-export function Envelope({ size = 220 }: { size?: number | string }) {
+/** Mostrador do prazo: uma boia de praia girando devagar. */
+export function LifeRing({ value, color, urgent }: { value: ReactNode; color: string; urgent: boolean }) {
   return (
-    <svg viewBox="0 0 120 84" width={size} className="pt-float" style={{ display: 'block', overflow: 'visible' }} aria-hidden>
-      <rect x="4" y="10" width="112" height="70" rx="8" fill="#fff4dc" stroke={XMAS_COLORS.red} strokeWidth="4" />
-      <path d="M6 14 L60 52 L114 14" fill="none" stroke="#d9b98a" strokeWidth="4" strokeLinejoin="round" />
-      <path d="M6 78 L46 44 M114 78 L74 44" stroke="#e8d3ad" strokeWidth="3" />
-      <circle cx="60" cy="50" r="12" fill={XMAS_COLORS.red} />
-      <text x="60" y="56" textAnchor="middle" fontSize="16" fontWeight="900" fill="#ffffff">
-        ?
-      </text>
-      <rect x="88" y="18" width="20" height="24" rx="2" fill={XMAS_COLORS.green} stroke="#ffffff" strokeWidth="2" strokeDasharray="3 2" />
-      <text x="98" y="35" textAnchor="middle" fontSize="12">
-        🎄
-      </text>
-    </svg>
+    <Box className={urgent ? 'animate-urgent' : undefined} sx={{ position: 'relative', flexShrink: 0, width: 'clamp(116px, 9.4vw, 156px)', aspectRatio: '1', display: 'grid', placeItems: 'center' }}>
+      <svg viewBox="0 0 120 120" aria-hidden style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible', filter: `drop-shadow(0 0 14px ${withAlpha(color, 0.5)})` }}>
+        <circle cx="60" cy="60" r="48" fill={VIRADA_COLORS.night} stroke="#fffaf0" strokeWidth="14" />
+        <g className="pt-turn">
+          <circle cx="60" cy="60" r="48" fill="none" stroke={color} strokeWidth="14" strokeDasharray="37.7 37.7" />
+        </g>
+        <circle cx="60" cy="60" r="55" fill="none" stroke="#000000" strokeOpacity="0.16" strokeWidth="3" />
+      </svg>
+      <Box component="span" sx={{ position: 'relative', fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(2.8rem, 3.8vw, 4.2rem)', lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>
+        {value}
+      </Box>
+    </Box>
   )
 }
 
@@ -305,7 +326,7 @@ const SPARKLE_SPOTS = [
 ] as const
 
 /** Brilhinhos dourados piscando em volta (o pai precisa ser position: relative). */
-export function Sparkles({ color = XMAS_COLORS.gold }: { color?: string }) {
+export function Sparkles({ color = VIRADA_COLORS.gold }: { color?: string }) {
   return (
     <>
       {SPARKLE_SPOTS.map((spot, index) => (
@@ -332,21 +353,22 @@ export function Sparkles({ color = XMAS_COLORS.gold }: { color?: string }) {
   )
 }
 
-/** Título de cartão de Natal: letra festiva, dourado com brilho passando. */
+/** Título da festa: letra redonda, dourado de champanhe. */
 export function FestiveTitle({ children, size, align = 'center', color }: { children: ReactNode; size: string; align?: 'left' | 'center'; color?: string }) {
+  const tone = color ?? VIRADA_COLORS.gold
   return (
     <Box
       component="h2"
       sx={{
         m: 0,
-        fontFamily: CREEPY_FONT,
+        fontFamily: FESTIVE_ROUND_FONT,
         fontWeight: 700,
         fontSize: size,
-        lineHeight: 1.02,
-        letterSpacing: '0.02em',
+        lineHeight: 1.04,
+        letterSpacing: '-0.01em',
         textAlign: align,
-        color: color ?? XMAS_COLORS.gold,
-        filter: `drop-shadow(0 4px 0 rgba(0, 0, 0, 0.55)) drop-shadow(0 0 22px ${withAlpha(color ?? XMAS_COLORS.gold, 0.45)})`,
+        color: tone,
+        filter: `drop-shadow(0 4px 0 rgba(0, 0, 0, 0.5)) drop-shadow(0 0 22px ${withAlpha(tone, 0.4)})`,
       }}
     >
       <span className={color ? undefined : 'pt-gold'}>{children}</span>
@@ -354,26 +376,29 @@ export function FestiveTitle({ children, size, align = 'center', color }: { chil
   )
 }
 
-const RAIN = ['🎁', '❄️', '⭐', '❓', '🎄', '🔔', '🦌', '🎅', '✨', '🥸']
+const RAIN = ['🎊', '🥥', '❓', '🥂', '🩴', '🎉', '✨', '🥸'] as const
+const CONFETTI = [VIRADA_COLORS.gold, VIRADA_COLORS.pink, VIRADA_COLORS.cyan, VIRADA_COLORS.green, VIRADA_COLORS.violet, VIRADA_COLORS.white] as const
 
-/** Chuva de presentes, flocos e interrogações na vitória. Tela cheia, sem clique. */
-export function XmasRain({ active = true, count = 36 }: { active?: boolean; count?: number }) {
+/** Chuva de confete, cocos e interrogações na vitória. Tela cheia, sem clique. */
+export function PartyRain({ count = 42 }: { count?: number }) {
   const reduced = useReducedMotion()
-  if (!active || reduced || typeof document === 'undefined') return null
+  if (reduced || typeof document === 'undefined') return null
   return createPortal(
     <div aria-hidden style={{ position: 'fixed', inset: 0, zIndex: 1150, pointerEvents: 'none', overflow: 'hidden' }}>
       {Array.from({ length: Math.max(1, Math.min(90, count)) }, (_, index) => {
+        const emoji = index % 3 === 0
         const style = {
           left: `${scatter(index, 51) * 100}%`,
-          fontSize: `${22 + scatter(index, 52) * 30}px`,
+          fontSize: `${22 + scatter(index, 52) * 28}px`,
           '--pt-dur': `${4 + scatter(index, 53) * 4}s`,
           '--pt-delay': `${-scatter(index, 54) * 8}s`,
           '--pt-drift': `${(scatter(index, 55) - 0.5) * 180}px`,
-          '--pt-spin': `${(scatter(index, 56) - 0.5) * 540}deg`,
+          '--pt-spin': `${(scatter(index, 56) - 0.5) * 900}deg`,
+          ...(emoji ? {} : { width: 10 + scatter(index, 57) * 8, height: 16 + scatter(index, 58) * 12, borderRadius: 3, background: CONFETTI[index % CONFETTI.length] }),
         } as CSSProperties
         return (
           <span key={index} className="pt-fall" style={style}>
-            {RAIN[index % RAIN.length]}
+            {emoji ? RAIN[(index / 3) % RAIN.length] : null}
           </span>
         )
       })}

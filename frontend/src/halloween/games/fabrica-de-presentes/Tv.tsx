@@ -1,20 +1,19 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { Box, Typography } from '@mui/material'
-import { playSfx, speakFestive } from '../../audio'
+import { playSfx, speakFestive, useMusic } from '../../audio'
 import { listNames, nameOf } from '../../engine/helpers'
 import type { HPlayer, HalloweenViewProps } from '../../engine/types'
 import { useServerNow } from '../../framework/clockHooks'
-import { CREEPY_FONT, CandyRain, FESTIVE_ROUND_FONT, PlayerBadge, XMAS_COLORS, withAlpha } from '../../ui'
-import { GiftArt, PartIcon, Sleigh, TrashBin } from './Art'
+import { launchFireworks } from '../../../virada/fireworks'
+import { FESTIVE_ROUND_FONT, PlayerBadge, VIRADA_COLORS, withAlpha } from '../../ui'
+import { Balsa, FogoArt, PartIcon, TrashBin } from './Art'
 import { CHAOS_BY_ID } from './content'
 import { HOLD_MS, awards, coopStars, winningTeam, type FpState, type LogEntry, type Team } from './engine'
 import { meta } from './meta'
 import {
   RESULT_ICON,
-  boxOf,
   clockText,
   flashActive,
-  narrationFor,
   orderFraction,
   partOf,
   placedParts,
@@ -22,20 +21,23 @@ import {
   starsText,
   stepStatuses,
   teamLook,
+  tubeOf,
   upcoming,
   type StepStatus,
 } from './view'
+import { narrationFor } from './voice'
 
 /**
- * TV da Fábrica de Presentes: tela dividida, uma esteira por time. Em cada
- * metade, o pedido da vez (quem pediu e as peças na ordem), o presente sendo
- * montado na esteira, as peças adiantadas flutuando, o trenó enchendo e o
+ * TV da Fábrica de Fogos: tela dividida, uma esteira por time. Em cada
+ * metade, o pedido da vez (quem pediu e as peças na ordem), o fogo sendo
+ * montado na esteira, as peças adiantadas flutuando, a balsa enchendo e o
  * lixo da bagunça. Só desenha o estado — quem decide é o motor.
  */
 
 const ACCENT = meta.accent
-const GOLD = XMAS_COLORS.gold
-const CREAM = '#fff6dc'
+const GOLD = VIRADA_COLORS.gold
+const RED = '#ff4057'
+const CREAM = '#fffaf0'
 const INK = '#3a1a0a'
 
 const TEXT = 'clamp(1.4rem, 1.7vw, 2rem)'
@@ -46,6 +48,7 @@ type Props = HalloweenViewProps<FpState>
 
 export default function Tv({ state, players, now }: Props) {
   usePhaseSounds(state)
+  useRoundMusic(state, now)
   useLineSounds(state)
   useTicks(state, now)
   const teams = state.teams ?? []
@@ -75,6 +78,13 @@ export default function Tv({ state, players, now }: Props) {
 // Som: uma vez por momento; na esteira, um efeito por acontecimento
 // ---------------------------------------------------------------------------
 
+/** Nos últimos 30 s da rodada a música vira contagem. */
+function useRoundMusic(state: FpState, now: () => number) {
+  const t = useServerNow(now, 500)
+  const rush = !state.over && state.phase === 'play' && state.deadline !== null && state.deadline - t <= 30_000
+  useMusic(state.over ? 'festa' : rush ? 'contagem' : 'virada')
+}
+
 function usePhaseSounds(state: FpState) {
   const phase = state.over ? 'final' : state.phase
   const moment = `${state.round}-${phase}`
@@ -91,8 +101,8 @@ function usePhaseSounds(state: FpState) {
         say(narration, 900)
         break
       case 'play':
-        playSfx('sleigh')
-        playSfx('bell', { delay: 0.5 })
+        playSfx('horn', { volume: 0.6 })
+        playSfx('whoosh', { delay: 0.4 })
         break
       case 'tally': {
         const d = playSfx('drumroll')
@@ -100,8 +110,9 @@ function usePhaseSounds(state: FpState) {
         break
       }
       case 'final':
-        playSfx('hohoho')
-        playSfx('win', { delay: 1.4 })
+        playSfx('win')
+        playSfx('cheer', { delay: 1 })
+        launchFireworks({ size: 'finale' })
         say(narration, 2800)
         break
     }
@@ -116,12 +127,14 @@ type LineMemory = { done: number; mess: number; lost: number; last: string }
 
 function useLineSounds(state: FpState) {
   const memory = useRef<Record<string, LineMemory>>({})
+  const bursts = useRef<number[]>([])
+  useEffect(() => () => bursts.current.forEach((timer) => window.clearTimeout(timer)), [])
   useEffect(() => {
     if (state.over || state.phase !== 'play') {
       memory.current = {}
       return
     }
-    let sound: 'sleigh' | 'boing' | 'whoosh' | 'pop' | null = null
+    let sound: 'rocket' | 'boing' | 'whoosh' | 'pop' | null = null
     for (const team of state.teams ?? []) {
       const lastLog = team.log[team.log.length - 1]
       const now: LineMemory = {
@@ -133,19 +146,23 @@ function useLineSounds(state: FpState) {
       const before = memory.current[team.id]
       memory.current[team.id] = now
       if (!before) continue
-      if (now.done > before.done) sound = 'sleigh'
-      else if (now.mess > before.mess && sound !== 'sleigh') sound = 'boing'
+      if (now.done > before.done) {
+        sound = 'rocket'
+        // O fogo pronto sobe e estoura em cima da esteira do time dele.
+        const x = state.teams.length < 2 ? 0.5 : team.id === state.teams[0].id ? 0.38 : 0.86
+        bursts.current.push(window.setTimeout(() => launchFireworks({ size: 'small', x, y: 0.2, sound: false }), 1300))
+      }
+      else if (now.mess > before.mess && sound !== 'rocket') sound = 'boing'
       else if (now.lost > before.lost && !sound) sound = 'whoosh'
       else if (now.last !== before.last && !sound) sound = 'pop'
     }
-    if (sound === 'sleigh') {
-      playSfx('sleigh')
-      playSfx('chime', { delay: 0.35 })
+    if (sound === 'rocket') {
+      playSfx('rocket', { volume: 0.7 })
+      playSfx('firework', { volume: 0.7, delay: 1.3 })
     } else if (sound) {
       playSfx(sound)
     }
   }, [state])
-
 }
 
 /** Tique-taque nos 5 segundos finais da rodada. */
@@ -180,7 +197,6 @@ function TopBar({ state, now }: { state: FpState; now: () => number }) {
           🏭
         </Typography>
         <Box sx={{ minWidth: 0 }}>
-          <Typography sx={{ fontFamily: CREEPY_FONT, fontWeight: 700, fontSize: 'clamp(2.2rem, 3vw, 3.2rem)', lineHeight: 1, color: ACCENT.light }}>Fábrica de Presentes</Typography>
           <Typography sx={{ fontFamily: 'var(--font-numeric)', fontSize: TEXT_BIG, letterSpacing: '0.12em', color: 'var(--text-secondary)', lineHeight: 1.1 }}>
             RODADA {state.round}/{state.totalRounds}
           </Typography>
@@ -199,9 +215,9 @@ function TopBar({ state, now }: { state: FpState; now: () => number }) {
             px: 3,
             py: 0.5,
             borderRadius: 4,
-            border: `5px solid ${urgent ? XMAS_COLORS.red : ACCENT.main}`,
-            background: `radial-gradient(circle at 30% 25%, ${withAlpha(urgent ? XMAS_COLORS.red : ACCENT.main, 0.4)}, rgba(6, 16, 31, 0.85) 70%)`,
-            boxShadow: `0 0 26px ${withAlpha(urgent ? XMAS_COLORS.red : ACCENT.main, 0.45)}`,
+            border: `5px solid ${urgent ? RED : ACCENT.main}`,
+            background: `radial-gradient(circle at 30% 25%, ${withAlpha(urgent ? RED : ACCENT.main, 0.4)}, rgba(8, 10, 36, 0.85) 70%)`,
+            boxShadow: `0 0 26px ${withAlpha(urgent ? RED : ACCENT.main, 0.45)}`,
           }}
         >
           <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(3rem, 4.4vw, 4.8rem)', lineHeight: 1 }}>⏱ {clockText(left)}</Typography>
@@ -218,7 +234,7 @@ function Panel({ color, children, sx }: { color: string; children: ReactNode; sx
         position: 'relative',
         borderRadius: '26px',
         border: `4px solid ${color}`,
-        background: `linear-gradient(180deg, ${withAlpha(color, 0.24)}, rgba(6, 16, 31, 0.9) 38%)`,
+        background: `linear-gradient(180deg, ${withAlpha(color, 0.24)}, rgba(8, 10, 36, 0.9) 38%)`,
         boxShadow: `0 0 34px ${withAlpha(color, 0.3)}`,
         p: { xs: 1.5, md: 2.25 },
         minWidth: 0,
@@ -277,7 +293,7 @@ function Ticket({ team, t }: { team: Team; t: number }) {
                 px: 1,
                 py: 0.5,
                 borderRadius: '12px',
-                background: status === 'done' ? 'rgba(31, 157, 85, 0.18)' : status === 'next' ? 'rgba(245, 194, 66, 0.35)' : status === 'held' ? 'rgba(74, 168, 255, 0.18)' : 'transparent',
+                background: status === 'done' ? 'rgba(31, 157, 85, 0.18)' : status === 'next' ? 'rgba(255, 210, 63, 0.35)' : status === 'held' ? 'rgba(74, 168, 255, 0.18)' : 'transparent',
                 opacity: status === 'todo' ? 0.75 : 1,
               }}
             >
@@ -297,8 +313,8 @@ function Ticket({ team, t }: { team: Team; t: number }) {
             borderRadius: 999,
             transition: 'width 300ms linear',
             background: hurry
-              ? XMAS_COLORS.red
-              : 'repeating-linear-gradient(135deg, #e8394a 0 10px, #fff6dc 10px 20px)',
+              ? RED
+              : 'repeating-linear-gradient(135deg, #ff7a45 0 10px, #ffd23f 10px 20px)',
           }}
         />
       </Box>
@@ -308,7 +324,7 @@ function Ticket({ team, t }: { team: Team; t: number }) {
 
 /** Recortes de papel voando na bagunça. */
 function Scraps({ seed }: { seed: number }) {
-  const colors = ['#e8394a', '#2fbf6a', '#f5c242', '#4aa8ff', '#fff6dc', '#ff8c95']
+  const colors = ['#ff4f9a', '#3ee08f', '#ffd23f', '#38d6ff', '#fffaf0', '#9b6bff']
   return (
     <>
       {colors.map((color, index) => {
@@ -329,7 +345,7 @@ function Scraps({ seed }: { seed: number }) {
   )
 }
 
-/** A bancada: o presente na esteira, as peças adiantadas e o efeito do último acontecimento. */
+/** A bancada: o fogo na esteira, as peças adiantadas e o efeito do último acontecimento. */
 function Bench({ team, t, look }: { team: Team; t: number; look: { color: string } }) {
   const order = team.order
   const flash = flashActive(team, t) ? team.flash : null
@@ -340,19 +356,19 @@ function Bench({ team, t, look }: { team: Team; t: number; look: { color: string
           {team.held.map((held) => {
             const secs = Math.max(0, Math.ceil((held.until - t) / 1000))
             return (
-              <Box key={held.p} className="fp-bob" sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', px: 1, py: 0.5, borderRadius: '14px', border: `3px dashed ${secs <= 2 ? XMAS_COLORS.red : '#4aa8ff'}`, background: 'rgba(6, 16, 31, 0.7)' }}>
+              <Box key={held.p} className="fp-bob" sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', px: 1, py: 0.5, borderRadius: '14px', border: `3px dashed ${secs <= 2 ? RED : '#4aa8ff'}`, background: 'rgba(8, 10, 36, 0.7)' }}>
                 <PartIcon part={held.p} size="clamp(40px, 3.4vw, 58px)" />
-                <Typography sx={{ fontWeight: 900, fontSize: TEXT, color: secs <= 2 ? XMAS_COLORS.red : '#9fd2ff', lineHeight: 1 }}>⏳ {Math.min(secs, HOLD_MS / 1000)}</Typography>
+                <Typography sx={{ fontWeight: 900, fontSize: TEXT, color: secs <= 2 ? RED : '#9fd2ff', lineHeight: 1 }}>⏳ {Math.min(secs, HOLD_MS / 1000)}</Typography>
               </Box>
             )
           })}
         </Box>
       )}
       {order && (
-        <GiftArt
+        <FogoArt
           key={`${order.n}-${team.line.mess}`}
           parts={placedParts(team)}
-          box={boxOf(order.parts)}
+          tube={tubeOf(order.parts)}
           size="clamp(170px, 13vw, 250px)"
           className="animate-pop-in"
         />
@@ -363,20 +379,20 @@ function Bench({ team, t, look }: { team: Team; t: number; look: { color: string
           {flash.kind === 'done' && (
             <>
               <Box sx={{ position: 'absolute', bottom: 24 }}>
-                <GiftArt parts={flash.parts} size="clamp(170px, 13vw, 250px)" className="fp-to-sleigh" />
+                <FogoArt parts={flash.parts} size="clamp(170px, 13vw, 250px)" className="fp-launch" />
               </Box>
-              <Typography className="fp-float-up" sx={{ position: 'relative', fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(3rem, 4.4vw, 5rem)', color: GOLD, textShadow: '0 4px 0 rgba(0,0,0,0.5), 0 0 30px rgba(245,194,66,0.6)' }}>
-                {pointsText(flash.points)} 🛷
+              <Typography className="fp-float-up" sx={{ position: 'relative', fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(3rem, 4.4vw, 5rem)', color: GOLD, textShadow: '0 4px 0 rgba(0,0,0,0.5), 0 0 30px rgba(255,210,63,0.6)' }}>
+                {pointsText(flash.points)} 🎆
               </Typography>
             </>
           )}
           {flash.kind === 'mess' && (
             <>
               <Box sx={{ position: 'absolute', bottom: 24 }}>
-                <GiftArt parts={flash.parts} size="clamp(150px, 11vw, 220px)" className="fp-mess" />
+                <FogoArt parts={flash.parts} size="clamp(150px, 11vw, 220px)" className="fp-mess" />
               </Box>
               <Scraps seed={flash.at} />
-              <Typography className="animate-shake" sx={{ position: 'relative', fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(2.8rem, 4vw, 4.6rem)', color: XMAS_COLORS.red, textShadow: '0 4px 0 rgba(0,0,0,0.55)', transform: 'rotate(-6deg)' }}>
+              <Typography className="animate-shake" sx={{ position: 'relative', fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(2.8rem, 4vw, 4.6rem)', color: RED, textShadow: '0 4px 0 rgba(0,0,0,0.55)', transform: 'rotate(-6deg)' }}>
                 BAGUNÇA! −5
               </Typography>
             </>
@@ -405,7 +421,7 @@ function Ticker({ log, players }: { log: LogEntry[]; players: HPlayer[] }) {
             fontSize: TEXT,
             fontWeight: 700,
             opacity: 1 - index * 0.28,
-            color: entry.r === 'mess' || entry.r === 'drop' ? '#ff8c95' : entry.r === 'ok' ? '#8ef0ae' : 'var(--text-secondary)',
+            color: entry.r === 'mess' || entry.r === 'drop' ? '#ff8c95' : entry.r === 'ok' ? '#8ff0bd' : 'var(--text-secondary)',
           }}
         >
           {RESULT_ICON[entry.r]} {nameOf(players, entry.by)} · {partOf(entry.p).name}
@@ -427,13 +443,13 @@ function Line({ state, team, players, now }: { state: FpState; team: Team; playe
         <Typography sx={{ fontSize: TEXT_BIG, lineHeight: 1 }}>{look.icon}</Typography>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography noWrap sx={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: TEXT_BIG, color: look.light, lineHeight: 1.05 }}>{look.name}</Typography>
-          <Typography noWrap sx={{ fontSize: 'clamp(1.1rem, 1.3vw, 1.5rem)', color: 'var(--text-secondary)', fontWeight: 600 }}>
+          <Typography noWrap sx={{ fontSize: 'clamp(1.2rem, 1.5vw, 1.75rem)', color: 'var(--text-secondary)', fontWeight: 600 }}>
             {team.members.map((id) => `${online.has(id) ? '' : '💤'}${nameOf(players, id)}`).join(' · ')}
           </Typography>
         </Box>
         <Box sx={{ textAlign: 'right' }}>
           <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(3rem, 4vw, 4.4rem)', lineHeight: 0.95 }}>{team.score}</Typography>
-          <Typography sx={{ fontSize: 'clamp(1rem, 1.2vw, 1.3rem)', color: 'var(--text-muted)', fontWeight: 700, letterSpacing: '0.1em' }}>PONTOS</Typography>
+          <Typography sx={{ fontSize: 'clamp(1.1rem, 1.4vw, 1.6rem)', color: 'var(--text-secondary)', fontWeight: 700, letterSpacing: '0.1em' }}>PONTOS</Typography>
         </Box>
       </Box>
       <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 1fr)', gap: 2, alignItems: 'end' }}>
@@ -442,16 +458,16 @@ function Line({ state, team, players, now }: { state: FpState; team: Team; playe
       </Box>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 'auto' }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontSize: 'clamp(1rem, 1.2vw, 1.3rem)', color: 'var(--text-muted)', fontWeight: 800, letterSpacing: '0.1em' }}>PRÓXIMOS</Typography>
+          <Typography sx={{ fontSize: 'clamp(1.1rem, 1.4vw, 1.6rem)', color: 'var(--text-secondary)', fontWeight: 800, letterSpacing: '0.1em' }}>PRÓXIMOS</Typography>
           {next.map((order) => (
-            <Typography key={order.n} noWrap sx={{ fontSize: 'clamp(1.2rem, 1.4vw, 1.6rem)', fontWeight: 700, color: 'var(--text-secondary)' }}>
+            <Typography key={order.n} noWrap sx={{ fontSize: 'clamp(1.3rem, 1.55vw, 1.8rem)', fontWeight: 700, color: 'var(--text-secondary)' }}>
               {order.emoji} {order.to} {order.vip ? '⭐' : ''}
             </Typography>
           ))}
         </Box>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-          <Box className="fp-sleigh-ride">
-            <Sleigh count={team.line.done} size={110} colors={[look.color, GOLD, CREAM]} />
+          <Box className="fp-sway">
+            <Balsa count={team.line.done} size={110} colors={[look.color, GOLD, CREAM]} />
           </Box>
           <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: TEXT_BIG }}>×{team.line.done}</Typography>
         </Box>
@@ -472,8 +488,8 @@ function Line({ state, team, players, now }: { state: FpState; team: Team; playe
 const RULES: [string, string][] = [
   ['📋', 'O pedido do seu time aparece na TV'],
   ['📱', 'Cada peça está no celular de UMA pessoa'],
-  ['📣', 'Gritem: “quem tem o laço dourado?!”'],
-  ['👆', 'Toque na ordem: caixa → papel → laço → etiqueta'],
+  ['📣', 'Gritem: “quem tem o pavio dourado?!”'],
+  ['👆', 'Toque na ordem: tubo → estampa → pavio → selo'],
   ['💥', 'Peça errada = BAGUNÇA (−5)'],
 ]
 
@@ -508,20 +524,20 @@ function BriefBoard({ state, players, now }: { state: FpState; players: HPlayer[
   return (
     <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
       <Box className="animate-pop-in" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, flexWrap: 'wrap', textAlign: 'center' }}>
-        <GiftArt parts={['cx-gigante', 'pp-listrado', 'lc-dourado', 'et-te-amo']} size="clamp(120px, 10vw, 180px)" className="fp-wiggle" />
+        <FogoArt parts={['tb-bateria', 'es-listrada', 'pv-dourado', 'sl-ouro']} size="clamp(120px, 10vw, 180px)" className="fp-wiggle" />
         <Box>
-          <Typography sx={{ fontFamily: CREEPY_FONT, fontWeight: 700, fontSize: TITLE, lineHeight: 1, color: ACCENT.light, textShadow: `0 0 30px ${ACCENT.glow}` }}>
+          <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: TITLE, lineHeight: 1, color: ACCENT.light, textShadow: `0 0 30px ${ACCENT.glow}` }}>
             {state.round <= 1 ? 'A fábrica abriu!' : `Rodada ${state.round}`}
           </Typography>
           <Typography sx={{ fontSize: TEXT_BIG, fontWeight: 800 }}>📱 Peças novas nos celulares — confiram quem tem o quê!</Typography>
           <Typography sx={{ fontSize: TEXT, color: 'var(--text-secondary)', fontWeight: 700 }}>
-            {state.coop ? 'Todo mundo no mesmo time, contra o relógio!' : 'Mesmos pedidos para os dois times: quem embrulha mais?'} · valendo em {secs} s
+            {state.coop ? 'Todo mundo no mesmo time, contra o relógio!' : 'Mesmos pedidos para os dois times: quem monta mais?'} · valendo em {secs} s
           </Typography>
         </Box>
-        <GiftArt parts={['cx-redonda', 'pp-xadrez', 'lc-verde']} size="clamp(110px, 9vw, 160px)" className="fp-wiggle" />
+        <FogoArt parts={['tb-vulcao', 'es-xadrez', 'pv-verde']} size="clamp(110px, 9vw, 160px)" className="fp-wiggle" />
       </Box>
       {chaos && (
-        <Box className="animate-pop-in" sx={{ mx: 'auto', maxWidth: 1300, width: '100%', display: 'flex', alignItems: 'center', gap: 3, p: 2.5, borderRadius: '24px', border: `4px solid ${GOLD}`, background: `linear-gradient(90deg, ${withAlpha(GOLD, 0.22)}, rgba(6,16,31,0.85))`, boxShadow: `0 0 40px ${withAlpha(GOLD, 0.35)}` }}>
+        <Box className="animate-pop-in" sx={{ mx: 'auto', maxWidth: 1300, width: '100%', display: 'flex', alignItems: 'center', gap: 3, p: 2.5, borderRadius: '24px', border: `4px solid ${GOLD}`, background: `linear-gradient(90deg, ${withAlpha(GOLD, 0.22)}, rgba(8,10,36,0.85))`, boxShadow: `0 0 40px ${withAlpha(GOLD, 0.35)}` }}>
           <Typography className="fp-wiggle" sx={{ fontSize: 'clamp(4rem, 6vw, 6rem)', lineHeight: 1 }}>{chaos.icon}</Typography>
           <Box>
             <Typography sx={{ fontSize: TEXT, fontWeight: 800, letterSpacing: '0.16em', color: GOLD }}>IMPREVISTO NA FÁBRICA</Typography>
@@ -573,7 +589,7 @@ function TallyBoard({ state, players }: { state: FpState; players: HPlayer[] }) 
   return (
     <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
       <Box className="animate-pop-in" sx={{ textAlign: 'center' }}>
-        <Typography sx={{ fontFamily: CREEPY_FONT, fontWeight: 700, fontSize: TITLE, lineHeight: 1, color: ACCENT.light }}>Fim da rodada {state.round}!</Typography>
+        <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: TITLE, lineHeight: 1, color: ACCENT.light }}>Fim da rodada {state.round}!</Typography>
         <Typography sx={{ fontSize: TEXT_BIG, fontWeight: 800 }}>{leaderLine(state)}</Typography>
       </Box>
       <Box sx={{ display: 'grid', gridTemplateColumns: teams.length > 1 ? '1fr 1fr' : 'minmax(0, 900px)', justifyContent: 'center', gap: 2.5 }}>
@@ -585,11 +601,11 @@ function TallyBoard({ state, players }: { state: FpState; players: HPlayer[] }) 
                 <Typography sx={{ flex: 1, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: TEXT_BIG, color: look.light }}>
                   {look.icon} {look.name}
                 </Typography>
-                <Box className="fp-sleigh-ride">
-                  <Sleigh count={team.line.done} size={150} colors={[look.color, GOLD, CREAM]} />
+                <Box className="fp-sway">
+                  <Balsa count={team.line.done} size={150} colors={[look.color, GOLD, CREAM]} />
                 </Box>
               </Box>
-              <StatRow icon="🛷" label="Presentes entregues" value={team.line.done} color="#8ef0ae" />
+              <StatRow icon="🎇" label="Fogos prontos" value={team.line.done} color="#8ff0bd" />
               <StatRow icon="🗑️" label="Bagunças" value={team.line.mess} color={team.line.mess ? '#ff8c95' : undefined} />
               <StatRow icon="💨" label="Pedidos perdidos" value={team.line.lost} />
               <StatRow icon="✨" label="Pontos da rodada" value={pointsText(team.line.points)} color={GOLD} />
@@ -617,11 +633,10 @@ function FinalBoard({ state, players }: { state: FpState; players: HPlayer[] }) 
   const stars = coop && teams.length ? coopStars(state) : 0
   return (
     <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-      <CandyRain active kind="mixed" count={36} />
       <Box className="animate-pop-in" sx={{ textAlign: 'center' }}>
-        <Typography sx={{ fontSize: 'clamp(4rem, 6vw, 6.5rem)', lineHeight: 1 }}>{coop ? '🎄' : win ? '🏆' : '🤝'}</Typography>
-        <Typography sx={{ fontFamily: CREEPY_FONT, fontWeight: 700, fontSize: TITLE, lineHeight: 1, color: winLook?.light ?? ACCENT.light, textShadow: `0 0 34px ${withAlpha(winLook?.color ?? ACCENT.main, 0.6)}` }}>
-          {coop ? `${teams[0]?.sleigh ?? 0} presentes entregues!` : winLook ? `${winLook.name} venceram!` : 'Empate na fábrica!'}
+        <Typography sx={{ fontSize: 'clamp(4rem, 6vw, 6.5rem)', lineHeight: 1 }}>{coop ? '🎆' : win ? '🏆' : '🤝'}</Typography>
+        <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: TITLE, lineHeight: 1, color: winLook?.light ?? ACCENT.light, textShadow: `0 0 34px ${withAlpha(winLook?.color ?? ACCENT.main, 0.6)}` }}>
+          {coop ? `${teams[0]?.shipped ?? 0} fogos no céu!` : winLook ? `${winLook.name} venceu!` : 'Empate na fábrica!'}
         </Typography>
         {coop && <Typography sx={{ fontSize: 'clamp(3rem, 4.4vw, 4.6rem)', lineHeight: 1.2 }}>{starsText(stars)}</Typography>}
       </Box>
@@ -631,12 +646,12 @@ function FinalBoard({ state, players }: { state: FpState; players: HPlayer[] }) 
             const look = teamLook(state, team.id)
             return (
               <Panel key={team.id} color={look.color} sx={{ display: 'flex', alignItems: 'center', gap: 2, opacity: win && win !== team.id ? 0.75 : 1 }}>
-                <Sleigh count={team.sleigh} size={130} colors={[look.color, GOLD, CREAM]} />
+                <Balsa count={team.shipped} size={130} colors={[look.color, GOLD, CREAM]} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography noWrap sx={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: TEXT_BIG, color: look.light }}>
                     {look.icon} {look.name} {win === team.id ? '👑' : ''}
                   </Typography>
-                  <Typography sx={{ fontSize: TEXT, color: 'var(--text-secondary)', fontWeight: 700 }}>🛷 {team.sleigh} presentes</Typography>
+                  <Typography sx={{ fontSize: TEXT, color: 'var(--text-secondary)', fontWeight: 700 }}>🎇 {team.shipped} fogos</Typography>
                 </Box>
                 <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(3.4rem, 4.6vw, 5rem)' }}>{team.score}</Typography>
               </Panel>
@@ -651,7 +666,7 @@ function FinalBoard({ state, players }: { state: FpState; players: HPlayer[] }) 
               key={prize.key}
               className="animate-pop-in"
               style={{ animationDelay: `${300 + index * 400}ms` }}
-              sx={{ p: 2.5, borderRadius: '22px', textAlign: 'center', border: `3px solid ${prize.key === 'bagunca' ? XMAS_COLORS.red : GOLD}`, background: `linear-gradient(180deg, ${withAlpha(prize.key === 'bagunca' ? XMAS_COLORS.red : GOLD, 0.18)}, rgba(6,16,31,0.85) 60%)` }}
+              sx={{ p: 2.5, borderRadius: '22px', textAlign: 'center', border: `3px solid ${prize.key === 'bagunca' ? RED : GOLD}`, background: `linear-gradient(180deg, ${withAlpha(prize.key === 'bagunca' ? RED : GOLD, 0.18)}, rgba(8,10,36,0.85) 60%)` }}
             >
               <Typography className="fp-wiggle" sx={{ fontSize: 'clamp(3rem, 4vw, 4.4rem)', lineHeight: 1 }}>{prize.icon}</Typography>
               <Typography sx={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 'clamp(1.8rem, 2.4vw, 2.6rem)', color: prize.key === 'bagunca' ? '#ff8c95' : GOLD, mt: 0.5 }}>{prize.title}</Typography>
@@ -663,7 +678,7 @@ function FinalBoard({ state, players }: { state: FpState; players: HPlayer[] }) 
           ))}
         </Box>
       )}
-      <Typography sx={{ textAlign: 'center', fontSize: TEXT_BIG, fontWeight: 700, color: 'var(--text-secondary)', mt: 'auto' }}>🎅 O Papai Noel agradece, elfos! Feliz Natal!</Typography>
+      <Typography sx={{ textAlign: 'center', fontSize: TEXT_BIG, fontWeight: 700, color: 'var(--text-secondary)', mt: 'auto' }}>🎆 A vizinhança agradece (menos o caramelo). Feliz ano novo!</Typography>
     </Box>
   )
 }

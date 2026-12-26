@@ -15,7 +15,7 @@ import {
   scareNames,
   triggerScare,
 } from '../scare'
-import type { Cameo, ConcreteScare } from '../scare'
+import type { ConcreteScare, LiveCameo } from '../scare'
 import { loadCustomJumpscare } from '../scare/customJumpscare'
 import { ambientCameoDecision, startAmbientCameos } from './ambientCameos'
 import type { AmbientCameoState } from './ambientCameos'
@@ -36,14 +36,14 @@ import { AMBIENT_CAMEOS, AUTO_SCARES } from '../../season'
 const POLL_MS = 1500
 
 /**
- * Efeito com nome: usa os nomes que o jogo informou ou busca os da sala. No
- * Natal (AUTO_SCARES desligado), o host só manda visitas de Natal.
+ * Efeito com nome: usa os nomes que o jogo informou ou busca os da sala. Fora
+ * do Halloween (AUTO_SCARES desligado), o host só manda visitas.
  */
 async function scareWithName(code: string, requested: string, name?: string) {
   const safe = seasonFxKind(requested, AUTO_SCARES)
   const cameo = isCameoRequest(safe)
   const kind = cameo ? resolveCameo(safe) : resolveScareKind(safe)
-  const wantsName = cameo ? Boolean(CAMEO_INFO[kind as Cameo].named) : SCARES_WITH_NAME.includes(kind as ConcreteScare)
+  const wantsName = cameo ? Boolean(CAMEO_INFO[kind as LiveCameo].named) : SCARES_WITH_NAME.includes(kind as ConcreteScare)
   let chosen = name
   if (!chosen && wantsName && scareNames().length === 0) {
     const names = await roomPlayerNames(code)
@@ -52,7 +52,7 @@ async function scareWithName(code: string, requested: string, name?: string) {
   triggerScare(kind, chosen ? { name: chosen } : undefined)
 }
 
-/** O estado do app que decide se uma visita de Natal automática pode sair agora. */
+/** O estado do app que decide se uma visita automática pode sair agora. */
 function ambientCameoState(): AmbientCameoState {
   return {
     enabled: AMBIENT_CAMEOS && getSoundState().cameos,
@@ -91,7 +91,7 @@ function runAction(action: FxAction, code: string) {
 
 /**
  * Efeitos da sala na TV: executa o que o host manda (visita, música),
- * solta visitas de Natal (e, no Halloween, sustos) de tempos em tempos e
+ * solta visitas da Virada (e, no Halloween, sustos) de tempos em tempos e
  * mostra o controle discreto do canto. Montado pela camada global só nas
  * rotas de TV.
  */
@@ -139,7 +139,7 @@ export default function TvFxLayer({ code }: { code: string }) {
     [code],
   )
 
-  // Visitas de Natal: uma a cada 60–150 s, esperando revelação, narração e outra visita.
+  // Visitas: uma a cada 60–150 s, esperando revelação, narração e outra visita.
   useEffect(
     () =>
       startAmbientCameos({

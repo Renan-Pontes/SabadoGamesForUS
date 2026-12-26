@@ -1,14 +1,14 @@
 import { request } from '../../lib/api'
 import { AUTO_SCARES } from '../../season'
 
-/** Pedido de visita de Natal sorteada (a TV escolhe; o botão "Surpresa" do host). */
+/** Pedido de visita sorteada (a TV escolhe; o botão "Surpresa" do host). */
 export { CAMEO_RANDOM } from '../scare/cameos'
 /** O pedido antigo ('festive'): a TV também o transforma numa visita sorteada. */
 export { FESTIVE_RANDOM } from '../scare/bus'
 
 /**
  * O painel do host só mostra o liga/desliga dos sustos aleatórios quando eles
- * existem na temporada (no Natal, AUTO_SCARES = false: o botão some).
+ * existem na temporada (fora do Halloween, AUTO_SCARES = false: o botão some).
  */
 export const RANDOM_SCARES_TOGGLE = AUTO_SCARES
 
@@ -54,8 +54,8 @@ export function getRoomFx(code: string) {
 }
 
 /**
- * Host: manda um efeito para a TV ('cameo' = visita de Natal sorteada,
- * 'random' = susto de Halloween sorteado; `name` para o duende desconfiado...).
+ * Host: manda um efeito para a TV ('cameo' = visita sorteada,
+ * 'random' = susto de Halloween sorteado; `name` para o pombo desconfiado...).
  */
 export function scareRoomTv(code: string, kind = 'random', name?: string) {
   return sendRoomFx(code, name ? { scare: kind, name } : { scare: kind })

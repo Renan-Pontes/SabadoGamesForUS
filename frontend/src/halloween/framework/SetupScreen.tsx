@@ -60,7 +60,7 @@ export function TvSetupScreen({
           sx={{
             borderRadius: 'var(--radius-xl)',
             border: `2px solid ${meta.accent.main}55`,
-            background: 'var(--bg-veil-strong, rgba(6, 16, 31, 0.82))',
+            background: 'var(--bg-veil-strong, rgba(8, 10, 36, 0.82))',
             p: { xs: 3, md: 4 },
           }}
         >
@@ -73,7 +73,7 @@ export function TvSetupScreen({
               lineHeight: 1,
             }}
           >
-            🎄 Como jogar
+            🥂 Como jogar
           </Typography>
           <Box component="ol" sx={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 2 }}>
             {meta.howTo.map((step, index) => (
@@ -230,13 +230,13 @@ export function HostSetupScreen({
           '&:hover': { background: meta.accent.light },
         }}
       >
-        {starting ? 'Começando…' : missing > 0 ? `Faltam ${missing} ${missing === 1 ? 'rena' : 'renas'} 🦌` : `${meta.icon} Começar`}
+        {starting ? 'Começando…' : missing > 0 ? `${missing === 1 ? 'Falta' : 'Faltam'} ${missing} na mesa 🥂` : `${meta.icon} Começar`}
       </Button>
       <Typography sx={{ textAlign: 'center', fontSize: '0.9rem', color: 'var(--text-muted)' }}>
         {online} online · {meta.minPlayers} a {meta.maxPlayers} pessoas · {meta.duration}
       </Typography>
       <Button variant="text" color="inherit" onClick={onBackToRoom} sx={{ color: 'var(--text-secondary)' }}>
-        🛷 Voltar à sala (trocar de jogo)
+        🏖️ Voltar à sala (trocar de jogo)
       </Button>
     </Box>
   )

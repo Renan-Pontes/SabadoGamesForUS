@@ -8,19 +8,19 @@ import { clearStayInLobby, getStayInLobby, saveLastRoom } from '../lib/roomHisto
 import { gameRoute, getGameColor, getGameMeta, gameName } from '../lib/gameCatalog'
 import type { Player, Room } from '../lib/types'
 import { isHalloweenSlug } from '../halloween/slugs'
-import { AppShell, GiftSvg, Snowman, LoadingScreen, MIST, Panel, RoomCode, TutorialOverlay, withAlpha } from '../components/ui'
+import { AppShell, LoadingScreen, MIST, Panel, RoomCode, Snowman, TutorialOverlay, withAlpha } from '../components/ui'
 import { PlayerRoster } from '../games/ui'
 import { haptic } from '../games/utils'
 import { assignAvatars, ChristmasAvatar, type AvatarInfo } from '../natal/avatars'
 
 /** Recadinho da espera (um por pessoa, sempre o mesmo: sai do id do jogador). */
 const WAITING_TIPS = [
-  'Enquanto isso, ajeite o gorro. 🎅',
-  'Quem chegar por último lava a louça da ceia. 🍽️',
-  'Proibido espiar o celular do vizinho. O Noel está vendo. 👀',
+  'Enquanto isso, confira se a roupa ainda está branca. 👕',
+  'Quem chegar por último vai buscar gelo. 🧊',
+  'Proibido espiar o celular do vizinho. O pombo está vendo. 👀',
   'Aproveite para tirar a uva-passa do arroz. 🍚',
-  'Pegue um panetone. Ou dois. Ninguém está contando. 🍞',
-  'Calma: amigo-secreto não é aqui. 🎁',
+  'Já escolheu a promessa que vai largar em 5 de janeiro? 📝',
+  'Se o tio perguntar "é pavê ou pacumê", finja que travou. 🍮',
 ]
 
 export default function PlayerController() {
@@ -154,7 +154,7 @@ export default function PlayerController() {
       <AppShell title="SALA NÃO ENCONTRADA" accent="var(--accent-red)" backdropTint={MIST.blood} maxWidth={560} center>
         <Panel accent="var(--accent-red)" highlight>
           <Box sx={{ textAlign: 'center', py: 1 }}>
-            <Box sx={{ fontSize: '3.4rem', lineHeight: 1, mb: 1 }}>🎁</Box>
+            <Box sx={{ fontSize: '3.4rem', lineHeight: 1, mb: 1 }}>🏖️</Box>
             <Typography sx={{ color: 'var(--text-primary)', fontWeight: 700, fontSize: '1.05rem' }}>
               {joinError}
             </Typography>
@@ -176,7 +176,7 @@ export default function PlayerController() {
   const isLive = room?.status === 'live'
   const tutorial = (room?.state?.tutorial ?? null) as { active: boolean; step: number } | null
   const statusColor = isReady ? 'var(--status-ready)' : 'var(--status-waiting)'
-  // Seu avatar de Natal sai da mesa inteira (igual à TV); só aparece quando
+  // Seu avatar sai da mesa inteira (igual à TV); só aparece quando
   // a mesa chegou, para não trocar de bichinho na frente da pessoa.
   const myAvatar = player ? assignAvatars(players).get(player.id) : undefined
 
@@ -204,14 +204,14 @@ export default function PlayerController() {
               borderRadius: '50%',
               mb: 1.5,
               border: `2px solid ${statusColor}`,
-              background: isReady ? 'rgba(79, 214, 126, 0.1)' : 'rgba(245, 194, 66, 0.08)',
-              '--pulse-color': isReady ? 'rgba(79, 214, 126, 0.4)' : 'rgba(245, 194, 66, 0.35)',
+              background: isReady ? 'rgba(62, 224, 143, 0.1)' : 'rgba(255, 210, 63, 0.08)',
+              '--pulse-color': isReady ? 'rgba(62, 224, 143, 0.4)' : 'rgba(255, 210, 63, 0.35)',
               animation: 'pulseGlow 2.6s ease-in-out infinite',
             }}
           >
             {isReady ? (
               <Box aria-hidden className="animate-hop" sx={{ lineHeight: 0 }}>
-                <GiftSvg box="#e8394a" ribbon="#f5c242" size={60} />
+                <ChristmasAvatar avatar={myAvatar ?? 'taca'} size={70} title="" />
               </Box>
             ) : (
               <Snowman size={58} glow="var(--status-waiting)" />
@@ -319,7 +319,7 @@ export default function PlayerController() {
             ready: item.ready,
             highlight: item.ready,
             status:
-              item.online === false ? 'Sumiu ❄️ (offline)' : item.ready ? 'Pronto' : 'Ainda não confirmou',
+              item.online === false ? 'Sumiu na areia 🏖️ (offline)' : item.ready ? 'Pronto' : 'Ainda não confirmou',
           })}
         />
       </Panel>
@@ -360,7 +360,7 @@ function YouAre({ avatar, name }: { avatar: AvatarInfo; name: string }) {
         pr: 2,
         borderRadius: 'var(--radius-lg, 20px)',
         border: `2px solid ${withAlpha(avatar.color, 0.55)}`,
-        background: `linear-gradient(100deg, ${withAlpha(avatar.color, 0.22)}, rgba(6, 16, 31, 0.6) 70%)`,
+        background: `linear-gradient(100deg, ${withAlpha(avatar.color, 0.22)}, rgba(8, 10, 36, 0.6) 70%)`,
         boxShadow: `0 0 26px ${withAlpha(avatar.color, 0.25)}`,
       }}
     >

@@ -5,7 +5,7 @@ import { SEASON_SLUGS, isSeasonSlug, seasonGames, splitSeason } from './season'
 
 describe('catálogo da Virada', () => {
   it('tem só os jogos simples escolhidos', () => {
-    expect(SEASON_SLUGS).toEqual(['espiao-assombrado', 'fabrica-de-memes', 'intruso-no-grupo', 'finge-que-sabe', 'cidade-dorme', 'estoura-no-zero', 'pergunta-trocada', 'abobora-bomba', 'retrato-assombrado', 'duas-verdades', 'cozinha-da-ceia', 'fabrica-de-presentes', 'read-my-mind', 'a-cacada'])
+    expect(SEASON_SLUGS).toEqual(['espiao-assombrado', 'fabrica-de-memes', 'intruso-no-grupo', 'finge-que-sabe', 'cidade-dorme', 'foi-sem-querer', 'quem-e-mais-provavel', 'duvido-top-10', 'nem-a-pau', 'palavra-chave', 'estoura-no-zero', 'pergunta-trocada', 'abobora-bomba', 'retrato-assombrado', 'duas-verdades', 'cozinha-da-ceia', 'fabrica-de-presentes', 'read-my-mind', 'a-cacada'])
   })
 
   it('todo slug existe (jogo novo registrado ou jogo antigo no catálogo)', () => {

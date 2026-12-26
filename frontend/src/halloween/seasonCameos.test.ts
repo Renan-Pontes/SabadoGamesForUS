@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { FESTIVE_EFFECTS, SCARE_KINDS, RARE_SCARE } from './scare/bus'
-import { isCameo } from './scare/cameos'
+import { CAMEO_RANDOM, isCameo } from './scare/cameos'
 
 /**
- * Natal sem susto: os jogos da temporada só chamam visitas de Natal
- * (pequenas, nos cantos) — nunca os efeitos de tela cheia ('blizzard',
+ * Virada sem susto: os jogos da temporada só chamam as visitas da TV
+ * (pequenas, nos cantos), pelo nome ou pelo sorteio 'cameo' — nunca os
+ * efeitos de tela cheia ('blizzard',
  * 'hohoho'...), o zoom 🤨📸 com "vine boom" ou os sustos de Halloween.
  */
 
@@ -46,7 +47,7 @@ function seasonSources(): { file: string; code: string }[] {
 
 const LOUD = [...FESTIVE_EFFECTS, ...SCARE_KINDS, RARE_SCARE, 'random', 'scary', 'festive']
 
-describe('jogos da temporada de Natal: só visitas, nada de susto', () => {
+describe('jogos da temporada da Virada: só visitas, nada de susto', () => {
   const sources = seasonSources()
 
   it('achou os arquivos dos jogos', () => {
@@ -59,12 +60,14 @@ describe('jogos da temporada de Natal: só visitas, nada de susto', () => {
     for (const { file, code } of sources) expect(code, file).not.toMatch(pattern)
   })
 
-  it('todo triggerScare com nome escrito chama uma visita de Natal', () => {
+  it('todo triggerScare com nome escrito chama uma visita ou o sorteio delas', () => {
     let checked = 0
     for (const { file, code } of sources) {
       for (const [, kind] of code.matchAll(/triggerScare\(\s*['"`](\w+)['"`]/g)) {
         checked += 1
-        expect(isCameo(kind), `${file}: ${kind}`).toBe(true)
+        // 'cameo' = sorteio entre as visitas. De propósito não usa
+        // isCameoRequest: ele também aceita o antigo 'festive'.
+        expect(kind === CAMEO_RANDOM || isCameo(kind), `${file}: ${kind}`).toBe(true)
       }
     }
     expect(checked).toBeGreaterThan(3)

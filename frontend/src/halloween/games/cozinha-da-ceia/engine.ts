@@ -25,7 +25,7 @@ import {
 } from './content'
 
 /**
- * 🎄 Cozinha da Ceia — dois times de duendes, duas cozinhas na TV, a ceia
+ * 🍲 Ceia da Virada — dois times, duas cozinhas na TV, a ceia
  * inteira para sair no tempo.
  *
  *   prep (pré-rodada: times, estações, imprevisto) ──► cook (2–4 min) ──► tally ──► prep da próxima
@@ -903,19 +903,19 @@ export function favoriteDish(state: Pick<CozinhaState, 'served'>): number | null
 export function awards(state: CozinhaState): Award[] {
   const list: Award[] = []
   const chef = topBy(state, (s) => s.prep + s.heat * 2 + s.serve * 3)
-  if (chef.ids.length) list.push({ key: 'chef', emoji: '👨‍🍳', title: 'Chef do Polo Norte', text: 'quem mais trabalhou na cozinha', ...chef })
+  if (chef.ids.length) list.push({ key: 'chef', emoji: '👨‍🍳', title: 'Chef da Laje', text: 'quem mais trabalhou na cozinha', ...chef })
   const fav = favoriteDish(state)
   if (fav !== null) {
     const dish = DISHES[fav]
     const royal = topBy(state, (s) => s.dish[dish.id] ?? 0)
     if (royal.ids.length) list.push({ key: 'royal', emoji: '👑', title: dish.crown, text: `${dish.emoji} o prato mais pedido da noite`, ...royal })
   }
-  const sleigh = topBy(state, (s) => s.serve)
-  if (sleigh.ids.length) list.push({ key: 'sleigh', emoji: '🛷', title: 'Trenó Expresso', text: 'mais pratos montados e entregues', ...sleigh })
+  const delivery = topBy(state, (s) => s.serve)
+  if (delivery.ids.length) list.push({ key: 'delivery', emoji: '🛵', title: 'Entrega Expressa', text: 'mais pratos montados e entregues', ...delivery })
   const fingers = topBy(state, (s) => s.prep)
   if (fingers.ids.length) list.push({ key: 'fingers', emoji: '👆', title: 'Dedo Nervoso', text: 'mais toques de corte e tempero', ...fingers })
   const burnt = topBy(state, (s) => s.burnt)
-  if (burnt.ids.length) list.push({ key: 'burnt', emoji: '🔥', title: 'Queimou o Peru', text: 'mais comida esturricada (com carinho)', ...burnt })
+  if (burnt.ids.length) list.push({ key: 'burnt', emoji: '🔥', title: 'Queimou a Farofa', text: 'mais comida esturricada (com carinho)', ...burnt })
   return list
 }
 

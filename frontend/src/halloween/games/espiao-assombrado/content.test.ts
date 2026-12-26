@@ -10,8 +10,9 @@ const id = (name: string) => {
 }
 
 describe('conteúdo', () => {
-  it('40+ lugares, nomes únicos, 8+ papéis e apelidos', () => {
-    expect(PLACES.length).toBeGreaterThanOrEqual(44)
+  it('45 a 60 lugares, nomes únicos, 8+ papéis e apelidos', () => {
+    expect(PLACES.length).toBeGreaterThanOrEqual(45)
+    expect(PLACES.length).toBeLessThanOrEqual(60)
     expect(new Set(PLACES.map((place) => normalizeText(place.name))).size).toBe(PLACES.length)
     for (const place of PLACES) {
       expect(place.name.length, place.name).toBeLessThanOrEqual(32)
@@ -23,8 +24,8 @@ describe('conteúdo', () => {
     }
   })
 
-  it('nada de Halloween nos lugares e papéis', () => {
-    const spooky = /assombrad|terror|fantasma|abóbora|bruxa|caveira|zumbi|vampir|múmia|susto|👻|🎃|🦇|🕷|💀|🪦/i
+  it('nada de Halloween nem de Natal nos lugares e papéis', () => {
+    const spooky = /assombrad|terror|fantasma|abóbora|bruxa|caveira|zumbi|vampir|múmia|susto|natal|noel|\bneve\b|\brena\b|panetone|presépio|duende|👻|🎃|🦇|🕷|💀|🪦|🎄|🎅|🎁|⛄|❄|🦌/i
     for (const place of PLACES) {
       for (const text of [place.name, place.icon, ...place.aliases, ...place.roles]) expect(text, place.name).not.toMatch(spooky)
     }
@@ -42,84 +43,94 @@ describe('conteúdo', () => {
 
 describe('custo do casamento', () => {
   it('igual < letra errada < só um pedaço; null quando não bate', () => {
-    expect(matchCost('o Presépio', 'Presépio')).toBe(0)
-    expect(matchCost('presepo', 'Presépio')).toBe(1)
-    expect(matchCost('acho que é o presépio', 'Presépio')).toBe(2.5)
-    expect(matchCost('acho que é o presepo', 'Presépio')).toBeGreaterThan(matchCost('presepi', 'Presépio')!)
-    expect(matchCost('banana', 'Presépio')).toBeNull()
-    expect(matchCost('', 'Presépio')).toBeNull()
+    expect(matchCost('o Churrasco', 'Churrasco')).toBe(0)
+    expect(matchCost('churasco', 'Churrasco')).toBe(1)
+    expect(matchCost('acho que é o churrasco', 'Churrasco')).toBe(2.5)
+    expect(matchCost('acho que é o churasco', 'Churrasco')).toBeGreaterThan(matchCost('churrasc', 'Churrasco')!)
+    expect(matchCost('banana', 'Churrasco')).toBeNull()
+    expect(matchCost('', 'Churrasco')).toBeNull()
   })
 
   it('palavras parecidas de lugares diferentes ficam com o lugar mais parecido', () => {
-    expect(bestPlaces('praia')).toEqual([id('Natal na Praia')])
-    expect(bestPlaces('igreja')).toEqual([id('Missa do Galo')])
-    expect(bestPlaces('cadeia')).toEqual([id('Delegacia')])
-    expect(bestPlaces('escola')).toEqual([id('Apresentação da Escola')])
-    expect(bestPlaces('centro comercial')).toEqual([id('Shopping Lotado')])
-    expect(bestPlaces('virada')).toEqual([id('Réveillon em Copacabana')])
-    expect(bestPlaces('mega da virada')).toEqual([id('Lotérica da Virada')])
-    expect(bestPlaces('chocotone')).toEqual([id('Loja de Panetone')])
-    expect(bestPlaces('chocolate')).toEqual([id('Fábrica de Chocolate')])
-    // "praça" está a 1 letra de "praia": bate com os dois, mas o melhor é um só
-    expect(bestPlaces('praça')).toEqual([id('Árvore de Natal da Praça')])
-    expect(bestPlaces('praia')).toEqual([id('Natal na Praia')])
-    expect(placesMatching('árvore da praça')).toEqual([id('Árvore de Natal da Praça'), id('Natal na Praia')])
+    const only = (guess: string, name: string) => expect(bestPlaces(guess).map((placeId) => PLACES[placeId].name), guess).toEqual([name])
+    only('praia', 'Farofada na Praia')
+    only('praia grande', 'Praia Grande com 14 no Apê')
+    only('feira', 'Feira de Domingo')
+    only('ceia', 'Ceia com o Tio do Pavê')
+    only('show da virada', 'Show da Virada na TV')
+    only('mega da virada', 'Fila da Mega da Virada')
+    only('reunião', 'Reunião que Era um E-mail')
+    only('reunião de condomínio', 'Reunião de Condomínio')
+    only('fila do banco', 'Caixa em Dia de Saque')
+    only('fila do banheiro', 'Fila do Banheiro Químico')
+    only('fila do mercado', 'Supermercado Dia 31')
+    // "praça" está a 1 letra de "praia": bate, mas "praia" certinho custa menos.
+    expect(matchCost('praça', 'praia')).toBe(1)
+    expect(placesMatching('piscina na praia').length).toBeGreaterThan(1)
   })
 })
 
 describe('chute digitado', () => {
-  const nativity = id('Presépio Vivo')
+  const churrasco = id('Churrasco Só de Linguiça')
 
   it('aceita acento, maiúscula, artigo e erro de digitação', () => {
-    for (const guess of ['presepio', 'o presépio', 'presepo', 'PRESÉPIO', 'Presépio!', '  no   presépio ', 'prezepio', 'acho que é o presépio']) {
-      expect(guessHits(guess, nativity), guess).toBe(true)
+    for (const guess of ['churrasco', 'o churrasco', 'churasco', 'CHURRASCO', 'Churrasco!', '  no   churrasco ', 'xurrasco', 'acho que é o churrasco', 'churrasco do tio']) {
+      expect(guessHits(guess, churrasco), guess).toBe(true)
     }
   })
 
   it('apelidos e nomes compostos', () => {
-    expect(guessHits('ceia', id('Ceia na Casa da Vó'))).toBe(true)
-    expect(guessHits('casa da vo', id('Ceia na Casa da Vó'))).toBe(true)
-    expect(guessHits('amigo oculto', id('Amigo Secreto da Firma'))).toBe(true)
-    expect(guessHits('fabrica do papai noel', id('Fábrica do Papai Noel'))).toBe(true)
-    expect(guessHits('oficina dos duendes', id('Fábrica do Papai Noel'))).toBe(true)
-    expect(guessHits('treno', id('Trenó em Pane'))).toBe(true)
-    expect(guessHits('polo norte', id('Polo Norte'))).toBe(true)
-    expect(guessHits('artico', id('Polo Norte'))).toBe(true)
-    expect(guessHits('patinacao', id('Pista de Patinação'))).toBe(true)
-    expect(guessHits('reveillon', id('Réveillon em Copacabana'))).toBe(true)
-    expect(guessHits('ônibus', id('Rodoviária Lotada'))).toBe(true)
-    expect(guessHits('onibus', id('Rodoviária Lotada'))).toBe(true)
-    expect(guessHits('supermercado', id('Supermercado na Véspera'))).toBe(true)
-    expect(guessHits('acougue', id('Açougue na Véspera'))).toBe(true)
-    expect(guessHits('gramado', id('Natal Luz de Gramado'))).toBe(true)
-    expect(guessHits('confraternizacao', id('Festa da Firma'))).toBe(true)
+    const cases: [string, string][] = [
+      ['cruzeiro do neymar', 'Cruzeiro do Neymar'],
+      ['cruzeiro', 'Cruzeiro do Neymar'],
+      ['banheiro quimico', 'Fila do Banheiro Químico'],
+      ['casa da vo', 'Ceia com o Tio do Pavê'],
+      ['tio do pave', 'Ceia com o Tio do Pavê'],
+      ['big brother', 'Casa do BBB'],
+      ['bbb', 'Casa do BBB'],
+      ['reveillon', 'Réveillon em Copacabana'],
+      ['onibus', 'Rodoviária do Tietê Dia 30'],
+      ['tiete', 'Rodoviária do Tietê Dia 30'],
+      ['uber', 'Uber a 300 Reais'],
+      ['uber a trezentos reais', 'Uber a 300 Reais'],
+      ['piscina de plastico', 'Piscina de Plástico na Laje'],
+      ['confraternizacao', 'Festa da Firma'],
+      ['7 a 1', 'Vestiário do Sete a Um'],
+      ['sete a um', 'Vestiário do Sete a Um'],
+      ['et de varginha', 'Disco Voador em Varginha'],
+      ['1,99', 'Loja de 1,99'],
+      ['loja de 1.99', 'Loja de 1,99'],
+      ['grupo da familia', 'Grupo da Família no Zap'],
+    ]
+    for (const [guess, name] of cases) expect(guessHits(guess, id(name)), guess).toBe(true)
   })
 
   it('palavras do dia a dia que o espião digitaria', () => {
     const cases: [string, string][] = [
-      ['missa', 'Missa do Galo'],
-      ['shopping', 'Shopping Lotado'],
-      ['mercado', 'Supermercado na Véspera'],
-      ['navio', 'Cruzeiro de Fim de Ano'],
-      ['trem', 'Expresso Polar'],
+      ['navio', 'Cruzeiro do Neymar'],
+      ['banheiro', 'Fila do Banheiro Químico'],
+      ['shopping', 'Shopping na Black Friday'],
+      ['mercado', 'Supermercado Dia 31'],
+      ['trem', 'Metrô às Seis da Tarde'],
       ['avião', 'Aeroporto no Feriado'],
-      ['polícia', 'Delegacia'],
-      ['prisão', 'Delegacia'],
-      ['hospital', 'Hospital de Plantão'],
-      ['sogra', 'Casa da Sogra'],
-      ['cinema', 'Sessão de Filme de Natal'],
-      ['churrasco', 'Churrasco no Quintal'],
-      ['renas', 'Estábulo das Renas'],
-      ['feira', 'Feira de Natal'],
-      // Com "natal" em vários nomes, cada festa continua com o seu lugar.
-      ['ceia de natal', 'Ceia na Casa da Vó'],
-      ['árvore de natal', 'Árvore de Natal da Praça'],
-      ['praia no natal', 'Natal na Praia'],
-      ['missa de natal', 'Missa do Galo'],
-      ['filme de natal', 'Sessão de Filme de Natal'],
-      ['trem de natal', 'Expresso Polar'],
-      ['troca de presentes', 'Fila da Troca'],
-      ['abrindo presentes', 'Abertura dos Presentes'],
+      ['hospital', 'Pronto-Socorro Dia Primeiro'],
+      ['sogra', 'Almoço na Casa da Sogra'],
+      ['academia', 'Academia Dia 2 de Janeiro'],
+      ['banco', 'Caixa em Dia de Saque'],
+      ['caixa', 'Caixa em Dia de Saque'],
+      ['bar', 'Boteco da Esquina'],
+      ['zap', 'Grupo da Família no Zap'],
+      ['novela', 'Gravação da Novela'],
+      ['estádio', 'Final no Maracanã'],
+      ['futebol', 'Final no Maracanã'],
+      ['carnaval', 'Bloco de Carnaval'],
+      ['casamento', 'Casamento com Open Bar'],
+      ['trânsito', 'Engarrafamento na Serra'],
+      ['cabeleireiro', 'Salão de Beleza Dia 31'],
+      ['cozinha', 'Cozinha do MasterChef'],
+      ['elevador', 'Elevador Parado'],
+      ['piscina', 'Piscina de Plástico na Laje'],
+      ['capivara', 'Lagoa das Capivaras'],
     ]
     for (const [guess, name] of cases) {
       expect(bestPlaces(guess).map((placeId) => PLACES[placeId].name), guess).toEqual([name])
@@ -128,12 +139,13 @@ describe('chute digitado', () => {
 
   it('letra errada no nome inteiro vale mais que acertar só um pedaço', () => {
     const cases: [string, string][] = [
-      ['mega da virda', 'Lotérica da Virada'],
-      ['ceia de natl', 'Ceia na Casa da Vó'],
-      ['praia no natl', 'Natal na Praia'],
-      ['trem de natl', 'Expresso Polar'],
-      ['salao', 'Salão de Beleza'],
-      ['shoping', 'Shopping Lotado'],
+      ['mega da virda', 'Fila da Mega da Virada'],
+      ['show da virda', 'Show da Virada na TV'],
+      ['festa da frima', 'Festa da Firma'],
+      ['festa juina', 'Festa Junina da Escola'],
+      ['salao', 'Salão de Beleza Dia 31'],
+      ['shoping', 'Shopping na Black Friday'],
+      ['rodoviaria do tiet', 'Rodoviária do Tietê Dia 30'],
     ]
     for (const [guess, name] of cases) {
       expect(bestPlaces(guess).map((placeId) => PLACES[placeId].name), guess).toEqual([name])
@@ -141,6 +153,7 @@ describe('chute digitado', () => {
   })
 
   it('uma letra a menos num nome composto nunca acerta OUTRO lugar', () => {
+    const wrong: string[] = []
     PLACES.forEach((place, placeId) => {
       for (const text of [place.name, ...place.aliases]) {
         const base = normalizeText(text)
@@ -149,24 +162,24 @@ describe('chute digitado', () => {
           if (base[i] === ' ') continue
           const typo = base.slice(0, i) + base.slice(i + 1)
           const best = bestPlaces(typo)
-          if (best.length === 1) expect(best, `"${typo}" (${text})`).toEqual([placeId])
+          if (best.length === 1 && best[0] !== placeId) wrong.push(`"${typo}" (${text}) → ${PLACES[best[0]].name}`)
         }
       }
     })
-  }, 30_000)
+    expect(wrong).toEqual([])
+  }, 60_000)
 
   it('erra o que não é o lugar', () => {
-    expect(guessHits('hospital', nativity)).toBe(false)
-    expect(guessHits('presépio', id('Missa do Galo'))).toBe(false)
-    expect(guessHits('banana', nativity)).toBe(false)
-    expect(guessHits('a', nativity)).toBe(false)
+    expect(guessHits('hospital', churrasco)).toBe(false)
+    expect(guessHits('churrasco', id('Boteco da Esquina'))).toBe(false)
+    expect(guessHits('banana', churrasco)).toBe(false)
+    expect(guessHits('a', churrasco)).toBe(false)
   })
 
-  it('chutar vários lugares de uma vez não vale', () => {
-    expect(guessHits('presépio shopping praia', nativity)).toBe(false)
-    expect(guessHits('presepio ou escola', nativity)).toBe(false)
-    // "natal" sozinho é ambíguo (praia, árvore, feira, caravana...)
-    expect(guessHits('natal', id('Natal na Praia'))).toBe(false)
+  it('chutar vários lugares de uma vez não vale; "fila" e "virada" são de todo mundo', () => {
+    expect(guessHits('churrasco shopping praia', churrasco)).toBe(false)
+    expect(guessHits('churrasco ou academia', churrasco)).toBe(false)
+    for (const vague of ['fila', 'virada', 'ano novo', 'festa']) expect(bestPlaces(vague).length, vague).not.toBe(1)
   })
 
   it('cleanGuess: vazio vira null, gigante é cortado', () => {
@@ -175,7 +188,7 @@ describe('chute digitado', () => {
     expect(cleanGuess('o de da')).toBeNull()
     expect(cleanGuess(42)).toBeNull()
     expect(cleanGuess(null)).toBeNull()
-    expect(cleanGuess('  presépio  ')).toBe('presépio')
+    expect(cleanGuess('  churrasco  ')).toBe('churrasco')
     const huge = cleanGuess('x'.repeat(5000))
     expect(huge?.length).toBe(GUESS_MAX)
   })

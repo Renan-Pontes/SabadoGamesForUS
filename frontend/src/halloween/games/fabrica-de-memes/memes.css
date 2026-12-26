@@ -1,0 +1,91 @@
+/* Fábrica de Memes: só transform e opacity nos laços (barato para a TV). */
+
+/* O meme chega como foto jogada na mesa */
+.fdm-drop { animation: fdm-drop 520ms cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+@keyframes fdm-drop {
+  from { opacity: 0; transform: translateY(-8vh) rotate(-7deg) scale(1.18); }
+  to { opacity: 1; transform: rotate(var(--fdm-tilt, 0deg)); }
+}
+
+/* Coisa pequena que aparece com um pulinho */
+.fdm-pop { animation: fdm-pop 420ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+@keyframes fdm-pop {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* Carimbo: vem de longe e bate */
+.fdm-stamp { animation: fdm-stamp 380ms cubic-bezier(0.3, 0, 0.2, 1) both; }
+@keyframes fdm-stamp {
+  from { opacity: 0; transform: rotate(-16deg) scale(2.4); }
+  70% { opacity: 1; transform: rotate(-5deg) scale(0.94); }
+  to { opacity: 1; transform: rotate(-5deg) scale(1); }
+}
+
+/* Reações subindo por cima do meme */
+.fdm-fly { opacity: 0; animation: fdm-fly 2300ms ease-out both; }
+@keyframes fdm-fly {
+  0% { opacity: 0; transform: translateY(0) scale(0.4); }
+  15% { opacity: 1; transform: translateY(-8vh) scale(1.15); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-58vh) rotate(var(--fdm-spin, 12deg)) scale(1); }
+}
+
+/* Esteira: a fila aparece duas vezes, então andar metade fecha o laço */
+.fdm-belt { animation: fdm-belt var(--fdm-belt-time, 40s) linear infinite; }
+@keyframes fdm-belt {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+.fdm-belt-line { animation: fdm-belt-line 1.4s linear infinite; }
+@keyframes fdm-belt-line {
+  from { transform: translateX(-80px); }
+  to { transform: translateX(0); }
+}
+
+/* Máquina: engrenagem gira, pistão bate, luz pisca, fumaça sobe */
+.fdm-gear { transform-box: fill-box; transform-origin: center; animation: fdm-gear 7s linear infinite; }
+.fdm-gear--back { animation-direction: reverse; animation-duration: 5s; }
+@keyframes fdm-gear { to { transform: rotate(360deg); } }
+.fdm-press { animation: fdm-press 1.6s ease-in infinite; }
+@keyframes fdm-press {
+  0%, 55%, 100% { transform: translateY(0); }
+  70% { transform: translateY(26px); }
+  80% { transform: translateY(26px); }
+}
+.fdm-lamp { animation: fdm-lamp 1.2s ease-in-out infinite; }
+@keyframes fdm-lamp { 50% { opacity: 0.25; } }
+.fdm-puff { transform-box: fill-box; transform-origin: center; opacity: 0; animation: fdm-puff 3s ease-out infinite; }
+@keyframes fdm-puff {
+  0% { opacity: 0; transform: translateY(20px) scale(0.4); }
+  25% { opacity: 0.55; }
+  100% { opacity: 0; transform: translateY(-70px) scale(1.7); }
+}
+
+/* Emoji esperando o voto: balança de leve */
+.fdm-sway { animation: fdm-sway 2.2s ease-in-out infinite; }
+@keyframes fdm-sway {
+  0%, 100% { transform: translateY(0) rotate(-6deg); }
+  50% { transform: translateY(-8px) rotate(6deg); }
+}
+
+/* Coroa caindo na cabeça do meme da rodada */
+.fdm-crown { animation: fdm-crown 900ms cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+@keyframes fdm-crown {
+  from { opacity: 0; transform: translate(-50%, -34vh) rotate(-40deg); }
+  to { opacity: 1; transform: translate(-50%, 0) rotate(-6deg); }
+}
+.fdm-rays { animation: fdm-gear 40s linear infinite; }
+
+/* Pódio: cada degrau cresce do chão */
+.fdm-rise { transform-origin: bottom; animation: fdm-rise 700ms cubic-bezier(0.2, 1.1, 0.4, 1) both; }
+@keyframes fdm-rise { from { transform: scaleY(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fdm-drop, .fdm-pop, .fdm-stamp, .fdm-belt, .fdm-belt-line, .fdm-gear, .fdm-gear--back, .fdm-press,
+  .fdm-lamp, .fdm-puff, .fdm-sway, .fdm-rays, .fdm-rise { animation: none; }
+  .fdm-drop { transform: rotate(var(--fdm-tilt, 0deg)); }
+  .fdm-stamp { transform: rotate(-5deg); }
+  .fdm-crown { animation: none; transform: translate(-50%, 0) rotate(-6deg); }
+  .fdm-fly { animation: none; display: none; }
+}

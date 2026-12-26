@@ -1,5 +1,5 @@
 /*
- * Visitas de Natal (prefixo hwc-). Pequenas, nos cantos e no fundo; só
+ * Visitas da Virada (prefixo hwc-). Pequenas, nas beiradas e no céu; só
  * transform e opacity (as TVs são fracas); cada uma roda uma vez em
  * var(--hwc-dur) e some sozinha. Nada pisca, nada treme, nada cobre a tela.
  */
@@ -11,12 +11,12 @@
   overflow: hidden;
 }
 
-/* No cenário: por cima do céu/morros (z 0, depois no DOM), atrás do conteúdo (.app-content, z 1). */
+/* No cenário: por cima do céu e do mar (z 0, depois no DOM), atrás do conteúdo (.app-content, z 1). */
 .hwc-root--back {
   z-index: 0;
 }
 
-/* Cantinho por cima do jogo (acima da vinheta da neve, abaixo do controle da TV e dos diálogos). */
+/* Beirada por cima do jogo (abaixo do controle da TV e dos diálogos). */
 .hwc-root--front {
   z-index: 45;
 }
@@ -29,375 +29,496 @@
 }
 
 /* Só quem atravessa a tela ganha camada própria (barato para a GPU da TV). */
-.hwc-cookie,
-.hwc-santa,
-.hwc-snowman,
-.hwc-penguin,
-.hwc-shooting,
-.hwc-chute,
-.hwc-deer,
-.hwc-elf,
+.hwc-dog,
+.hwc-ship,
+.hwc-capy,
+.hwc-plane,
+.hwc-cork,
 .hwc-peek {
   will-change: transform;
 }
 
-/* --- Biscoito: espia do canto de baixo à esquerda, acena, pisca e volta ---- */
-
-.hwc-cookie {
-  position: absolute;
-  left: 4vw;
-  bottom: 0;
-  width: 13vmin;
-  transform: translateY(110%);
-  animation: hwc-peek-up var(--hwc-dur, 6000ms) ease-in-out forwards;
-}
-
-.hwc-cookie-arm {
-  transform-box: fill-box;
-  transform-origin: 10% 80%;
-  animation: hwc-wave 520ms ease-in-out 1100ms 6 alternate;
-}
-
-.hwc-cookie-wink {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: hwc-wink 420ms ease-in-out 2600ms 1;
-}
-
-@keyframes hwc-peek-up {
-  0% { transform: translateY(110%) rotate(10deg); }
-  15% { transform: translateY(22%) rotate(5deg); }
-  50% { transform: translateY(20%) rotate(-2deg); }
-  82% { transform: translateY(22%) rotate(4deg); }
-  100% { transform: translateY(110%) rotate(10deg); }
-}
-
-@keyframes hwc-wave {
-  from { transform: rotate(18deg); }
-  to { transform: rotate(-22deg); }
-}
-
-@keyframes hwc-wink {
-  0%, 100% { transform: scaleY(1); }
-  50% { transform: scaleY(0.15); }
-}
-
-/* --- Papai Noel: cruza o alto do céu, pequeno, atrás do conteúdo ---------- */
-
-.hwc-santa {
-  position: absolute;
-  top: 7vh;
-  left: 0;
-  width: 20vmin;
-  opacity: 0;
-  animation: hwc-fly-right var(--hwc-dur, 10000ms) linear forwards;
-}
+/* --- Movimentos comuns ---------------------------------------------------- */
 
 .hwc-bob {
   animation: hwc-bob 1600ms ease-in-out infinite alternate;
 }
 
-.hwc-santa-gift {
-  transform-box: fill-box;
-  transform-origin: center bottom;
-  animation: hwc-gift-wiggle 900ms ease-in-out infinite alternate;
-}
-
-.hwc-dust {
-  animation: hwc-dust 1200ms ease-out infinite;
-  animation-delay: calc(var(--hwc-i, 0) * 160ms);
-}
-
-@keyframes hwc-fly-right {
-  0% { transform: translate3d(-24vmin, 3vh, 0); opacity: 0; }
-  6% { opacity: 0.95; }
-  50% { transform: translate3d(48vw, 0, 0); }
-  94% { opacity: 0.95; }
-  100% { transform: translate3d(calc(100vw + 4vmin), 2vh, 0); opacity: 0; }
-}
-
 @keyframes hwc-bob {
-  from { transform: translateY(0); }
-  to { transform: translateY(-1.4vmin); }
+  from { transform: translateY(0) rotate(-0.8deg); }
+  to { transform: translateY(-0.9vmin) rotate(0.8deg); }
 }
 
-@keyframes hwc-gift-wiggle {
-  from { transform: rotate(-8deg); }
-  to { transform: rotate(8deg); }
-}
-
-@keyframes hwc-dust {
-  0% { opacity: 0.9; transform: translateX(0); }
-  100% { opacity: 0; transform: translateX(-2vmin); }
-}
-
-/* --- Boneco de neve: sobe no canto direito, acena, o chapéu pula ---------- */
-
-.hwc-snowman {
-  position: absolute;
-  /* Longe do controle da TV (canto direito, 58 px). */
-  right: 8vw;
-  bottom: 0;
-  width: 12vmin;
-  transform: translateY(110%);
-  animation: hwc-rise var(--hwc-dur, 7000ms) ease-in-out forwards;
-}
-
-.hwc-snow-arm {
-  transform-box: fill-box;
-  transform-origin: 0% 100%;
-  animation: hwc-wave 560ms ease-in-out 1000ms 4 alternate;
-}
-
-.hwc-snow-hat {
-  transform-box: fill-box;
-  transform-origin: center bottom;
-  animation: hwc-hat-pop var(--hwc-dur, 7000ms) ease-in-out forwards;
+/* Atravessa da esquerda para a direita (o -100% é a largura da própria visita). */
+@keyframes hwc-cross {
+  0% { transform: translate3d(calc(-100% - 2vmin), 0, 0); }
+  100% { transform: translate3d(calc(100vw + 2vmin), 0, 0); }
 }
 
 @keyframes hwc-rise {
   0% { transform: translateY(110%); }
-  14% { transform: translateY(8%); }
-  84% { transform: translateY(8%); }
+  12% { transform: translateY(4%); }
+  88% { transform: translateY(4%); }
   100% { transform: translateY(110%); }
 }
 
-@keyframes hwc-hat-pop {
-  0%, 47% { transform: translateY(0) rotate(0); }
-  52% { transform: translateY(-90%) rotate(-18deg); }
-  57% { transform: translateY(-120%) rotate(-30deg); }
-  64% { transform: translateY(0) rotate(6deg); }
-  68%, 100% { transform: translateY(0) rotate(0); }
-}
+/* --- Caramelo: entra trotando, para para posar no canto e segue a vida ---- */
 
-/* --- Pinguim: escorrega de barriga pelos morros, atrás do conteúdo ------- */
-
-.hwc-penguin {
+.hwc-dog {
   position: absolute;
   left: 0;
-  bottom: 2.5vh;
-  width: 15vmin;
-  animation: hwc-slide-right var(--hwc-dur, 7000ms) cubic-bezier(0.35, 0.1, 0.55, 1) forwards;
+  bottom: 0.6vh;
+  width: 17vmin;
+  animation: hwc-dog var(--hwc-dur, 8000ms) linear forwards;
 }
 
-.hwc-wobble {
-  animation: hwc-wobble 700ms ease-in-out infinite alternate;
+.hwc-trot {
+  animation: hwc-trot 340ms ease-in-out infinite alternate;
 }
 
-.hwc-puff {
-  animation: hwc-dust 600ms ease-out infinite;
-  animation-delay: calc(var(--hwc-i, 0) * 140ms);
+.hwc-leg {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: hwc-leg 340ms ease-in-out infinite alternate;
 }
 
-@keyframes hwc-slide-right {
-  0% { transform: translate3d(-18vmin, 0, 0); }
+.hwc-leg--b {
+  animation-direction: alternate-reverse;
+}
+
+.hwc-tail {
+  transform-box: fill-box;
+  transform-origin: 100% 100%;
+  animation: hwc-tail 260ms ease-in-out infinite alternate;
+}
+
+.hwc-tongue {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: hwc-tongue 300ms ease-in-out infinite alternate;
+}
+
+@keyframes hwc-dog {
+  0% { transform: translate3d(-20vmin, 0, 0); }
+  18% { transform: translate3d(4vw, 0, 0); }
+  56% { transform: translate3d(5vw, 0, 0); }
   100% { transform: translate3d(calc(100vw + 4vmin), 0, 0); }
 }
 
-@keyframes hwc-wobble {
-  from { transform: rotate(-3deg); }
-  to { transform: rotate(2deg); }
+@keyframes hwc-trot {
+  from { transform: translateY(0) rotate(-1.5deg); }
+  to { transform: translateY(-0.8vmin) rotate(1.5deg); }
 }
 
-/* --- Estrela cadente: risca o céu lá no alto, atrás do conteúdo ---------- */
-
-.hwc-sky-path {
-  position: absolute;
-  top: 20vh;
-  right: 4vw;
-  width: 0;
-  height: 0;
-  transform: rotate(-12deg);
-  transform-origin: 0 0;
+@keyframes hwc-leg {
+  from { transform: rotate(-20deg); }
+  to { transform: rotate(20deg); }
 }
 
-.hwc-shooting {
-  position: absolute;
-  left: 0;
-  top: 0;
-  opacity: 0;
-  animation: hwc-shoot var(--hwc-dur, 4500ms) cubic-bezier(0.3, 0.2, 0.7, 0.9) forwards;
+@keyframes hwc-tail {
+  from { transform: rotate(-16deg); }
+  to { transform: rotate(18deg); }
 }
 
-.hwc-star {
-  position: absolute;
-  left: -2.5vmin;
-  top: -2.5vmin;
-  width: 5vmin;
+@keyframes hwc-tongue {
+  from { transform: scaleY(0.85); }
+  to { transform: scaleY(1.15); }
 }
 
-.hwc-star-trail {
-  position: absolute;
-  left: 0;
-  top: -0.35vmin;
-  width: 20vmin;
-  height: 0.7vmin;
-  border-radius: 1vmin;
-  background: linear-gradient(90deg, rgba(255, 233, 170, 0.95), rgba(255, 233, 170, 0));
-}
+/* --- Cruzeiro: cruza a beirada de baixo com a faixa no convés -------------- */
 
-@keyframes hwc-shoot {
-  0% { transform: translate3d(0, 0, 0); opacity: 0; }
-  10% { opacity: 1; }
-  75% { opacity: 1; }
-  100% { transform: translate3d(-80vw, 0, 0); opacity: 0; }
-}
-
-/* --- Presente de paraquedas: desce pela borda esquerda e pousa no canto --- */
-
-.hwc-chute {
-  position: absolute;
-  left: 4vw;
-  top: 0;
-  width: 10vmin;
-  animation: hwc-fall var(--hwc-dur, 8000ms) linear forwards;
-}
-
-.hwc-sway {
-  transform-origin: 50% 0;
-  animation: hwc-sway 1800ms ease-in-out infinite alternate;
-}
-
-.hwc-canopy {
-  transform-box: fill-box;
-  transform-origin: center bottom;
-  animation: hwc-deflate var(--hwc-dur, 8000ms) ease-in forwards;
-}
-
-.hwc-sparkle {
-  position: absolute;
-  left: 50%;
-  bottom: 2vmin;
-  color: #ffd975;
-  font-size: 3vmin;
-  line-height: 1;
-  opacity: 0;
-  animation: hwc-sparkle var(--hwc-dur, 8000ms) ease-out forwards;
-}
-
-@keyframes hwc-fall {
-  0% { transform: translate3d(0, -20vmin, 0); opacity: 0; }
-  6% { opacity: 1; }
-  69% { transform: translate3d(0, calc(100vh - 16vmin), 0); }
-  90% { transform: translate3d(0, calc(100vh - 16vmin), 0); opacity: 1; }
-  100% { transform: translate3d(0, calc(100vh - 16vmin), 0); opacity: 0; }
-}
-
-@keyframes hwc-sway {
-  from { transform: rotate(-7deg); }
-  to { transform: rotate(7deg); }
-}
-
-@keyframes hwc-deflate {
-  0%, 68% { transform: scaleY(1); opacity: 1; }
-  78%, 100% { transform: scaleY(0.25); opacity: 0; }
-}
-
-@keyframes hwc-sparkle {
-  0%, 69% { transform: translate(0, 0) scale(0.4); opacity: 0; }
-  74% { opacity: 1; }
-  88% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0.9; }
-  100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; }
-}
-
-/* --- Renazinha: pula pelos morros da direita para a esquerda ------------- */
-
-.hwc-deer {
-  position: absolute;
-  right: 0;
-  bottom: 3vh;
-  width: 12vmin;
-  animation: hwc-run-left var(--hwc-dur, 8000ms) linear forwards;
-}
-
-.hwc-hop {
-  animation: hwc-hop 700ms ease-in-out infinite;
-}
-
-@keyframes hwc-run-left {
-  0% { transform: translate3d(14vmin, 0, 0); }
-  100% { transform: translate3d(calc(-100vw - 4vmin), 0, 0); }
-}
-
-@keyframes hwc-hop {
-  0%, 100% { transform: translateY(0) rotate(0); }
-  45% { transform: translateY(-4.5vmin) rotate(-6deg); }
-  70% { transform: translateY(-2vmin) rotate(3deg); }
-}
-
-/* --- Duende da chaminé: sai da chaminé da casinha dos morros ------------- */
-
-/*
- * A chaminé da casinha (SnowBackdrop: x 537,5 de 1000; topo em y 114 de 200).
- * Os morros esticam pela largura da tela e se apoiam no chão, então o topo da
- * chaminé fica a 53,75vw da esquerda e a (200 − 114) / 1000 × 100vw do chão
- * — mas a faixa dos morros tem altura fixa (--hwc-hills-h: 15vh na TV) e, numa
- * tela larga, corta o telhado: aí o duende sai da beirada de cima da casinha.
- * A caixa corta o duende nessa linha: ele sobe de dentro da casa.
- */
-.hwc-chimney {
-  position: absolute;
-  left: calc(53.75vw - 3.5vmin);
-  bottom: calc(min(8.6vw, var(--hwc-hills-h, 15vh)) - 0.4vmin);
-  width: 7vmin;
-  height: 9vmin;
-  overflow: hidden;
-}
-
-.hwc-elf {
+.hwc-ship {
   position: absolute;
   left: 0;
   bottom: 0;
-  width: 100%;
-  transform: translateY(105%);
-  animation: hwc-chimney-pop var(--hwc-dur, 6500ms) ease-in-out forwards;
+  animation: hwc-cross var(--hwc-dur, 10000ms) linear forwards;
 }
 
-.hwc-elf-arms {
-  transform-box: fill-box;
-  transform-origin: center bottom;
-  animation: hwc-cheer 400ms ease-in-out 1800ms 4 alternate;
+.hwc-ship .hwc-bob {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
-.hwc-confetti-origin {
+.hwc-ship .hwc-svg {
+  width: 20vmin;
+}
+
+.hwc-ship-banner,
+.hwc-plane-banner {
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.hwc-ship-banner {
+  margin-bottom: 0.4vmin;
+  padding: 0.3em 0.9em;
+  border-radius: 0.5em;
+  background: #fffaf0;
+  color: #c2266e;
+  font-size: clamp(1.1rem, 3vmin, 2.6rem);
+  box-shadow: 0 0.4vmin 0 #c2266e;
+}
+
+.hwc-note {
   position: absolute;
-  left: 53.75vw;
-  bottom: calc(min(8.6vw, var(--hwc-hills-h, 15vh)) + 7vmin);
-  width: 0;
-  height: 0;
+  left: calc(50% + (var(--hwc-i, 0) - 1) * 9vmin);
+  top: -1vmin;
+  font-size: 3vmin;
+  line-height: 1;
+  opacity: 0;
+  animation: hwc-note 2400ms ease-out infinite;
+  animation-delay: calc(var(--hwc-i, 0) * 800ms);
 }
 
-.hwc-confetti {
+@keyframes hwc-note {
+  0% { transform: translate(0, 1vmin) rotate(-10deg); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translate(-3vmin, -5vmin) rotate(14deg); opacity: 0; }
+}
+
+/* --- Sete ondinhas: pula sete vezes; na última o celular vai embora -------- */
+
+.hwc-waves {
+  position: absolute;
+  left: 5vw;
+  bottom: 0;
+  width: 20vmin;
+  height: 22vmin;
+  animation: hwc-rise var(--hwc-dur, 9500ms) ease-in-out forwards;
+}
+
+.hwc-jumper {
+  position: absolute;
+  left: 6vmin;
+  bottom: 0;
+  width: 8vmin;
+  animation: hwc-jump 1000ms ease-in-out 1000ms 7;
+}
+
+.hwc-wave-roll {
+  position: absolute;
+  left: 5vmin;
+  bottom: -0.6vmin;
+  width: 9vmin;
+  opacity: 0;
+  animation: hwc-wave-roll 1300ms linear calc(700ms + var(--hwc-i, 0) * 1000ms) forwards;
+}
+
+.hwc-wave-roll--big {
+  left: 1vmin;
+  width: 18vmin;
+}
+
+.hwc-count {
+  position: absolute;
+  left: 14.5vmin;
+  bottom: 13vmin;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.5rem, 4.4vmin, 3.6rem);
+  line-height: 1;
+  color: #ffd23f;
+  text-shadow: 0 0 0.6vmin rgba(8, 10, 36, 0.9), 0 0.3vmin 0 rgba(8, 10, 36, 0.8);
+  opacity: 0;
+  animation: hwc-count 1000ms ease-out calc(1000ms + var(--hwc-i, 0) * 1000ms) forwards;
+}
+
+.hwc-phone {
+  position: absolute;
+  left: 12vmin;
+  bottom: 14vmin;
+  width: 3vmin;
+  opacity: 0;
+  animation: hwc-phone 1500ms ease-in 7200ms forwards;
+}
+
+@keyframes hwc-jump {
+  0%, 100% { transform: translateY(0) scaleY(0.96); }
+  45% { transform: translateY(-6vmin) scaleY(1.02); }
+  60% { transform: translateY(-5.4vmin) scaleY(1); }
+}
+
+@keyframes hwc-wave-roll {
+  0% { transform: translateX(11vmin); opacity: 0; }
+  25% { opacity: 1; }
+  75% { opacity: 1; }
+  100% { transform: translateX(-12vmin); opacity: 0; }
+}
+
+@keyframes hwc-count {
+  0% { transform: scale(0.5); opacity: 0; }
+  25% { transform: scale(1.15); opacity: 1; }
+  80% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1) translateY(-1vmin); opacity: 0; }
+}
+
+@keyframes hwc-phone {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  35% { transform: translate(5vmin, -7vmin) rotate(200deg); opacity: 1; }
+  100% { transform: translate(11vmin, 18vmin) rotate(620deg); opacity: 1; }
+}
+
+/* --- Champanhe: sacode, inclina e a rolha cruza a sala -------------------- */
+
+.hwc-champagne {
+  position: absolute;
+  /* Longe do controle da TV (canto direito, 58 px). */
+  right: 9vw;
+  bottom: 0;
+  width: 8vmin;
+  height: 22vmin;
+}
+
+.hwc-bottle {
   position: absolute;
   left: 0;
-  top: 0;
-  width: 1.1vmin;
-  height: 1.6vmin;
-  border-radius: 0.2vmin;
+  bottom: 0;
+  width: 8vmin;
+  transform-origin: 50% 100%;
+  transform: translateY(110%);
+  animation: hwc-bottle var(--hwc-dur, 6000ms) ease-in-out forwards;
+}
+
+.hwc-cork {
+  position: absolute;
+  left: -4vmin;
+  bottom: 20vmin;
+  width: 3.6vmin;
   opacity: 0;
-  animation: hwc-confetti 2600ms ease-out 2000ms forwards;
+  animation: hwc-cork 2600ms linear 1900ms forwards;
 }
 
-@keyframes hwc-chimney-pop {
-  0%, 8% { transform: translateY(105%); }
-  20% { transform: translateY(0); }
-  80% { transform: translateY(0); }
-  92%, 100% { transform: translateY(105%); }
+.hwc-cork-spin {
+  animation: hwc-spin 700ms linear infinite;
 }
 
-@keyframes hwc-cheer {
+.hwc-foam {
+  position: absolute;
+  left: -3vmin;
+  bottom: 20vmin;
+  width: 1.5vmin;
+  height: 1.5vmin;
+  border-radius: 50%;
+  background: #fff4cf;
+  opacity: 0;
+  animation: hwc-foam 1100ms ease-out calc(1900ms + var(--hwc-i, 0) * 70ms) 2;
+}
+
+@keyframes hwc-bottle {
+  0% { transform: translateY(110%) rotate(0); }
+  12% { transform: translateY(0) rotate(0); }
+  17% { transform: translateY(0) rotate(7deg); }
+  22% { transform: translateY(0) rotate(-7deg); }
+  27% { transform: translateY(0) rotate(5deg); }
+  32% { transform: translateY(4%) rotate(-17deg); }
+  36% { transform: translateY(0) rotate(-13deg); }
+  86% { transform: translateY(0) rotate(-15deg); }
+  100% { transform: translateY(110%) rotate(0); }
+}
+
+@keyframes hwc-cork {
+  0% { transform: translate3d(0, 0, 0); opacity: 1; }
+  12% { transform: translate3d(-12vw, -32vh, 0); }
+  28% { transform: translate3d(-28vw, -55vh, 0); }
+  45% { transform: translate3d(-44vw, -62vh, 0); }
+  62% { transform: translate3d(-60vw, -52vh, 0); }
+  80% { transform: translate3d(-74vw, -22vh, 0); opacity: 1; }
+  100% { transform: translate3d(-86vw, 30vh, 0); opacity: 1; }
+}
+
+@keyframes hwc-spin {
+  from { transform: rotate(0); }
+  to { transform: rotate(-360deg); }
+}
+
+@keyframes hwc-foam {
+  0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
+  12% { opacity: 1; }
+  60% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0.95; }
+  100% { transform: translate(calc(var(--dx) * 1.35), calc(var(--dy) + 18vmin)) scale(0.8); opacity: 0; }
+}
+
+/* --- Pombo mafioso: chega andando, dá o recado e vai embora ---------------- */
+
+.hwc-pigeon {
+  position: absolute;
+  left: 3vw;
+  bottom: 0.4vh;
+  width: 13vmin;
+  animation: hwc-pigeon var(--hwc-dur, 8000ms) ease-in-out forwards;
+}
+
+.hwc-head-bob {
+  transform-box: fill-box;
+  transform-origin: 40% 100%;
+  animation: hwc-head-bob 420ms ease-in-out infinite alternate;
+}
+
+@keyframes hwc-pigeon {
+  0% { transform: translateX(-20vmin); }
+  5% { transform: translateX(-14vmin) translateY(-0.6vmin); }
+  10% { transform: translateX(-7vmin); }
+  16% { transform: translateX(0); }
+  86% { transform: translateX(0); }
+  100% { transform: translateX(-22vmin); }
+}
+
+@keyframes hwc-head-bob {
+  from { transform: translateX(-0.2vmin) rotate(-2deg); }
+  to { transform: translateX(0.5vmin) rotate(2deg); }
+}
+
+/* --- Capivara de boia: atravessa sem pressa -------------------------------- */
+
+.hwc-capy {
+  position: absolute;
+  left: 0;
+  bottom: -1.2vmin;
+  width: 19vmin;
+  animation: hwc-cross var(--hwc-dur, 10000ms) linear forwards;
+}
+
+/* --- Tio do pavê: sobe no canto direito, acena e solta a pergunta ---------- */
+
+.hwc-uncle {
+  position: absolute;
+  right: 8vw;
+  bottom: 0;
+  width: 15vmin;
+  transform: translateY(110%);
+  animation: hwc-rise var(--hwc-dur, 8000ms) ease-in-out forwards;
+}
+
+.hwc-wave-arm {
+  transform-box: fill-box;
+  transform-origin: 10% 100%;
+  animation: hwc-wave-arm 480ms ease-in-out 900ms 12 alternate;
+}
+
+@keyframes hwc-wave-arm {
+  from { transform: rotate(14deg); }
+  to { transform: rotate(-16deg); }
+}
+
+/* --- Drones: sobem espalhados, formam 2027 e se despedem ------------------- */
+
+.hwc-drones {
+  position: absolute;
+  left: calc(50vw - 10vmin);
+  top: 20vh;
+  width: 20vmin;
+  transform: scale(1.7);
+}
+
+.hwc-drone {
+  opacity: 0;
+  animation: hwc-drone var(--hwc-dur, 9500ms) ease-in-out forwards;
+}
+
+@keyframes hwc-drone {
+  0% { transform: translate(var(--dx), var(--dy)); opacity: 0; }
+  10% { opacity: 0.9; }
+  28% { transform: translate(0, 0); opacity: 1; }
+  78% { transform: translate(0, 0); opacity: 1; }
+  100% { transform: translate(calc(var(--dx) * -0.6), calc(var(--dy) * -0.4)); opacity: 0; }
+}
+
+/* --- Barraca de milho: sobe no canto e o preço vira na sua frente ----------- */
+
+.hwc-corn {
+  position: absolute;
+  left: 4vw;
+  bottom: 0;
+  width: 18vmin;
+  transform: translateY(110%);
+  animation: hwc-rise var(--hwc-dur, 9000ms) ease-in-out forwards;
+}
+
+.hwc-steam {
+  opacity: 0;
+  animation: hwc-steam 2200ms ease-out infinite;
+  animation-delay: calc(var(--hwc-i, 0) * 600ms);
+}
+
+.hwc-price-old {
+  animation: hwc-price-old var(--hwc-dur, 9000ms) linear forwards;
+}
+
+.hwc-price-new {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: hwc-price-new var(--hwc-dur, 9000ms) ease-out forwards;
+}
+
+@keyframes hwc-steam {
+  0% { transform: translateY(0) scale(0.6); opacity: 0; }
+  30% { opacity: 0.8; }
+  100% { transform: translateY(-34px) scale(1.8); opacity: 0; }
+}
+
+@keyframes hwc-price-old {
+  0%, 45% { opacity: 1; }
+  47%, 100% { opacity: 0; }
+}
+
+@keyframes hwc-price-new {
+  0%, 46% { transform: scale(1.6); opacity: 0; }
+  50%, 100% { transform: scale(1); opacity: 1; }
+}
+
+/* --- Avião com faixa: cruza o alto da tela --------------------------------- */
+
+.hwc-plane {
+  position: absolute;
+  left: 0;
+  top: 2vh;
+  animation: hwc-cross var(--hwc-dur, 10000ms) linear forwards;
+}
+
+.hwc-plane-row {
+  display: flex;
+  align-items: center;
+}
+
+.hwc-plane-banner {
+  padding: 0.35em 1em;
+  background: #fffaf0;
+  border-left: 0.35em solid #ff4f9a;
+  border-right: 0.35em solid #ff4f9a;
+  border-radius: 0.25em;
+  color: #23203a;
+  font-size: clamp(1.4rem, 4vmin, 3.4rem);
+  letter-spacing: 0.02em;
+  box-shadow: 0 0.5vmin 1.4vmin rgba(4, 4, 18, 0.45);
+}
+
+.hwc-plane-rope {
+  width: 4vmin;
+  height: 2px;
+  background: rgba(255, 250, 240, 0.8);
+}
+
+.hwc-plane-art {
+  width: 13vmin;
+}
+
+.hwc-prop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hwc-prop 120ms linear infinite alternate;
+}
+
+@keyframes hwc-prop {
   from { transform: scaleY(1); }
-  to { transform: scaleY(1.12) translateY(-4%); }
+  to { transform: scaleY(0.25); }
 }
 
-@keyframes hwc-confetti {
-  0% { transform: translate(0, 0) rotate(0); opacity: 0; }
-  8% { opacity: 1; }
-  45% { transform: translate(var(--dx), var(--dy)) rotate(200deg); opacity: 1; }
-  100% { transform: translate(calc(var(--dx) * 1.3), calc(var(--dy) + 12vmin)) rotate(480deg); opacity: 0; }
-}
-
-/* --- Desconfiado: um duende espia do canto de baixo à esquerda, sobrancelha erguida --- */
+/* --- Desconfiado: o pombo espia do canto de baixo à esquerda, sobrancelha erguida --- */
 
 .hwc-peek {
   position: absolute;
@@ -435,6 +556,19 @@
   animation: hwc-bubble var(--hwc-dur, 4800ms) ease-out forwards;
 }
 
+/* O balão sai do lado do pombo mafioso... */
+.hwc-bubble--pigeon {
+  left: calc(3vw + 13vmin);
+}
+
+/* ...e, do tio, para o outro lado (ele fica no canto direito). */
+.hwc-bubble--right {
+  left: auto;
+  right: calc(8vw + 14vmin);
+  bottom: 14vmin;
+  transform-origin: 100% 100%;
+}
+
 @keyframes hwc-peek-side {
   0% { transform: translateX(-110%) rotate(0); }
   14% { transform: translateX(-28%) rotate(10deg); }
@@ -467,8 +601,8 @@
   max-width: min(46vw, 560px);
   padding: 0.6em 1em;
   border-radius: 1em;
-  background: rgba(6, 16, 31, 0.88);
-  border: 1px solid rgba(245, 194, 66, 0.45);
+  background: rgba(8, 10, 36, 0.9);
+  border: 1px solid rgba(255, 210, 63, 0.45);
   color: #fff6dc;
   font-weight: 700;
   font-size: clamp(1rem, 2.4vmin, 1.6rem);

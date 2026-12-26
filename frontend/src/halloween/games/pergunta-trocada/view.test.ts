@@ -1,21 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { spokenLineProblems } from '../../../lib/spokenLines'
 import { makePlayers } from '../../engine/testkit'
-import { PAIRS } from './content'
 import type { PtResult } from './engine'
 import {
   REVEAL_TIMING,
   answerText,
   clock,
-  finalSpoken,
   holdsScares,
   kindHint,
   myOutcome,
-  narrationFor,
   revealCopy,
   revealMeme,
-  revealSpoken,
+  TALK_TEASERS,
+  TEASER_MS,
   tableColumns,
+  talkTeaser,
   trackFor,
 } from './view'
 
@@ -71,53 +69,23 @@ describe('textos das telas', () => {
     expect(myOutcome(nobody, 1)).toMatchObject({ good: null })
   })
 
-  it('efeito depois da manchete: "bruh" no inocente, presentes na rodada sem impostor', () => {
-    expect(revealMeme(innocent)).toBe('snowman')
-    expect(revealMeme(nobody)).toBe('parachuteGift')
+  it('visita depois da manchete só quando a mesa passou vergonha', () => {
+    expect(revealMeme(innocent)).toBe('cameo')
+    expect(revealMeme(nobody)).toBe('cameo')
     expect(revealMeme(caught)).toBeNull()
     expect(revealMeme(tie)).toBeNull()
   })
 
-  it('narração por fase (e a pergunta lida em voz alta na conversa)', () => {
-    const base = { round: 1, totalRounds: 5, realQuestion: null, over: false }
-    expect(narrationFor({ ...base, phase: 'question' })).toBe('Rodada 1. Respondam a pergunta no celular.')
-    expect(narrationFor({ ...base, round: 2, phase: 'question' })).toContain('Rodada 2')
-    expect(narrationFor({ ...base, round: 5, phase: 'question' })).toContain('Última rodada')
-    // As respostas na mesa: a sala lê em silêncio.
-    expect(narrationFor({ ...base, phase: 'answers' })).toBe('')
-    expect(narrationFor({ ...base, phase: 'talk', realQuestion: 'Qual a melhor parte do Natal?' })).toBe('A pergunta de verdade era: Qual a melhor parte do Natal?')
-    expect(narrationFor({ ...base, phase: 'vote' })).toContain('votar')
-    expect(narrationFor({ ...base, phase: 'scores' })).toBe('')
-    expect(narrationFor({ ...base, phase: 'vote', over: true })).toBe('')
-    expect(finalSpoken(players, [1])).toBe('Fim da festa! Quem venceu foi Vlad.')
-    expect(revealSpoken(caught, players)).toBe('Pegaram! O impostor era Gasparzinho.')
-    expect(revealSpoken(innocent, players)).toBe('Vlad era inocente! O impostor era Gasparzinho.')
-  })
-
-  it('toda fala possível passa nas regras da voz', () => {
-    const base = { round: 1, totalRounds: 5, realQuestion: null, over: false }
-    const phases = ['question', 'answers', 'talk', 'vote', 'result', 'scores'] as const
-    const lines = [
-      ...phases.flatMap((phase) => [narrationFor({ ...base, phase }), narrationFor({ ...base, round: 5, phase })]),
-      ...[caught, innocent, tie, silent, nobody].map((r) => revealSpoken(r, players)),
-      finalSpoken(players, []),
-      finalSpoken(players, [1, 2]),
-      finalSpoken(players, [1, 2, 3, 4]),
-    ].filter(Boolean)
-    for (const line of lines) expect(spokenLineProblems(line), line).toEqual([])
-    // A pergunta de verdade é lida inteira (pode passar das 14 palavras).
-    for (const pair of PAIRS) {
-      for (const question of [pair.a, pair.b]) {
-        const line = narrationFor({ ...base, phase: 'talk', realQuestion: question })
-        expect(spokenLineProblems(line, { maxWords: 22 }), line).toEqual([])
-      }
-    }
+  it('provocações da conversa: trocam com o tempo e nunca saem da lista', () => {
+    expect(talkTeaser(1, 0)).not.toBe(talkTeaser(1, TEASER_MS))
+    expect(talkTeaser(1, 100)).toBe(talkTeaser(1, TEASER_MS - 1))
+    for (let round = 1; round <= 7; round += 1) for (let t = -1; t < 12; t += 1) expect(TALK_TEASERS).toContain(talkTeaser(round, t * TEASER_MS))
   })
 
   it('trilha e efeitos por fase', () => {
-    expect(trackFor('question', false)).toBe('jingle')
-    expect(trackFor('talk', false)).toBe('natal')
-    expect(trackFor('vote', true)).toBe('wish')
+    expect(trackFor('question', false)).toBe('virada')
+    expect(trackFor('vote', false)).toBe('contagem')
+    expect(trackFor('vote', true)).toBe('festa')
     expect(holdsScares('question', false)).toBe(false)
     expect(holdsScares('talk', false)).toBe(false)
     expect(holdsScares('vote', false)).toBe(true)

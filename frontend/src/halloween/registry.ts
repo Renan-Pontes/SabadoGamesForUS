@@ -18,6 +18,10 @@ import { game as fabricaDeMemes } from './games/fabrica-de-memes'
 import { game as intrusoNoGrupo } from './games/intruso-no-grupo'
 import { game as fingeQueSabe } from './games/finge-que-sabe'
 import { game as estouraNoZero } from './games/estoura-no-zero'
+import { game as quemEMaisProvavel } from './games/quem-e-mais-provavel'
+import { game as foiSemQuerer } from './games/foi-sem-querer'
+import { game as duvidoTop10 } from './games/duvido-top-10'
+import { game as nemAPau } from './games/nem-a-pau'
 
 /**
  * Os jogos completos (os dez da Noite do Terror e os de Natal): { meta, engine, Tv, Phone }. As telas vêm por
@@ -44,6 +48,10 @@ export const HALLOWEEN_REGISTRY: Record<HalloweenSlug, HalloweenGameModule> = {
   'intruso-no-grupo': intrusoNoGrupo,
   'finge-que-sabe': fingeQueSabe,
   'estoura-no-zero': estouraNoZero,
+  'quem-e-mais-provavel': quemEMaisProvavel,
+  'foi-sem-querer': foiSemQuerer,
+  'duvido-top-10': duvidoTop10,
+  'nem-a-pau': nemAPau,
 }
 
 export const HALLOWEEN_MODULES: HalloweenGameModule[] = HALLOWEEN_SLUGS.map((slug) => HALLOWEEN_REGISTRY[slug])

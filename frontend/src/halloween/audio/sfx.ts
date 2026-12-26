@@ -19,6 +19,7 @@ import {
   xylo,
 } from './synth'
 import type { Voice } from './synth'
+import { cheer, cork, firework, horn, rocket } from './viradaSfx'
 import type { SfxName } from './types'
 
 /**
@@ -941,12 +942,11 @@ const RAW: Record<SfxName, SfxFn> = {
   gallop,
   hohoho,
   giggle,
-  // Provisórios: a arte sonora da Virada troca cada um pelo som de verdade.
-  rocket: whoosh,
-  firework: explosion,
-  cork: pop,
-  cheer: win,
-  horn: gong,
+  rocket,
+  firework,
+  cork,
+  cheer,
+  horn,
 }
 
 export const SFX = Object.fromEntries(

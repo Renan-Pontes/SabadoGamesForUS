@@ -2,12 +2,12 @@ import type { HalloweenGameMeta } from '../../engine/types'
 
 export const meta: HalloweenGameMeta = {
   slug: 'espiao-assombrado',
-  name: 'Espião de Natal',
+  name: 'Espião da Virada',
   icon: '🕵️',
-  tagline: 'Todo mundo sabe onde é a festa. Menos o espião.',
-  pitch: 'Da ceia da vó ao amigo secreto da firma: pergunte, desconfie e desmascare o penetra antes que ele descubra o lugar — e cuidado com as rodadas malucas.',
+  tagline: 'Do Cruzeiro do Neymar à fila do banheiro químico. Só o espião não sabe onde está.',
+  pitch: 'Todo mundo sabe o lugar, menos o espião. Perguntem, desconfiem e apontem o dedo antes que ele descubra onde vocês estão.',
   howTo: [
-    'Todo mundo recebe o lugar no celular — menos o espião.',
+    'Todo mundo recebe o lugar no celular, menos o espião.',
     'Façam perguntas uns aos outros sem entregar o lugar.',
     'Desconfiou? Acuse alguém: a maioria decide.',
     'O espião pode chutar o lugar a qualquer hora. Acertou, ganhou.',
@@ -18,11 +18,11 @@ export const meta: HalloweenGameMeta = {
   minPlayers: 3,
   maxPlayers: 15,
   accent: {
-    main: '#ffc83d',
-    light: '#ffe8a3',
-    glow: 'rgba(255, 200, 61, 0.45)',
+    main: '#ffb52e',
+    light: '#ffe3a8',
+    glow: 'rgba(255, 181, 46, 0.45)',
     contrast: '#2a1a00',
-    sigil: '★',
+    sigil: '✦',
   },
   options: [
     {
@@ -58,6 +58,6 @@ export const meta: HalloweenGameMeta = {
       default: true,
     },
   ],
-  music: 'jingle',
-  victoryMusic: 'wish',
+  music: 'virada',
+  victoryMusic: 'festa',
 }

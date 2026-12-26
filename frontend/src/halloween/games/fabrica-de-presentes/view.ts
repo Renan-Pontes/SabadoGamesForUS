@@ -1,5 +1,5 @@
-import { CATEGORY_LABEL, CHAOS_BY_ID, COOP_NAME, PART_BY_ID, TEAM_LOOK, type Category, type PartDef, type TeamId, type TeamLook } from './content'
-import { MAX_QUEUE, orderAt, winningTeam, type FpState, type Order, type TapResult, type Team } from './engine'
+import { CATEGORY_LABEL, COOP_NAME, PART_BY_ID, TEAM_LOOK, type Category, type PartDef, type TeamId, type TeamLook } from './content'
+import { MAX_QUEUE, orderAt, type FpState, type Order, type TapResult, type Team } from './engine'
 
 /**
  * Ajudantes das telas (TV e celular). Puros, menos a fila de toques do
@@ -8,7 +8,7 @@ import { MAX_QUEUE, orderAt, winningTeam, type FpState, type Order, type TapResu
 
 export const FLASH_MS = 2200
 
-const UNKNOWN_PART: PartDef = { id: '?', cat: 'caixa', name: 'Peça', color: '#888888' }
+const UNKNOWN_PART: PartDef = { id: '?', cat: 'tubo', name: 'Peça', color: '#888888' }
 
 export function partOf(id: string | null | undefined): PartDef {
   return (id && PART_BY_ID[id]) || UNKNOWN_PART
@@ -25,7 +25,7 @@ export function categoryLabel(cat: Category): string {
 /** Cara do time (no cooperativo, o time único tem nome próprio). */
 export function teamLook(state: Pick<FpState, 'coop'>, id: TeamId): TeamLook {
   const look = TEAM_LOOK[id] ?? TEAM_LOOK.r
-  return state.coop ? { ...look, name: COOP_NAME, icon: '🎄' } : look
+  return state.coop ? { ...look, name: COOP_NAME, icon: '🏭' } : look
 }
 
 /** "2:05" */
@@ -49,14 +49,14 @@ export function stepStatuses(team: Pick<Team, 'order' | 'placed' | 'held'>): Ste
   })
 }
 
-/** As peças já no presente (para desenhar). */
+/** As peças já no fogo (para desenhar). */
 export function placedParts(team: Pick<Team, 'order' | 'placed'>): string[] {
   return team.order ? team.order.parts.slice(0, team.placed) : []
 }
 
-/** A caixa do pedido (para o contorno do presente antes de ela chegar). */
-export function boxOf(parts: readonly string[]): string | null {
-  return parts.find((part) => categoryOf(part) === 'caixa') ?? null
+/** O tubo do pedido (para o contorno do fogo antes de ele chegar). */
+export function tubeOf(parts: readonly string[]): string | null {
+  return parts.find((part) => categoryOf(part) === 'tubo') ?? null
 }
 
 /** Os próximos pedidos da fila do time (a TV mostra uma prévia). */
@@ -77,11 +77,11 @@ export function flashActive(team: Pick<Team, 'flash'>, now: number): boolean {
 }
 
 export const RESULT_TEXT: Record<TapResult, string> = {
-  ok: '✓ entrou no presente!',
+  ok: '✓ entrou no fogo!',
   wait: '⏳ esperando a etapa anterior',
   mess: '💥 BAGUNÇA!',
   dup: '👌 já estava lá',
-  late: '🛷 o presente já tinha ido',
+  late: '🚢 o fogo já tinha ido',
   drop: '💥 caiu e virou bagunça',
 }
 
@@ -90,23 +90,8 @@ export const RESULT_ICON: Record<TapResult, string> = {
   wait: '⏳',
   mess: '💥',
   dup: '👌',
-  late: '🛷',
+  late: '🚢',
   drop: '💥',
-}
-
-/** Frase curta da narração de cada momento (no máximo uma por fase). */
-export function narrationFor(state: FpState): string {
-  if (state.over) {
-    if (state.coop || !state.teams?.length) return `A fábrica entregou ${state.teams?.[0]?.sleigh ?? 0} presentes!`
-    const win = winningTeam(state)
-    const look = win ? TEAM_LOOK[win] : null
-    return look ? `Vitória ${look.of} ${look.name}!` : 'Empate na fábrica!'
-  }
-  if (state.phase === 'brief') {
-    if (state.round <= 1) return 'Fábrica aberta! Confiram suas peças.'
-    return state.chaos ? CHAOS_BY_ID[state.chaos].say : `Rodada ${state.round}!`
-  }
-  return ''
 }
 
 export function starsText(stars: number): string {

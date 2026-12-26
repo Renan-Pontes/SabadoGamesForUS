@@ -19,7 +19,7 @@ type PlayerBadgeProps = {
   animated?: boolean
   /** Já agiu nesta fase (mostra ✓ sem revelar o quê). */
   acted?: boolean
-  /** Saiu da rodada (virou boneco de neve). O nome `ghost` ficou do Halloween. */
+  /** Saiu da rodada (foi para casa). O nome `ghost` ficou do Halloween. */
   ghost?: boolean
   host?: boolean
   offline?: boolean
@@ -38,9 +38,9 @@ const SIZES = {
 } as const
 
 /**
- * Nome do jogador em pílula: avatar de Natal (o mesmo do lobby e do
- * celular), ✓ de quem já agiu, ☃️ de quem saiu da rodada (avatar
- * congelado com um boneco de neve no canto).
+ * Nome do jogador em pílula: avatar da Virada (o mesmo do lobby e do
+ * celular), ✓ de quem já agiu, 👋 de quem saiu da rodada (avatar apagado,
+ * com um tchauzinho no canto).
  *
  *   <PlayerBadge name={p.name} acted={state.acted?.includes(p.id)} ghost={dead} size="lg" />
  */
@@ -77,8 +77,8 @@ export default function PlayerBadge({
         borderRadius: 999,
         border: `2px ${offline ? 'dashed' : 'solid'} ${withAlpha(tint, highlight ? 0.95 : 0.5)}`,
         background: highlight
-          ? `linear-gradient(90deg, ${withAlpha(tint, 0.32)}, rgba(6, 16, 31, 0.85))`
-          : 'rgba(6, 16, 31, 0.72)',
+          ? `linear-gradient(90deg, ${withAlpha(tint, 0.32)}, rgba(8, 10, 36, 0.85))`
+          : 'rgba(8, 10, 36, 0.72)',
         boxShadow: highlight ? `0 0 18px ${withAlpha(tint, 0.45)}` : 'none',
         opacity: ghost ? 0.55 : offline ? 0.5 : 1,
         filter: ghost ? 'grayscale(0.7)' : 'none',
@@ -110,7 +110,7 @@ export default function PlayerBadge({
               filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.6))',
             }}
           >
-            ☃️
+            👋
           </Box>
         )}
       </Box>
@@ -142,7 +142,7 @@ export default function PlayerBadge({
             borderRadius: '50%',
             display: 'grid',
             placeItems: 'center',
-            background: '#4fd67e',
+            background: '#3ee08f',
             color: '#04160b',
             fontSize: `calc(${s.font} * 0.75)`,
             fontWeight: 900,

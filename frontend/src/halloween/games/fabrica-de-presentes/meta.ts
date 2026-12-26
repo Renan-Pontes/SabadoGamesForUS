@@ -1,21 +1,20 @@
 import type { HalloweenGameMeta } from '../../engine/types'
 
 /**
- * Fábrica de Presentes: dois times de elfos, uma esteira na TV para cada um
+ * Fábrica de Fogos: dois times, uma esteira na TV para cada um
  * e as peças espalhadas pelos celulares — ninguém monta sozinho.
  */
 export const meta: HalloweenGameMeta = {
   slug: 'fabrica-de-presentes',
-  name: 'Fábrica de Presentes',
+  name: 'Fábrica de Fogos',
   icon: '🏭',
-  tagline: 'Time contra time na esteira do Papai Noel!',
-  pitch: 'Cada um tem só algumas peças no celular: caixa, papel, laço, etiqueta. Gritem “quem tem o laço dourado?!”, montem os pedidos na ordem e encham o trenó antes do outro time.',
+  tagline: 'Montem o show da virada antes do outro time!',
+  pitch: 'Cada celular tem só algumas peças. Gritem quem tem o pavio dourado e montem mais fogos que o outro time.',
   howTo: [
-    'Dois times de elfos: cada um tem uma esteira de presentes na TV.',
-    'O pedido mostra as peças na ordem: caixa, papel, laço, etiqueta.',
-    'Cada peça está no celular de UMA pessoa do time. Gritem: “quem tem?!”',
-    'Toque a sua peça na vez dela. Peça errada vira BAGUNÇA (−5).',
-    'Presente pronto vai pro trenó. Mais pontos ganha!',
+    'A TV mostra o pedido: tubo, estampa, pavio e selo.',
+    'Cada peça está no celular de uma pessoa só. Gritem quem tem!',
+    'Toque na sua peça quando for a vez dela.',
+    'Peça errada vira bagunça. Mais pontos ganha!',
   ],
   duration: '10-20 min',
   vibe: 'Cooperativo',
@@ -26,7 +25,7 @@ export const meta: HalloweenGameMeta = {
     light: '#ffc29e',
     glow: 'rgba(255, 122, 69, 0.45)',
     contrast: '#2b0d02',
-    sigil: '🎀',
+    sigil: '🎇',
   },
   options: [
     {
@@ -53,7 +52,7 @@ export const meta: HalloweenGameMeta = {
     {
       key: 'chaos',
       label: 'Imprevistos',
-      help: 'A partir da 2ª rodada: esteira ao contrário, pedido VIP, acabou a fita…',
+      help: 'A partir da 2ª rodada: esteira ao contrário, encomenda do camarote, molhou o pavio…',
       choices: [
         { value: true, label: 'Sim' },
         { value: false, label: 'Não' },
@@ -61,7 +60,7 @@ export const meta: HalloweenGameMeta = {
       default: true,
     },
   ],
-  music: 'jingle',
-  victoryMusic: 'wish',
+  music: 'virada',
+  victoryMusic: 'festa',
   phonePollMs: 1000,
 }

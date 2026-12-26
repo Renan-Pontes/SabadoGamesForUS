@@ -5,12 +5,12 @@ import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
 import SwapHorizRoundedIcon from '@mui/icons-material/SwapHorizRounded'
 import { useNow, haptic } from '../utils'
 import { Confetti } from '../ui'
-import { OrnamentLives } from './decor'
+import { GlassLives } from './decor'
 import { usePhoneBuzz } from './hooks'
-import { GAME_TITLE, TITLE_FONT, XMAS } from './look'
+import { GAME_TITLE, TITLE_FONT, NIGHT } from './look'
 import type { GameState } from './types'
 import { cardWord, cardsLeft, finalBreak, mistakeOf, nameOf, sortedHand } from './view'
-import XmasCard from './XmasCard'
+import MenteCard from './MenteCard'
 
 interface PlayerViewProps {
   roomCode: string
@@ -29,7 +29,7 @@ const SWIPE_PX = 70
 const HAND_SIZE = '15px'
 
 /**
- * Celular da Mente Natalina: a sua mão. As cartas ficam em leque embaixo,
+ * Celular da Mente da Virada: a sua mão. As cartas ficam em leque embaixo,
  * em ordem crescente, com a menor na frente — é a única que faz sentido
  * jogar. Toque nela e confirme, ou arraste para cima para jogar direto.
  */
@@ -124,7 +124,7 @@ export default function PlayerView({
         display: 'flex',
         flexDirection: 'column',
         background:
-          'radial-gradient(ellipse 120% 50% at 50% 100%, rgba(31, 157, 85, 0.35), transparent 70%), radial-gradient(ellipse 100% 40% at 50% 0%, rgba(245, 194, 66, 0.12), transparent 70%), var(--bg-veil)',
+          'radial-gradient(ellipse 120% 50% at 50% 100%, rgba(155, 107, 255, 0.3), transparent 70%), radial-gradient(ellipse 100% 40% at 50% 0%, rgba(255, 210, 63, 0.12), transparent 70%), var(--bg-veil)',
         px: 2,
         pt: 1.5,
         overflowX: 'hidden',
@@ -136,9 +136,9 @@ export default function PlayerView({
         <Typography
           component="h1"
           noWrap
-          sx={{ fontFamily: TITLE_FONT, fontWeight: 700, fontSize: '1.7rem', lineHeight: 1, color: XMAS.goldLight, textShadow: '0 2px 0 rgba(0,0,0,0.4)' }}
+          sx={{ fontFamily: TITLE_FONT, fontWeight: 700, fontSize: '1.5rem', lineHeight: 1.1, color: NIGHT.goldLight, textShadow: '0 2px 0 rgba(0,0,0,0.4)' }}
         >
-          🎄 {GAME_TITLE}
+          🧠 {GAME_TITLE}
         </Typography>
         <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
           <Typography sx={{ fontSize: '0.6rem', letterSpacing: '0.22em', color: 'var(--text-muted)', fontWeight: 800 }}>
@@ -156,7 +156,7 @@ export default function PlayerView({
           {state.phase === 'waiting' ? '🗓️ Nível 1' : `🗓️ Nível ${Math.min(state.round, state.maxRounds)}/${state.maxRounds}`}
         </Chip>
         {coop ? (
-          <OrnamentLives lives={state.lives} max={state.maxLives} size={22} label={false} />
+          <GlassLives lives={state.lives} max={state.maxLives} size={22} label={false} />
         ) : (
           <Chip>⚔️ De pé: {state.players.filter((p) => !p.isEliminated).length}</Chip>
         )}
@@ -164,7 +164,7 @@ export default function PlayerView({
       </Box>
 
       {error && (
-        <Box role="alert" className="animate-shake" sx={{ mt: 1.25, p: 1.25, borderRadius: 2, border: '1px solid rgba(232, 57, 74, 0.5)', background: 'rgba(232, 57, 74, 0.15)' }}>
+        <Box role="alert" className="animate-shake" sx={{ mt: 1.25, p: 1.25, borderRadius: 2, border: '1px solid rgba(255, 79, 154, 0.5)', background: 'rgba(255, 79, 154, 0.15)' }}>
           <Typography sx={{ color: 'var(--accent-red-light)', fontWeight: 600 }}>{error}</Typography>
         </Box>
       )}
@@ -219,10 +219,10 @@ export default function PlayerView({
                   touchAction: 'none',
                   outline: 'none',
                   borderRadius: '10px',
-                  '&:focus-visible': { boxShadow: `0 0 0 4px ${XMAS.ice}` },
+                  '&:focus-visible': { boxShadow: `0 0 0 4px ${NIGHT.cyan}` },
                 }}
               >
-                <XmasCard
+                <MenteCard
                   value={value}
                   size={HAND_SIZE}
                   highlight={isLowest}
@@ -240,8 +240,8 @@ export default function PlayerView({
                       transform: 'translateX(-50%)',
                       px: 1,
                       borderRadius: '999px',
-                      background: XMAS.gold,
-                      color: '#1a1204',
+                      background: NIGHT.gold,
+                      color: '#1f1402',
                       fontWeight: 800,
                       fontSize: '0.75rem',
                       whiteSpace: 'nowrap',
@@ -273,7 +273,7 @@ export default function PlayerView({
                 },
               }}
             >
-              <XmasCard value={flying.value} size={HAND_SIZE} highlight />
+              <MenteCard value={flying.value} size={HAND_SIZE} highlight />
             </Box>
           )}
 
@@ -291,8 +291,8 @@ export default function PlayerView({
                 px: 2,
                 py: 1,
                 borderRadius: 3,
-                background: 'rgba(6, 16, 31, 0.92)',
-                border: `2px solid ${XMAS.gold}`,
+                background: 'rgba(8, 10, 36, 0.92)',
+                border: `2px solid ${NIGHT.gold}`,
                 fontWeight: 700,
                 whiteSpace: 'nowrap',
               }}
@@ -317,15 +317,15 @@ export default function PlayerView({
             fontWeight: 800,
             borderRadius: '16px',
             backgroundImage: 'none',
-            bgcolor: XMAS.red,
-            color: '#fff6dc',
-            boxShadow: armed !== null ? `0 0 26px rgba(232, 57, 74, 0.6)` : 'none',
-            '&:hover': { bgcolor: '#c21f33', backgroundImage: 'none' },
+            bgcolor: NIGHT.pink,
+            color: '#fffaf0',
+            boxShadow: armed !== null ? `0 0 26px rgba(255, 79, 154, 0.6)` : 'none',
+            '&:hover': { bgcolor: '#d9327d', backgroundImage: 'none' },
             '&.Mui-disabled': { bgcolor: 'rgba(255,255,255,0.08)', color: 'var(--text-muted)' },
           }}
         >
           {armed !== null
-            ? `🎄 Jogar o ${armed} na mesa`
+            ? `🃏 Jogar o ${armed} na mesa`
             : canPlay
               ? 'Toque na sua menor carta (ou arraste ⬆)'
               : 'Aguarde…'}
@@ -359,8 +359,8 @@ function Chip({ children }: { children: ReactNode }) {
         px: 1.25,
         py: 0.5,
         borderRadius: '999px',
-        border: '1px solid rgba(245, 194, 66, 0.45)',
-        background: 'rgba(6, 16, 31, 0.55)',
+        border: '1px solid rgba(255, 210, 63, 0.45)',
+        background: 'rgba(8, 10, 36, 0.55)',
         fontWeight: 800,
         fontSize: '0.85rem',
         whiteSpace: 'nowrap',
@@ -388,33 +388,33 @@ function TableGlimpse({ state, playerId }: { state: GameState; playerId: string 
         alignItems: 'center',
         gap: 1.5,
         borderRadius: '18px',
-        background: `radial-gradient(ellipse at 30% 40%, #1f9655, ${XMAS.feltDark})`,
-        border: `3px solid ${XMAS.wood}`,
+        background: `radial-gradient(ellipse at 30% 40%, #4b249c, ${NIGHT.clothDark})`,
+        border: `3px solid ${NIGHT.wood}`,
         boxShadow: 'inset 0 0 24px rgba(0,0,0,0.45), 0 8px 20px rgba(0,0,0,0.35)',
       }}
     >
       {last ? (
-        <XmasCard key={`${state.round}-${played.length}`} value={last.value} size="7px" anim="land" mistake={Boolean(mistake)} />
+        <MenteCard key={`${state.round}-${played.length}`} value={last.value} size="7px" anim="land" mistake={Boolean(mistake)} />
       ) : (
-        <Box sx={{ width: 42, height: 59, borderRadius: '6px', border: '2px dashed rgba(255,246,220,0.5)', flexShrink: 0 }} />
+        <Box sx={{ width: 42, height: 59, borderRadius: '6px', border: '2px dashed rgba(255, 250, 240,0.5)', flexShrink: 0 }} />
       )}
       <Box sx={{ minWidth: 0 }}>
-        <Typography sx={{ fontSize: '0.65rem', letterSpacing: '0.2em', fontWeight: 800, color: 'rgba(255,246,220,0.75)' }}>NA MESA</Typography>
+        <Typography sx={{ fontSize: '0.65rem', letterSpacing: '0.2em', fontWeight: 800, color: 'rgba(255, 250, 240,0.75)' }}>NA MESA</Typography>
         {mistake ? (
-          <Typography sx={{ fontWeight: 800, color: '#ffd0d4', lineHeight: 1.25 }}>
+          <Typography sx={{ fontWeight: 800, color: '#ffc2dc', lineHeight: 1.25 }}>
             {mistake.cutterId === playerId
               ? 'OPS! Você se adiantou 🙈'
               : mine.length
                 ? `Era a sua vez! Você tinha ${mine.join(', ')} 😅`
                 : `OPS! ${mistake.cutterName} se adiantou 🙈`}
-            {mistake.coop ? ' · -1 enfeite' : ''}
+            {mistake.coop ? ' · menos uma taça' : ''}
           </Typography>
         ) : (
-          <Typography noWrap sx={{ fontWeight: 800, color: '#fff6dc', fontSize: '1.05rem' }}>
+          <Typography noWrap sx={{ fontWeight: 800, color: '#fffaf0', fontSize: '1.05rem' }}>
             {last ? `${nameOf(state, last.playerId)} jogou ${last.value}` : 'Vazia — quem tem a menor?'}
           </Typography>
         )}
-        <Typography sx={{ fontSize: '0.85rem', color: 'rgba(255,246,220,0.8)' }}>
+        <Typography sx={{ fontSize: '0.85rem', color: 'rgba(255, 250, 240,0.8)' }}>
           🃏 {left} {cardWord(left)} {left === 1 ? 'escondida' : 'escondidas'} na mesa toda
         </Typography>
       </Box>
@@ -437,7 +437,7 @@ function Status({
   playerId: string
   secondsToNextRound: number | null
 }) {
-  const title = (text: string, color: string = XMAS.goldLight) => (
+  const title = (text: string, color: string = NIGHT.goldLight) => (
     <Typography sx={{ fontFamily: TITLE_FONT, fontWeight: 700, fontSize: '2rem', lineHeight: 1.05, color }}>{text}</Typography>
   )
   const line = (text: string) => <Typography sx={{ color: 'var(--text-secondary)', fontSize: '1.05rem', mt: 0.5 }}>{text}</Typography>
@@ -448,7 +448,7 @@ function Status({
     return (
       <>
         <Typography sx={{ fontSize: '3rem', lineHeight: 1 }}>{won ? '🏆' : winnerName ? '👑' : '🫠'}</Typography>
-        {title(won ? 'Feliz Natal! Vocês venceram!' : winnerName ? `${winnerName} venceu!` : 'A árvore ficou pelada!', won ? XMAS.goldLight : XMAS.candy)}
+        {title(won ? state.winner === 'team' ? 'Feliz ano novo! Vocês venceram!' : 'Feliz ano novo! Você venceu!' : winnerName ? `${winnerName} venceu!` : 'Acabaram as taças!', won ? NIGHT.goldLight : NIGHT.pink)}
         {line(state.gameOverReason ?? 'Fim de jogo.')}
       </>
     )
@@ -456,8 +456,8 @@ function Status({
   if (isEliminated) {
     return (
       <>
-        <Typography sx={{ fontSize: '3rem', lineHeight: 1 }}>☃️</Typography>
-        {title('Você virou boneco de neve', '#bfe6ff')}
+        <Typography sx={{ fontSize: '3rem', lineHeight: 1 }}>🧊</Typography>
+        {title('Você foi buscar gelo', '#bdf1ff')}
         {line('Acompanhe o resto da partida pela TV.')}
       </>
     )
@@ -465,7 +465,7 @@ function Status({
   if (state.phase === 'waiting') {
     return (
       <>
-        <Typography sx={{ fontSize: '3rem', lineHeight: 1 }} className="animate-hop">⛄</Typography>
+        <Typography sx={{ fontSize: '3rem', lineHeight: 1 }} className="animate-hop">🧠</Typography>
         {title('Quase lá!')}
         {line('Aguardando o host distribuir as cartas.')}
       </>
@@ -479,7 +479,7 @@ function Status({
         {title(last ? 'Os 10 níveis!' : `Nível ${state.round} completo!`)}
         {line(
           last
-            ? 'Vocês leram a mente do Papai Noel!'
+            ? 'O prédio inteiro acendeu!'
             : `Nível ${state.round + 1}: ${state.round + 1} cartas para cada um${secondsToNextRound !== null ? ` em ${secondsToNextRound}s` : ''}…`,
         )}
       </>
@@ -489,7 +489,7 @@ function Status({
     return (
       <>
         <Typography sx={{ fontSize: '2.6rem', lineHeight: 1 }}>🤞</Typography>
-        {title('Mão vazia!', XMAS.pine)}
+        {title('Mão vazia!', NIGHT.green)}
         {line('Agora é torcer pelo resto da mesa.')}
       </>
     )

@@ -17,6 +17,7 @@ import {
 import { haptic, playerColor, playerLabel } from '../../games/utils'
 import HexMap from '../../games/cacada/HexMap'
 import MapLegend from '../../games/cacada/MapLegend'
+import TvSound from '../../games/cacada/TvSound'
 import { allowedHexes, clueAllows, mapMinWidth } from '../../games/cacada/rules'
 import type { CacadaState, Clue, LogEntry } from '../../games/cacada/types'
 import {
@@ -75,8 +76,10 @@ export default function CacadaGame() {
   const winner = seated.find((player) => player.id === state.winner_id) ?? null
 
   const allowed = useMemo(
-    () => (board && myClue && showMyClue ? allowedHexes(board, myClue) : new Set<string>()),
-    [board, myClue, showMyClue],
+    // Na TV nunca: ela pode estar aberta na conta de um jogador, e o
+    // destaque entregaria a pista dele para a sala inteira.
+    () => (board && myClue && showMyClue && !isTv ? allowedHexes(board, myClue) : new Set<string>()),
+    [board, isTv, myClue, showMyClue],
   )
 
   const selectedCell = selectedHex && board ? board.hexes[selectedHex] : null
@@ -113,7 +116,7 @@ export default function CacadaGame() {
       >
         <GameCard accent={ACCENT.main}>
           <Typography sx={{ color: 'var(--text-muted)', textAlign: 'center', py: 4 }}>
-            Aguardando o host iniciar a caçada.
+            Aguardando o host soltar o caramelo.
           </Typography>
         </GameCard>
       </GameShell>
@@ -127,10 +130,27 @@ export default function CacadaGame() {
       ? 'Penalidade'
       : `Vez de ${currentPlayer ? playerLabel(currentPlayer) : '—'}`
 
+  const pills = (
+    <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', justifyContent: 'center' }}>
+      <StatPill
+        label="Fase"
+        value={setupPending ? 'ABERTURA' : phase === 'ended' ? 'FIM' : 'CAÇADA'}
+        accent={ACCENT.main}
+        filled
+        size={isTv ? 'lg' : 'md'}
+      />
+      <StatPill label="Turno" value={turnLabel} accent={ACCENT.main} size={isTv ? 'lg' : 'md'} />
+      {!isTv && <StatPill label="Na mesa" value={seated.length} accent={ACCENT.main} size="md" />}
+      {state.advanced && (
+        <StatPill label="Modo" value="AVANÇADO" accent="var(--accent-red)" size={isTv ? 'lg' : 'md'} />
+      )}
+    </Box>
+  )
+
   return (
     <GameShell
       title="A CAÇADA"
-      tagline="A criatura está no único hexágono que satisfaz todas as pistas da mesa."
+      tagline={isTv ? undefined : "O caramelo fugiu dos fogos com a farofa. Ele está no único hexágono que bate com todas as pistas."}
       accent={ACCENT}
       roomCode={code}
       viewMode={viewMode}
@@ -139,24 +159,11 @@ export default function CacadaGame() {
       error={error}
       onBack={goBack}
       onToggleView={canToggleView ? toggleView : undefined}
-      maxWidth={isTv ? 1400 : 900}
-      headerExtra={
-        <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', justifyContent: 'center' }}>
-          <StatPill
-            label="Fase"
-            value={setupPending ? 'ABERTURA' : phase === 'ended' ? 'FIM' : 'CAÇADA'}
-            accent={ACCENT.main}
-            filled
-            size={isTv ? 'lg' : 'md'}
-          />
-          <StatPill label="Turno" value={turnLabel} accent={ACCENT.main} size={isTv ? 'lg' : 'md'} />
-          <StatPill label="Na mesa" value={seated.length} accent={ACCENT.main} size={isTv ? 'lg' : 'md'} />
-          {state.advanced && (
-            <StatPill label="Modo" value="AVANÇADO" accent="var(--accent-red)" size={isTv ? 'lg' : 'md'} />
-          )}
-        </Box>
-      }
+      maxWidth={isTv ? 1840 : 900}
+      headerExtra={isTv ? undefined : pills}
     >
+      {isTv && <TvSound found={isEnded && Boolean(winner)} moves={(state.log ?? []).length} />}
+
       {/* Sua pista — a informação mais importante da tela */}
       {!isTv && myClue && (
         <GameCard accent={ACCENT.main} highlight sx={{ mb: 2 }}>
@@ -206,99 +213,111 @@ export default function CacadaGame() {
         </GameCard>
       )}
 
-      {/* O tabuleiro */}
-      <GameCard
-        title="O MAPA"
-        hint={selectedHex ? `hexágono ${selectedHex}` : 'toque num hexágono'}
-        accent={ACCENT.main}
-        highlight
+      {/* Na TV o mapa inteiro fica à esquerda e a mesa à direita: ninguém rola a TV. */}
+      <Box
+        sx={
+          isTv
+            ? { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 520px', gap: 2, alignItems: 'start' }
+            : undefined
+        }
       >
-        <HexMap
-          map={board}
-          markers={markers}
-          order={order}
-          selectedHex={selectedHex}
-          onSelectHex={isTv ? undefined : (key) => setSelectedHex(key === selectedHex ? null : key)}
-          allowed={allowed}
-          solution={state.solution ?? null}
-          minWidth={isTv ? undefined : mapMinWidth(board.cols)}
-        />
+        {/* O tabuleiro */}
+        <GameCard
+          title="O MAPA"
+          hint={isTv ? 'o caramelo está em um só deles' : selectedHex ? `hexágono ${selectedHex}` : 'toque num hexágono'}
+          accent={ACCENT.main}
+          highlight
+        >
+          <HexMap
+            map={board}
+            markers={markers}
+            order={order}
+            selectedHex={selectedHex}
+            onSelectHex={isTv ? undefined : (key) => setSelectedHex(key === selectedHex ? null : key)}
+            allowed={allowed}
+            solution={state.solution ?? null}
+            minWidth={isTv ? undefined : mapMinWidth(board.cols)}
+            maxHeight={isTv ? 'calc(100vh - 380px)' : undefined}
+          />
 
-        <Box sx={{ mt: 2, pt: 2, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-          <MapLegend compact={!isTv} />
+          <Box sx={{ mt: 2, pt: 2, borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+            <MapLegend compact={!isTv} big={isTv} />
+          </Box>
+
+          {selectedCell && (
+            <Box
+              className="animate-pop-in"
+              sx={{
+                mt: 2,
+                p: 1.5,
+                borderRadius: 'var(--radius-md)',
+                background: 'rgba(255,255,255,0.04)',
+                display: 'flex',
+                gap: 1.5,
+                flexWrap: 'wrap',
+                alignItems: 'center',
+              }}
+            >
+              <Typography sx={{ fontFamily: 'var(--font-mono)', color: 'var(--accent-gold)' }}>
+                {selectedHex}
+              </Typography>
+              <Typography sx={{ color: 'var(--text-secondary)' }}>
+                {TERRAIN_LABELS[selectedCell.terrain]}
+                {selectedCell.animal && ` · território do ${ANIMAL_LABELS[selectedCell.animal]}`}
+                {selectedCell.structure &&
+                  ` · ${STRUCTURE_KIND_LABELS[selectedCell.structure.kind]} ${STRUCTURE_COLOR_LABELS[
+                    selectedCell.structure.color
+                  ].toLowerCase()}`}
+              </Typography>
+            </Box>
+          )}
+        </GameCard>
+
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: isTv ? '1fr' : { xs: '1fr', md: '1fr 1fr' },
+            gap: 2,
+            mt: isTv ? 0 : 2,
+          }}
+        >
+          {isTv && pills}
+          <GameCard title="CAÇADORES" hint="cada cor tem o seu canto" accent={ACCENT.main} index={1}>
+            <PlayerRoster
+              players={seated}
+              currentUserId={me?.user?.id}
+              accent={ACCENT.main}
+              describe={(player) => ({
+                highlight: player.id === currentPlayerId,
+                ready: player.id === state.winner_id,
+                status:
+                  player.id === state.winner_id
+                    ? '🏆 Achou o caramelo'
+                    : player.id === pendingPenaltyId
+                      ? 'Deve revelar um hexágono'
+                      : player.id === currentPlayerId
+                        ? 'Jogando agora'
+                        : 'Aguardando',
+                trailing: (
+                  <Box
+                    sx={{
+                      width: 18,
+                      height: 18,
+                      borderRadius: '50%',
+                      background: playerColor(player.id),
+                      border: '2px solid rgba(0,0,0,0.5)',
+                    }}
+                  />
+                ),
+              })}
+            />
+          </GameCard>
+
+          <GameCard title="O QUE JÁ ACONTECEU" accent={ACCENT.main} index={2}>
+            <ActionFeed log={state.log ?? []} players={seated} big={isTv} />
+          </GameCard>
         </Box>
 
-        {selectedCell && (
-          <Box
-            className="animate-pop-in"
-            sx={{
-              mt: 2,
-              p: 1.5,
-              borderRadius: 'var(--radius-md)',
-              background: 'rgba(255,255,255,0.04)',
-              display: 'flex',
-              gap: 1.5,
-              flexWrap: 'wrap',
-              alignItems: 'center',
-            }}
-          >
-            <Typography sx={{ fontFamily: 'var(--font-mono)', color: 'var(--accent-gold)' }}>
-              {selectedHex}
-            </Typography>
-            <Typography sx={{ color: 'var(--text-secondary)' }}>
-              {TERRAIN_LABELS[selectedCell.terrain]}
-              {selectedCell.animal && ` · território do ${ANIMAL_LABELS[selectedCell.animal]}`}
-              {selectedCell.structure &&
-                ` · ${STRUCTURE_KIND_LABELS[selectedCell.structure.kind]} ${STRUCTURE_COLOR_LABELS[
-                  selectedCell.structure.color
-                ].toLowerCase()}`}
-            </Typography>
-          </Box>
-        )}
-      </GameCard>
-
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' },
-          gap: 2,
-          mt: 2,
-        }}
-      >
-        <GameCard title="CAÇADORES" hint="a cor é o canto do hexágono" accent={ACCENT.main} index={1}>
-          <PlayerRoster
-            players={seated}
-            currentUserId={me?.user?.id}
-            accent={ACCENT.main}
-            describe={(player) => ({
-              highlight: player.id === currentPlayerId,
-              ready: player.id === state.winner_id,
-              status:
-                player.id === state.winner_id
-                  ? '🏆 Encontrou a criatura'
-                  : player.id === pendingPenaltyId
-                    ? 'Deve revelar um hexágono'
-                    : player.id === currentPlayerId
-                      ? 'Jogando agora'
-                      : 'Aguardando',
-              trailing: (
-                <Box
-                  sx={{
-                    width: 18,
-                    height: 18,
-                    borderRadius: '50%',
-                    background: playerColor(player.id),
-                    border: '2px solid rgba(0,0,0,0.5)',
-                  }}
-                />
-              ),
-            })}
-          />
-        </GameCard>
-
-        <GameCard title="O QUE JÁ ACONTECEU" accent={ACCENT.main} index={2}>
-          <ActionFeed log={state.log ?? []} players={seated} />
-        </GameCard>
       </Box>
 
       {/* Controles */}
@@ -323,7 +342,7 @@ export default function CacadaGame() {
           accent={ACCENT.main}
           lockedReason={
             phase === 'ended'
-              ? 'A caçada acabou.'
+              ? 'A caçada acabou. O caramelo ganhou carinho.'
               : pendingPenaltyId && !iOwePenalty
                 ? `Aguardando ${penaltyPlayer ? playerLabel(penaltyPlayer) : 'alguém'} revelar um hexágono.`
                 : !isMyTurn && !iOwePenalty
@@ -445,11 +464,11 @@ export default function CacadaGame() {
       <ResultOverlay
         open={isEnded && Boolean(winner)}
         tone="win"
-        sigil="🐾"
-        title="CRIATURA ENCONTRADA"
+        sigil="🐶"
+        title="ACHARAM O CARAMELO"
         subtitle={
           winner
-            ? `${playerLabel(winner)} localizou o esconderijo em ${state.solution ?? '—'}.`
+            ? `${playerLabel(winner)} achou o fujão no hexágono ${state.solution ?? '—'}. Da farofa, só sobrou o pote.`
             : undefined
         }
       />
@@ -458,7 +477,7 @@ export default function CacadaGame() {
 }
 
 /** Histórico das jogadas — é dele que sai metade da dedução. */
-function ActionFeed({ log, players }: { log: LogEntry[]; players: Player[] }) {
+function ActionFeed({ log, players, big }: { log: LogEntry[]; players: Player[]; big: boolean }) {
   const nameOf = (id: number) => {
     const player = players.find((item) => item.id === id)
     return player ? playerLabel(player) : `#${id}`
@@ -470,7 +489,7 @@ function ActionFeed({ log, players }: { log: LogEntry[]; players: Player[] }) {
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75, maxHeight: 300, overflowY: 'auto' }}>
-      {[...log].reverse().map((entry, index) => (
+      {[...log].reverse().slice(0, big ? 3 : undefined).map((entry, index) => (
         <Box
           key={index}
           className="stagger-in"
@@ -482,7 +501,7 @@ function ActionFeed({ log, players }: { log: LogEntry[]; players: Player[] }) {
             p: 1,
             borderRadius: 'var(--radius-sm)',
             background: index === 0 ? 'rgba(255,255,255,0.05)' : 'transparent',
-            fontSize: '0.85rem',
+            fontSize: big ? '1.35rem' : '0.85rem',
           }}
         >
           <Box component="span" sx={{ fontFamily: 'var(--font-mono)', color: 'var(--accent-gold)', flexShrink: 0 }}>

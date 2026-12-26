@@ -9,7 +9,9 @@ import PhaseFlourish from '../halloween/framework/PhaseFlourish'
 import { ViewBoundary } from '../halloween/framework/ViewBoundary'
 import { HALLOWEEN_REGISTRY } from '../halloween/registry'
 import { CAMEOS, CAMEO_INFO, triggerScare } from '../halloween/scare'
-import type { Cameo } from '../halloween/scare'
+import type { LiveCameo } from '../halloween/scare'
+import { testCountdown } from '../virada/clock'
+import { launchFireworks } from '../virada/fireworks'
 import { SEASON_SLUGS } from '../season'
 
 /**
@@ -69,7 +71,7 @@ export default function Preview() {
   const [view, setView] = useState(initial.view)
   const [step, setStep] = useState(initial.step)
   const [auto, setAuto] = useState(initial.auto)
-  const [cameo, setCameo] = useState<Cameo>('cookie')
+  const [cameo, setCameo] = useState<LiveCameo>('caramelo')
   const game = HALLOWEEN_REGISTRY[slug]
   const players = useMemo(() => previewPlayers(count), [count])
 
@@ -140,7 +142,7 @@ export default function Preview() {
           flexWrap: 'wrap',
           px: 2,
           py: 1,
-          background: 'rgba(3, 8, 16, 0.92)',
+          background: 'rgba(4, 4, 18, 0.92)',
           borderBottom: '1px solid var(--border-medium)',
           fontSize: '0.85rem',
           '& select, & button, & input': { font: 'inherit', fontSize: '0.85rem' },
@@ -172,12 +174,17 @@ export default function Preview() {
         <label>
           <input type="checkbox" checked={auto} onChange={(event) => setAuto(event.target.checked)} /> auto
         </label>
-        <select value={cameo} onChange={(event) => setCameo(event.target.value as Cameo)} aria-label="visita de Natal">
+        <select value={cameo} onChange={(event) => setCameo(event.target.value as LiveCameo)} aria-label="visita da TV">
           {CAMEOS.map((kind) => (
             <option key={kind} value={kind}>{CAMEO_INFO[kind].icon} {CAMEO_INFO[kind].label}</option>
           ))}
         </select>
         <button type="button" onClick={() => triggerScare(cameo, { name: players[0]?.name })}>testar visita</button>
+        <span>🎆</span>
+        <button type="button" onClick={() => launchFireworks()}>rojão</button>
+        <button type="button" onClick={() => launchFireworks({ size: 'big' })}>salva</button>
+        <button type="button" onClick={() => launchFireworks({ size: 'finale' })}>finale</button>
+        <button type="button" onClick={testCountdown}>🥂 contagem</button>
       </Box>
 
       <Box sx={{ flex: 1, position: 'relative', ...(viewer ? { maxWidth: 430, width: '100%', mx: 'auto', borderInline: '1px dashed var(--border-medium)' } : {}) }}>

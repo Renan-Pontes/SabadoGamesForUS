@@ -3,7 +3,8 @@ import { Box, Button, TextField, Typography } from '@mui/material'
 import { GRACE_MS, nameOf } from '../../engine/helpers'
 import type { HalloweenViewProps } from '../../engine/types'
 import { useCountdown, useServerNow } from '../../framework/clockHooks'
-import { XMAS_COLORS, withAlpha } from '../../ui'
+import { FESTIVE_ROUND_FONT, VIRADA_COLORS, withAlpha } from '../../ui'
+import { Lantern, STAMP } from './Decor'
 import { MAX_FACT_CHARS, cleanFact, entryProblem, factLength, finalAwards, readEntry, votersOf, type DvCard, type DvState } from './engine'
 import { meta } from './meta'
 import './duas.css'
@@ -27,16 +28,18 @@ import {
 
 /**
  * Celular do "Duas Verdades, Uma Mentira" — a sua mão. Na escrita, três
- * cartinhas (com ideias para começar a frase) e o botão 🤥 para marcar a
+ * frases (com ideias para começar a frase) e o botão 🤥 para marcar a
  * mentira; na vez dos outros, três botões grandes; na sua vez, as suas
  * frases com a mentira marcada (cara de paisagem!); depois, o que aconteceu.
  */
 
 const ACCENT = meta.accent
-const RED = XMAS_COLORS.red
-const GREEN = XMAS_COLORS.pine
-const PAPER = 'linear-gradient(160deg, #fffaf0 0%, #fff6dc 60%, #f6e7c8 100%)'
-const INK = '#2b1608'
+const RED = VIRADA_COLORS.pink
+const GREEN = VIRADA_COLORS.green
+const PAPER = 'linear-gradient(160deg, #ffffff 0%, #fff9ec 60%, #f6e8c8 100%)'
+const INK = '#1d1440'
+/** O selo com a letra (ou o número) da frase. */
+const SEAL = '#e0562c'
 
 type Props = HalloweenViewProps<DvState>
 
@@ -52,7 +55,7 @@ export default function Phone(props: Props) {
 
 function Header({ state, now, grace }: { state: DvState; now: () => number; grace: boolean }) {
   const { seconds } = useCountdown(state.deadline, now, grace ? GRACE_MS : 0)
-  const label = state.phase === 'write' ? 'SUAS CARTINHAS' : `VEZ ${state.round}/${state.totalRounds}`
+  const label = state.phase === 'write' ? 'SUAS FRASES' : `VEZ ${state.round}/${state.totalRounds}`
   const clock = seconds === null ? null : seconds >= 60 ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}` : String(seconds)
   return (
     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
@@ -84,7 +87,7 @@ const BIG_BUTTON = {
   '&:hover': { background: ACCENT.light },
 } as const
 
-/** Uma cartinha (só leitura): papel creme, número e, se for o caso, o selo da mentira. */
+/** Uma frase (só leitura): papel claro, número e, se for o caso, o selo da mentira. */
 function PaperCard({ label, text, lie, dim = false }: { label: string; text: string; lie: boolean; dim?: boolean }) {
   return (
     <Box
@@ -97,13 +100,13 @@ function PaperCard({ label, text, lie, dim = false }: { label: string; text: str
         borderRadius: 'var(--radius-lg)',
         background: PAPER,
         color: INK,
-        border: `3px solid ${lie ? RED : withAlpha(ACCENT.main, 0.7)}`,
+        border: `3px solid ${lie ? STAMP : withAlpha(ACCENT.main, 0.7)}`,
         opacity: dim ? 0.7 : 1,
       }}
     >
-      <Box sx={{ flexShrink: 0, width: 32, height: 32, borderRadius: '50%', display: 'grid', placeItems: 'center', background: RED, color: '#fff6dc', fontWeight: 900 }}>{label}</Box>
-      <Typography sx={{ flex: 1, minWidth: 0, fontWeight: 700, fontSize: '1.08rem', lineHeight: 1.25, overflowWrap: 'anywhere' }}>{text}</Typography>
-      {lie && <Typography sx={{ flexShrink: 0, fontWeight: 900, color: RED, fontSize: '0.95rem' }}>🤥 MENTIRA</Typography>}
+      <Box sx={{ flexShrink: 0, width: 32, height: 32, borderRadius: '50%', display: 'grid', placeItems: 'center', background: lie ? STAMP : SEAL, color: '#ffffff', fontWeight: 900 }}>{label}</Box>
+      <Typography sx={{ flex: 1, minWidth: 0, color: INK, fontWeight: 700, fontSize: '1.08rem', lineHeight: 1.25, overflowWrap: 'anywhere' }}>{text}</Typography>
+      {lie && <Typography sx={{ flexShrink: 0, fontWeight: 900, color: STAMP, fontSize: '0.95rem' }}>🤥 MENTIRA</Typography>}
     </Box>
   )
 }
@@ -142,9 +145,11 @@ function WritePanel({ state, me, code, myInput, send, now }: Props) {
       <Box>
         <Header state={state} now={now} grace />
         <Box sx={{ textAlign: 'center', mb: 1.5 }}>
-          <Typography sx={{ fontSize: '2.6rem', lineHeight: 1 }}>🧦🎁</Typography>
-          <Typography sx={{ color: ACCENT.main, fontWeight: 900, fontSize: '1.35rem', mt: 0.5 }}>Cartinhas na meia!</Typography>
-          <Typography sx={{ color: 'var(--text-secondary)' }}>Na sua vez, a TV lê para a mesa. Segura a cara de paisagem 😐</Typography>
+          <Box sx={{ display: 'flex', justifyContent: 'center', pt: 1 }}>
+            <Lantern color={ACCENT.main} lit size={64} />
+          </Box>
+          <Typography sx={{ color: ACCENT.main, fontWeight: 900, fontSize: '1.35rem', mt: 0.5 }}>Lanterna acesa!</Typography>
+          <Typography sx={{ color: 'var(--text-secondary)' }}>Na sua vez, as três vão para a TV. Segura a cara de paisagem 😐</Typography>
         </Box>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           {sentEntry.facts.map((fact, index) => (
@@ -161,7 +166,7 @@ function WritePanel({ state, me, code, myInput, send, now }: Props) {
           }}
           sx={{ mt: 1.5, minHeight: 52, fontWeight: 700, textTransform: 'none', fontSize: '1.05rem' }}
         >
-          ✏️ Editar cartinhas
+          ✏️ Editar frases
         </Button>
         <Waiting done={state.acted.length} total={state.roster.length} verb="prontos" />
       </Box>
@@ -189,13 +194,13 @@ function WritePanel({ state, me, code, myInput, send, now }: Props) {
                 borderRadius: 'var(--radius-lg)',
                 background: PAPER,
                 color: INK,
-                border: `3px solid ${isLie ? RED : focus === index ? ACCENT.main : 'transparent'}`,
+                border: `3px solid ${isLie ? STAMP : focus === index ? ACCENT.main : 'transparent'}`,
                 boxShadow: isLie ? `0 0 18px ${RED}66` : '0 4px 14px rgba(0, 0, 0, 0.3)',
               }}
             >
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
-                <Typography sx={{ fontWeight: 900, color: '#7a2a1a', fontSize: '0.95rem' }}>✉️ Cartinha {index + 1}</Typography>
-                <Box component="span" sx={{ fontSize: '0.85rem', fontWeight: 700, color: length >= MAX_FACT_CHARS - 8 ? RED : '#7a5a3a' }}>
+                <Typography sx={{ fontWeight: 900, color: '#a3381a', fontSize: '0.95rem' }}>🐟 Frase {index + 1}</Typography>
+                <Box component="span" sx={{ fontSize: '0.85rem', fontWeight: 700, color: length >= MAX_FACT_CHARS - 8 ? STAMP : '#6a5b86' }}>
                   {length}/{MAX_FACT_CHARS}
                 </Box>
               </Box>
@@ -211,13 +216,13 @@ function WritePanel({ state, me, code, myInput, send, now }: Props) {
                   facts[index] = limitFact(event.target.value.replace(/\n/g, ' '))
                   update({ ...draft, facts })
                 }}
-                placeholder={index === 0 ? 'Ex.: Já comi um panetone inteiro sozinho' : index === 1 ? 'Outra coisa sobre você…' : 'Mais uma…'}
+                placeholder={index === 0 ? 'Ex.: Já fiz carinho numa capivara' : index === 1 ? 'Outra coisa sobre você…' : 'Mais uma…'}
                 autoComplete="off"
                 slotProps={{ htmlInput: { enterKeyHint: 'next', 'aria-label': `Frase ${index + 1}` } }}
                 sx={{
                   '& .MuiInputBase-root': { background: '#ffffff', color: INK, borderRadius: 2 },
                   '& .MuiInputBase-input': { fontSize: '1.08rem', fontWeight: 600, color: INK },
-                  '& .MuiInputBase-input::placeholder': { color: '#8a6a4a', opacity: 1 },
+                  '& .MuiInputBase-input::placeholder': { color: '#7d7296', opacity: 1 },
                 }}
               />
               <Button
@@ -234,13 +239,13 @@ function WritePanel({ state, me, code, myInput, send, now }: Props) {
                   textTransform: 'none',
                   fontSize: '1rem',
                   borderWidth: 2,
-                  color: isLie ? '#fff6dc' : '#7a2a1a',
-                  background: isLie ? RED : 'transparent',
-                  borderColor: isLie ? RED : '#c9a77c',
-                  '&:hover': { background: isLie ? RED : `${RED}18`, borderWidth: 2 },
+                  color: isLie ? '#ffffff' : '#a3134a',
+                  background: isLie ? STAMP : 'transparent',
+                  borderColor: isLie ? STAMP : '#b9b0cc',
+                  '&:hover': { background: isLie ? STAMP : `${STAMP}18`, borderWidth: 2 },
                 }}
               >
-                {isLie ? '🤥 Esta é a MENTIRA' : '✓ Verdade — tocar se for a mentira'}
+                {isLie ? '🤥 Esta é a MENTIRA' : '🤥 Marcar como mentira'}
               </Button>
             </Box>
           )
@@ -249,7 +254,7 @@ function WritePanel({ state, me, code, myInput, send, now }: Props) {
 
       <Box sx={{ mt: 2 }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
-          <Typography sx={{ fontWeight: 800, color: 'var(--text-secondary)' }}>💡 Sem ideia? Toque para começar a cartinha {focus + 1}:</Typography>
+          <Typography sx={{ fontWeight: 800, color: 'var(--text-secondary)' }}>💡 Sem ideia? Toque para começar a frase {focus + 1}:</Typography>
         </Box>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
           {ideas.map((idea) => (
@@ -264,7 +269,7 @@ function WritePanel({ state, me, code, myInput, send, now }: Props) {
                 update({ ...draft, facts })
                 buzz(15)
               }}
-              sx={{ textTransform: 'none', borderRadius: 999, fontWeight: 600, borderColor: 'var(--border-medium)', lineHeight: 1.2, py: 0.6 }}
+              sx={{ textTransform: 'none', borderRadius: 999, fontWeight: 600, borderColor: 'var(--border-medium)', background: 'rgba(12, 14, 48, 0.88)', lineHeight: 1.2, py: 0.6 }}
             >
               {idea}…
             </Button>
@@ -277,7 +282,7 @@ function WritePanel({ state, me, code, myInput, send, now }: Props) {
 
       <Typography sx={{ mt: 2, textAlign: 'center', fontWeight: 800, color: problem ? 'var(--text-secondary)' : GREEN }}>{problemText(problem)}</Typography>
       <Button fullWidth variant="contained" disabled={problem !== null} onClick={submit} sx={{ ...BIG_BUTTON, mt: 1 }}>
-        {sentEntry ? '💾 Salvar cartinhas' : '🎁 Pôr na meia (enviar)'}
+        {sentEntry ? '💾 Salvar frases' : '🏮 Enviar as três'}
       </Button>
       {sentEntry && (
         <Button
@@ -308,7 +313,7 @@ function MyTurnPanel({ state, mine, now }: Props) {
         <Typography className="dv-wiggle" sx={{ fontSize: '3.4rem', lineHeight: 1 }}>
           🎤
         </Typography>
-        <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2.2rem', lineHeight: 1.1, color: ACCENT.main }}>É a sua vez!</Typography>
+        <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '2.2rem', lineHeight: 1.1, color: ACCENT.main }}>É a sua vez!</Typography>
         <Typography sx={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Faça cara de paisagem 😐 e defenda as três. Você não vota.</Typography>
       </Box>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -371,16 +376,16 @@ function VoteButton({ card, selected, onPick }: { card: DvCard; selected: boolea
         lineHeight: 1.25,
         borderWidth: 3,
         borderRadius: 'var(--radius-lg)',
-        borderColor: selected ? RED : ACCENT.main,
+        borderColor: selected ? STAMP : ACCENT.main,
         color: INK,
-        background: selected ? 'linear-gradient(160deg, #fff1ec 0%, #ffd2c8 100%)' : PAPER,
+        background: selected ? 'linear-gradient(160deg, #fff0f5 0%, #ffd3e2 100%)' : PAPER,
         boxShadow: selected ? `0 0 22px ${RED}88` : '0 4px 14px rgba(0, 0, 0, 0.3)',
-        '&:hover': { background: selected ? 'linear-gradient(160deg, #fff1ec 0%, #ffd2c8 100%)' : PAPER, borderWidth: 3 },
+        '&:hover': { background: selected ? 'linear-gradient(160deg, #fff0f5 0%, #ffd3e2 100%)' : PAPER, borderWidth: 3 },
       }}
     >
       <Box
         component="span"
-        sx={{ flexShrink: 0, width: 44, height: 44, borderRadius: '50%', display: 'grid', placeItems: 'center', fontWeight: 900, fontSize: '1.4rem', background: RED, color: '#fff6dc', border: `3px solid ${XMAS_COLORS.gold}` }}
+        sx={{ flexShrink: 0, width: 44, height: 44, borderRadius: '50%', display: 'grid', placeItems: 'center', fontWeight: 900, fontSize: '1.4rem', background: selected ? STAMP : SEAL, color: '#ffffff', border: '3px solid #ffffff' }}
       >
         {cardLetter(card.id)}
       </Box>
@@ -413,7 +418,7 @@ function RevealPanel({ state, players, me, now }: Props) {
         <Typography className="hw-pulse" sx={{ fontSize: '4rem', lineHeight: 1, mt: 3 }}>
           🥁
         </Typography>
-        <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2.2rem', lineHeight: 1.1, mt: 2 }}>Olhe a TV!</Typography>
+        <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '2.2rem', lineHeight: 1.1, mt: 2 }}>Olhe a TV!</Typography>
         <Typography sx={{ color: 'var(--text-secondary)', mt: 1 }}>E a mentira é…</Typography>
       </Box>
     )
@@ -433,7 +438,7 @@ function RevealPanel({ state, players, me, now }: Props) {
     const fooled = reveal.fooled.length
     icon = fooled && !reveal.right.length ? '🤥' : fooled ? '😏' : '😅'
     title = !fooled ? 'Ninguém caiu…' : !reveal.right.length ? 'Enganou todo mundo!' : `Você enganou ${fooled}!`
-    detail = fooled ? (reveal.right.length ? `${namesOf(players, reveal.right)} ${reveal.right.length > 1 ? 'farejaram' : 'farejou'} a mentira.` : 'Mente melhor que o Papai Noel!') : 'A mesa te conhece bem demais.'
+    detail = fooled ? (reveal.right.length ? `${namesOf(players, reveal.right)} ${reveal.right.length > 1 ? 'farejaram' : 'farejou'} a mentira.` : 'Isso é talento ou é treino?') : 'A mesa te conhece bem demais.'
   } else if (myVote === undefined) {
     icon = '😴'
     title = 'Você não votou'
@@ -445,14 +450,14 @@ function RevealPanel({ state, players, me, now }: Props) {
   } else {
     icon = '🤦'
     title = 'Caiu na lorota!'
-    detail = `Você votou na ${cardLetter(myVote)} — era verdade!`
+    detail = `Você votou na ${cardLetter(myVote)}, e era verdade!`
   }
 
   return (
     <Box sx={{ textAlign: 'center' }}>
       <Header state={state} now={now} grace={false} />
       <Typography sx={{ fontSize: '3.6rem', lineHeight: 1 }}>{icon}</Typography>
-      <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2.1rem', lineHeight: 1.1, mt: 1, color: right || (isAuthor && reveal.fooled.length) ? ACCENT.main : 'var(--text-primary)' }}>
+      <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '2.1rem', lineHeight: 1.1, mt: 1, color: right || (isAuthor && reveal.fooled.length) ? ACCENT.main : 'var(--text-primary)' }}>
         {title}
       </Typography>
       <Typography sx={{ color: 'var(--text-secondary)', mt: 0.75 }}>{detail}</Typography>
@@ -463,7 +468,7 @@ function RevealPanel({ state, players, me, now }: Props) {
           <PaperCard label={cardLetter(lie.id)} text={lie.text} lie />
         </Box>
       )}
-      <Typography sx={{ color: 'var(--text-muted)', mt: 2 }}>Olhe a TV 📺</Typography>
+      <Typography sx={{ color: 'var(--text-muted)', mt: 2 }}>Olhe a TV 📺🎆</Typography>
     </Box>
   )
 }
@@ -480,9 +485,9 @@ function FinalPanel({ state, players, me }: Props) {
   const found = state.rightTotal?.[String(me.id)] ?? 0
   return (
     <Box sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2.4rem', lineHeight: 1 }}>Fim das histórias</Typography>
+      <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '2.4rem', lineHeight: 1 }}>Fim das histórias</Typography>
       {!state.queue.length ? (
-        <Typography sx={{ fontSize: '1.2rem', fontWeight: 700 }}>Ninguém escreveu as cartinhas… 🤐</Typography>
+        <Typography sx={{ fontSize: '1.2rem', fontWeight: 700 }}>Ninguém escreveu nada… 🤐</Typography>
       ) : (
         <>
           {mine && (
@@ -495,7 +500,7 @@ function FinalPanel({ state, players, me }: Props) {
             <Stat icon="🎯" value={found} label={found === 1 ? 'mentira achada' : 'mentiras achadas'} />
           </Box>
           <Box sx={{ p: 2, borderRadius: 'var(--radius-lg)', border: `2px solid ${ACCENT.main}` }}>
-            <Typography sx={{ color: 'var(--text-muted)' }}>🏆 Campeão da lareira</Typography>
+            <Typography sx={{ color: 'var(--text-muted)' }}>🏆 Campeão da fogueira</Typography>
             <Typography sx={{ fontWeight: 800, fontSize: '1.3rem' }}>{awards.champions.length ? namesOf(players, awards.champions) : 'Ninguém'}</Typography>
           </Box>
           {awards.bestLie && (
@@ -515,7 +520,7 @@ function FinalPanel({ state, players, me }: Props) {
 
 function Stat({ icon, value, label }: { icon: string; value: number; label: string }) {
   return (
-    <Box sx={{ flex: 1, p: 1.5, borderRadius: 'var(--radius-lg)', background: 'rgba(255, 255, 255, 0.05)', border: '2px solid var(--border-medium)' }}>
+    <Box sx={{ flex: 1, p: 1.5, borderRadius: 'var(--radius-lg)', background: 'rgba(12, 14, 48, 0.82)', border: '2px solid var(--border-medium)' }}>
       <Typography sx={{ fontSize: '1.6rem', lineHeight: 1 }}>{icon}</Typography>
       <Typography sx={{ fontFamily: 'var(--font-numeric)', fontSize: '2.2rem', lineHeight: 1.1, color: ACCENT.main }}>{value}</Typography>
       <Typography sx={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>{label}</Typography>

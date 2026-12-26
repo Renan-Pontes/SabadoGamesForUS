@@ -11,21 +11,21 @@ import {
 } from './content'
 
 /**
- * 🎁 Fábrica de Presentes — dois times de elfos montando presentes na esteira.
+ * 🎇 Fábrica de Fogos — dois times montando fogos na esteira.
  *
  *   brief (10–15 s: times, peças novas, imprevisto) ──► play (2–4 min) ──► tally (9 s) ──► brief…
  *                                                                              └── última rodada ──► final (over)
  *
- * Cada time tem UM presente na bancada (o pedido da vez) e as peças estão
+ * Cada time tem UM fogo na bancada (o pedido da vez) e as peças estão
  * espalhadas pelos celulares do time: cada tipo de peça está na mão de UMA
- * pessoa só. Tocar numa peça põe ela no presente do time:
+ * pessoa só. Tocar numa peça põe ela no fogo do time:
  * - é a próxima etapa → entra (e puxa as que estavam esperando);
  * - é de uma etapa mais adiante do MESMO pedido → espera 5 s em cima da
  *   bancada (rede lenta não pune); se a etapa anterior não chegar a tempo, cai
  *   e vira bagunça;
- * - já está no presente → ignorada (toque repetido não pune);
- * - acabou de ir para o trenó / acabou de expirar → ignorada (toque atrasado);
- * - não faz parte do pedido → BAGUNÇA: o presente vai pro lixo, −5 pontos, o
+ * - já está no fogo → ignorada (toque repetido não pune);
+ * - acabou de ir para a balsa / acabou de expirar → ignorada (toque atrasado);
+ * - não faz parte do pedido → BAGUNÇA: o fogo vai pro lixo, −5 pontos, o
  *   pedido recomeça do zero (o relógio dele continua).
  *
  * Latência: o celular manda a FILA dos seus toques ainda não vistos, cada um
@@ -48,10 +48,10 @@ export const TALLY_SECONDS = 9
 export const HOLD_MS = 5000
 /** O pedido só sai da bancada este tempo depois do relógio dele zerar (toque na rede ainda vale). */
 export const LATE_MS = 1500
-/** Depois que um presente sai (trenó ou expirou), toque atrasado com peça dele é ignorado. */
+/** Depois que um fogo sai (balsa ou expirou), toque atrasado com peça dele é ignorado. */
 export const LATE_TAP_WINDOW_MS = 4000
 export const MESS_PENALTY = 5
-/** Pontos por etapa do presente. */
+/** Pontos por etapa do fogo. */
 export const POINTS_PER_STEP = 10
 /** Bônus de quem entrega com mais da metade do tempo sobrando. */
 export const FAST_BONUS = 10
@@ -89,7 +89,7 @@ export type Held = { p: string; by: number; until: number }
 
 /**
  * ok = entrou · wait = esperando a etapa anterior · mess = bagunça ·
- * dup = já estava no presente · late = o presente já tinha saído · drop = caiu (esperou demais)
+ * dup = já estava no fogo · late = o fogo já tinha saído · drop = caiu (esperou demais)
  */
 export type TapResult = 'ok' | 'wait' | 'mess' | 'dup' | 'late' | 'drop'
 
@@ -106,14 +106,14 @@ export type Team = {
   timeMul: number
   score: number
   order: Order | null
-  /** Quantas etapas do pedido já estão no presente. */
+  /** Quantas etapas do pedido já estão no fogo. */
   placed: number
   held: Held[]
   startedAt: number
   expiresAt: number
   line: RoundLine
-  /** Presentes entregues na partida inteira. */
-  sleigh: number
+  /** Fogos entregues na partida inteira. */
+  shipped: number
   lastGone: { parts: string[]; at: number } | null
   flash: Flash | null
   log: LogEntry[]
@@ -121,7 +121,7 @@ export type Team = {
 
 export type Hand = { team: TeamId; parts: string[] }
 
-/** [peças colocadas, bagunças, laços colocados, presentes fechados] */
+/** [peças colocadas, bagunças, pavios colocados, fogos fechados] */
 export type PlayerStats = [number, number, number, number]
 
 export type HistoryLine = { round: number; chaos: ChaosId | null; lines: RoundLine[] }
@@ -198,9 +198,9 @@ export function orderAt(seed: number, index: number, active: readonly string[], 
     const coin = rng()
     const roll = rng()
     if (!pool.length) continue
-    if (cat === 'laco' && chaos === 'sem-laco') continue
+    if (cat === 'pavio' && chaos === 'sem-pavio') continue
     const liked = who.likes.find((id) => pool.includes(id))
-    if (cat === 'laco' || cat === 'etiqueta') {
+    if (cat === 'pavio' || cat === 'selo') {
       if (who.skip?.includes(cat)) continue
       if (!liked && coin < 0.35) continue
     }
@@ -221,7 +221,7 @@ export function orderSeconds(order: Order, timeMul: number, chaos: ChaosId | nul
   return Math.round(base * timeMul * (chaos === 'pressa' ? 0.7 : 1))
 }
 
-/** Pontos de um presente entregue. */
+/** Pontos de um fogo entregue. */
 export function giftPoints(order: Order, fast: boolean, chaos: ChaosId | null): number {
   const base = POINTS_PER_STEP * order.parts.length + (fast ? FAST_BONUS : 0)
   const vip = order.vip ? 2 : 1
@@ -242,7 +242,7 @@ export function holderOf(state: FpState, team: Team, part: string): number | nul
   return team.members.find((id) => handOf(state, id).includes(part)) ?? null
 }
 
-/** A peça que o presente do time precisa agora (null sem pedido). */
+/** A peça que o fogo do time precisa agora (null sem pedido). */
 export function nextPart(team: Team): string | null {
   return team.order?.parts[team.placed] ?? null
 }
@@ -381,7 +381,7 @@ function place(state: FpState, team: Team, part: string, by: number) {
   team.placed += 1
   const stats = statsOf(state, by)
   stats[0] += 1
-  if (PART_BY_ID[part]?.cat === 'laco') stats[2] += 1
+  if (PART_BY_ID[part]?.cat === 'pavio') stats[2] += 1
 }
 
 /** Peças que estavam esperando entram quando chega a vez delas. */
@@ -403,14 +403,14 @@ function deliverIfDone(state: FpState, team: Team, now: number, by: number) {
   const points = giftPoints(order, fast, state.chaos)
   team.score += points
   team.line = { ...team.line, done: team.line.done + 1, points: team.line.points + points }
-  team.sleigh += 1
+  team.shipped += 1
   statsOf(state, by)[3] += 1
   team.lastGone = { parts: [...order.parts], at: now }
   team.flash = { kind: 'done', at: now, points, emoji: order.emoji, parts: [...order.parts], by }
   benchNext(state, team, now, order.n + 1)
 }
 
-/** Bagunça: o presente (e o que esperava) vai pro lixo; o pedido recomeça. */
+/** Bagunça: o fogo (e o que esperava) vai pro lixo; o pedido recomeça. */
 function mess(state: FpState, team: Team, now: number, by: number, part: string) {
   const order = team.order
   const parts = order ? [...order.parts.slice(0, team.placed), ...team.held.map((held) => held.p), part] : [part]
@@ -419,7 +419,7 @@ function mess(state: FpState, team: Team, now: number, by: number, part: string)
   team.score -= MESS_PENALTY
   team.line = { ...team.line, mess: team.line.mess + 1, points: team.line.points - MESS_PENALTY }
   statsOf(state, by)[1] += 1
-  team.flash = { kind: 'mess', at: now, points: -MESS_PENALTY, emoji: order?.emoji ?? '🎁', parts, by }
+  team.flash = { kind: 'mess', at: now, points: -MESS_PENALTY, emoji: order?.emoji ?? '🎇', parts, by }
 }
 
 /** Um toque na peça `tap.p` (rascunho). */
@@ -621,7 +621,7 @@ export const engine: HalloweenEngine<FpState> = {
       startedAt: ctx.now,
       expiresAt: ctx.now,
       line: { ...EMPTY_LINE },
-      sleigh: 0,
+      shipped: 0,
       lastGone: null,
       flash: null,
       log: [],
@@ -697,10 +697,10 @@ export function winningTeam(state: Pick<FpState, 'teams' | 'coop'>): TeamId | nu
   return a.score > b.score ? a.id : b.id
 }
 
-/** Estrelas do modo cooperativo: presentes por minuto jogado. */
+/** Estrelas do modo cooperativo: fogos por minuto jogado. */
 export function coopStars(state: Pick<FpState, 'teams' | 'roundMs' | 'history'>): number {
   const minutes = ((state.roundMs || 60_000) / 60_000) * Math.max(1, state.history?.length ?? 0)
-  const gifts = state.teams?.[0]?.sleigh ?? 0
+  const gifts = state.teams?.[0]?.shipped ?? 0
   const rate = gifts / minutes
   if (rate >= 3) return 3
   if (rate >= 2) return 2
@@ -708,7 +708,7 @@ export function coopStars(state: Pick<FpState, 'teams' | 'roundMs' | 'history'>)
   return 0
 }
 
-export type Award = { key: 'relampago' | 'bagunca' | 'laco' | 'fecha'; icon: string; title: string; ids: number[]; count: number; unit: string }
+export type Award = { key: 'relampago' | 'bagunca' | 'pavio' | 'fecha'; icon: string; title: string; ids: number[]; count: number; unit: string }
 
 function topBy(state: FpState, index: number): { ids: number[]; count: number } {
   const count = Math.max(0, ...state.roster.map((id) => state.stats?.[String(id)]?.[index] ?? 0))
@@ -719,10 +719,11 @@ function topBy(state: FpState, index: number): { ids: number[]; count: number } 
 /** Os prêmios do fim (só os que alguém ganhou). */
 export function awards(state: FpState): Award[] {
   const list: Award[] = [
-    { key: 'relampago', icon: '⚡', title: 'Embrulhador relâmpago', ...topBy(state, 0), unit: 'peças' },
-    { key: 'laco', icon: '🎀', title: 'Laço de ouro', ...topBy(state, 2), unit: 'laços' },
-    { key: 'fecha', icon: '📦', title: 'Fecha-pacote', ...topBy(state, 3), unit: 'presentes fechados' },
-    { key: 'bagunca', icon: '🌀', title: 'Mestre da bagunça', ...topBy(state, 1), unit: 'bagunças' },
+    { key: 'relampago', icon: '⚡', title: 'Dedo de foguete', ...topBy(state, 0), unit: 'peça(s)' },
+    { key: 'pavio', icon: '🧨', title: 'Pavio de ouro', ...topBy(state, 2), unit: 'pavio(s)' },
+    { key: 'fecha', icon: '🎆', title: 'Fecha o show', ...topBy(state, 3), unit: 'fogo(s)' },
+    { key: 'bagunca', icon: '🌀', title: 'Mestre da bagunça', ...topBy(state, 1), unit: 'bagunça(s)' },
   ]
-  return list.filter((award) => award.ids.length > 0)
+  // "1 peça", "3 peças".
+  return list.filter((award) => award.ids.length > 0).map((award) => ({ ...award, unit: award.unit.replace('(s)', award.count === 1 ? '' : 's') }))
 }

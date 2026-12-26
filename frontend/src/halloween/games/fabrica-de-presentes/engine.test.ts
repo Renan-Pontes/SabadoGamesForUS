@@ -86,7 +86,7 @@ function wrongPart(state: FpState, parts: string[]): string {
   return state.active.find((part) => !parts.includes(part))!
 }
 
-const GIFT = ['cx-quadrada', 'pp-xadrez', 'lc-dourado']
+const GIFT = ['tb-foguete', 'es-xadrez', 'pv-dourado']
 
 describe('times', () => {
   it.each(Array.from({ length: 14 }, (_, i) => i + 2))('%i jogadores: todo mundo num time, times equilibrados', (n) => {
@@ -170,16 +170,16 @@ describe('peças', () => {
     expect(state.teams[0].order).toEqual(state.teams[1].order)
   })
 
-  it('ordem de montagem: caixa → papel → laço → etiqueta (e ao contrário na esteira invertida)', () => {
-    const rank = (part: string) => ['caixa', 'papel', 'laco', 'etiqueta'].indexOf(PART_BY_ID[part].cat)
+  it('ordem de montagem: tubo → estampa → pavio → selo (e ao contrário na esteira invertida)', () => {
+    const rank = (part: string) => ['tubo', 'estampa', 'pavio', 'selo'].indexOf(PART_BY_ID[part].cat)
     for (let index = 0; index < 40; index += 1) {
       const normal = orderAt(5, index, PART_IDS, null)
       expect(normal.parts.map(rank)).toEqual([...normal.parts.map(rank)].sort((a, b) => a - b))
-      expect(PART_BY_ID[normal.parts[0]].cat).toBe('caixa')
+      expect(PART_BY_ID[normal.parts[0]].cat).toBe('tubo')
       const flipped = orderAt(5, index, PART_IDS, 'invertida')
       expect(flipped.parts).toEqual([...normal.parts].reverse())
-      expect(PART_BY_ID[flipped.parts[flipped.parts.length - 1]].cat).toBe('caixa')
-      expect(orderAt(5, index, PART_IDS, 'sem-laco').parts.some((part) => PART_BY_ID[part].cat === 'laco')).toBe(false)
+      expect(PART_BY_ID[flipped.parts[flipped.parts.length - 1]].cat).toBe('tubo')
+      expect(orderAt(5, index, PART_IDS, 'sem-pavio').parts.some((part) => PART_BY_ID[part].cat === 'pavio')).toBe(false)
     }
   })
 
@@ -204,27 +204,27 @@ describe('peças', () => {
   })
 })
 
-describe('montando presentes', () => {
+describe('montando fogos', () => {
   it('peça certa entra; peça adiantada espera e entra quando chega a vez', () => {
     const { players, now, state: base } = playing()
     const state = withOrder(base, 0, GIFT, now)
     const [box, paper, bow] = GIFT
-    // O laço chega antes da hora: espera em cima da bancada.
+    // O pavio chega antes da hora: espera em cima da bancada.
     const s1 = engine.step(state, ctxAt(players, now + 100, send(state, 0, [{ p: bow }])))
     expect(s1.teams[0].placed).toBe(0)
     expect(s1.teams[0].held.map((held) => held.p)).toEqual([bow])
     expect(s1.teams[0].log.at(-1)?.r).toBe('wait')
-    // Papel e caixa chegam no mesmo poll, fora de ordem: vale o horário do toque.
+    // Estampa e tubo chegam no mesmo poll, fora de ordem: vale o horário do toque.
     const s2 = engine.step(s1, ctxAt(players, now + 400, send(s1, 0, [{ p: paper, at: now + 300 }, { p: box, at: now + 200 }])))
-    // Os três entraram, o presente foi pro trenó e o próximo pedido está na bancada.
+    // Os três entraram, o fogo foi pra balsa e o próximo pedido está na bancada.
     expect(s2.teams[0].line.done).toBe(1)
-    expect(s2.teams[0].sleigh).toBe(1)
+    expect(s2.teams[0].shipped).toBe(1)
     expect(s2.teams[0].order?.n).toBe(1)
     expect(s2.teams[0].placed).toBe(0)
     expect(s2.teams[0].held).toEqual([])
     expect(s2.teams[0].score).toBe(3 * POINTS_PER_STEP + FAST_BONUS)
     expect(s2.teams[0].flash?.kind).toBe('done')
-    // Quem colocou cada peça conta no placar pessoal; o laço também.
+    // Quem colocou cada peça conta no placar pessoal; o pavio também.
     expect(s2.stats[String(who(state, 0, bow))][2]).toBe(1)
     // O outro time não foi afetado.
     expect(s2.teams[1].score).toBe(0)
@@ -244,7 +244,7 @@ describe('montando presentes', () => {
     expect(s3.teams[0].log.some((entry) => entry.r === 'drop')).toBe(true)
   })
 
-  it('peça errada = bagunça: o presente vai pro lixo, −5 e o pedido recomeça', () => {
+  it('peça errada = bagunça: o fogo vai pro lixo, −5 e o pedido recomeça', () => {
     const { players, now, state: base } = playing()
     const state = withOrder(base, 0, GIFT, now)
     const box = GIFT[0]
@@ -266,34 +266,34 @@ describe('montando presentes', () => {
     expect(team.expiresAt).toBe(state.teams[0].expiresAt)
   })
 
-  it('acabou a fita: laço vira armadilha', () => {
+  it('molhou o pavio: pavio vira armadilha', () => {
     const { players, now, state: base } = playing()
-    const state = withOrder({ ...base, chaos: 'sem-laco' }, 0, ['cx-quadrada', 'pp-xadrez'], now)
-    const s1 = engine.step(state, ctxAt(players, now + 100, send(state, 0, [{ p: 'lc-vermelho' }])))
+    const state = withOrder({ ...base, chaos: 'sem-pavio' }, 0, ['tb-foguete', 'es-xadrez'], now)
+    const s1 = engine.step(state, ctxAt(players, now + 100, send(state, 0, [{ p: 'pv-vermelho' }])))
     expect(s1.teams[0].line.mess).toBe(1)
   })
 
   it('peça repetida ou atrasada não pune; peça que não é minha é ignorada', () => {
     const { players, now, state: base } = playing()
-    const parts = ['cx-quadrada', 'pp-xadrez']
+    const parts = ['tb-foguete', 'es-xadrez']
     const [box, paper] = parts
     const state = withOrder(base, 0, parts, now)
     const s1 = engine.step(state, ctxAt(players, now + 100, send(state, 0, [{ p: box }])))
-    // Dedo nervoso: a caixa de novo, com número novo.
+    // Dedo nervoso: o tubo de novo, com número novo.
     const s2 = engine.step(s1, ctxAt(players, now + 200, send(s1, 0, [{ p: box }])))
     expect(s2.teams[0].placed).toBe(1)
     expect(s2.teams[0].log.at(-1)?.r).toBe('dup')
     expect(s2.teams[0].score).toBe(0)
-    // Fecha o presente…
+    // Fecha o fogo…
     const s3 = engine.step(s2, ctxAt(players, now + 300, send(s2, 0, [{ p: paper }])))
     expect(s3.teams[0].line.done).toBe(1)
-    // …e um toque atrasado do papel chega depois: o presente já foi, nada de bagunça.
-    const next = withOrder(s3, 0, ['cx-redonda', 'pp-bolinhas'], now + 300)
+    // …e um toque atrasado da estampa chega depois: o fogo já foi, nada de bagunça.
+    const next = withOrder(s3, 0, ['tb-vulcao', 'es-bolinhas'], now + 300)
     const s4 = engine.step(next, ctxAt(players, now + 500, send(next, 0, [{ p: paper }])))
     expect(s4.teams[0].line.mess).toBe(0)
     expect(s4.teams[0].log.at(-1)?.r).toBe('late')
     // Peça que não está na minha mão (celular desatualizado): ignorada, mas contada como vista.
-    const boxer = who(s4, 0, 'cx-redonda')
+    const boxer = who(s4, 0, 'tb-vulcao')
     const notMine = s4.active.find((part) => !handOf(s4, boxer).includes(part))!
     const n = (s4.seen[String(boxer)] ?? 0) + 1
     const s5 = engine.step(s4, ctxAt(players, now + 600, { [boxer]: { k: s4.inputKey, taps: [{ n, p: notMine }] } }))
@@ -308,11 +308,11 @@ describe('montando presentes', () => {
     // Cooperativo com 2: um pedido inteiro na mão de uma pessoa só.
     const me = base.roster.find((id) => {
       const cats = handOf(base, id).map((part) => PART_BY_ID[part].cat)
-      return cats.includes('caixa') && cats.includes('papel')
+      return cats.includes('tubo') && cats.includes('estampa')
     })!
     const hand = handOf(base, me)
-    const box = hand.find((part) => PART_BY_ID[part].cat === 'caixa')!
-    const paper = hand.find((part) => PART_BY_ID[part].cat === 'papel')!
+    const box = hand.find((part) => PART_BY_ID[part].cat === 'tubo')!
+    const paper = hand.find((part) => PART_BY_ID[part].cat === 'estampa')!
     const extra = hand.find((part) => part !== box && part !== paper)!
     const state = withOrder(base, 0, [box, paper], now)
     // Três toques antes de o juiz ver qualquer um: a fila leva os três.
@@ -366,7 +366,7 @@ describe('montando presentes', () => {
     expect(lost.teams[0].order?.n).toBe(1)
     expect(lost.teams[0].flash?.kind).toBe('lost')
     expect(lost.teams[0].score).toBe(0)
-    // O toque que chegou em cima do laço (dentro da folga) ainda vale.
+    // O toque que chegou em cima da hora (dentro da folga) ainda vale.
     const saved = engine.step(quiet, ctxAt(players, end + 500, send(quiet, 0, [{ p: GIFT[0] }])))
     expect(saved.teams[0].placed).toBe(1)
     expect(saved.teams[0].line.lost).toBe(0)
@@ -374,9 +374,9 @@ describe('montando presentes', () => {
 })
 
 describe('pontos', () => {
-  const order = (parts: number, vip = false): Order => ({ n: 0, to: '', emoji: '', parts: GIFT.concat('et-te-amo').slice(0, parts), vip })
+  const order = (parts: number, vip = false): Order => ({ n: 0, to: '', emoji: '', parts: GIFT.concat('sl-ouro').slice(0, parts), vip })
 
-  it('10 por etapa, +10 se rápido, VIP dobra, trenó com pressa +50%', () => {
+  it('10 por etapa, +10 se rápido, VIP dobra, rodada com pressa +50%', () => {
     expect(giftPoints(order(2), false, null)).toBe(2 * POINTS_PER_STEP)
     expect(giftPoints(order(4), true, null)).toBe(4 * POINTS_PER_STEP + FAST_BONUS)
     expect(giftPoints(order(3, true), true, 'vip')).toBe((3 * POINTS_PER_STEP + FAST_BONUS) * 2)
@@ -386,9 +386,9 @@ describe('pontos', () => {
 
   it('entrega devagar (depois da metade do tempo) não ganha bônus', () => {
     const { players, now, state: base } = playing()
-    const state = withOrder(base, 0, ['cx-quadrada', 'pp-xadrez'], now)
+    const state = withOrder(base, 0, ['tb-foguete', 'es-xadrez'], now)
     const slow = now + 20_000
-    const s1 = engine.step(state, ctxAt(players, slow, send(state, 0, [{ p: 'cx-quadrada', at: slow }, { p: 'pp-xadrez', at: slow + 1 }])))
+    const s1 = engine.step(state, ctxAt(players, slow, send(state, 0, [{ p: 'tb-foguete', at: slow }, { p: 'es-xadrez', at: slow + 1 }])))
     expect(s1.teams[0].score).toBe(2 * POINTS_PER_STEP)
   })
 
@@ -405,13 +405,13 @@ describe('pontos', () => {
     expect(winningTeam({ ...scored, teams: [scored.teams[0], { ...scored.teams[1], score: 50 }] })).toBeNull()
     const coop = start(3).state
     expect(winningTeam(coop)).toBeNull()
-    expect(coopStars({ ...coop, history: [{ round: 1, chaos: null, lines: [] }], teams: [{ ...coop.teams[0], sleigh: 9 }] })).toBe(3)
-    expect(coopStars({ ...coop, history: [{ round: 1, chaos: null, lines: [] }], teams: [{ ...coop.teams[0], sleigh: 1 }] })).toBe(0)
+    expect(coopStars({ ...coop, history: [{ round: 1, chaos: null, lines: [] }], teams: [{ ...coop.teams[0], shipped: 9 }] })).toBe(3)
+    expect(coopStars({ ...coop, history: [{ round: 1, chaos: null, lines: [] }], teams: [{ ...coop.teams[0], shipped: 1 }] })).toBe(0)
     const [a, b] = state.roster
     const prizes = awards({ ...state, stats: { ...state.stats, [a]: [9, 2, 3, 1], [b]: [4, 5, 0, 2] } })
     expect(prizes.find((prize) => prize.key === 'relampago')?.ids).toEqual([a])
     expect(prizes.find((prize) => prize.key === 'bagunca')?.ids).toEqual([b])
-    expect(prizes.find((prize) => prize.key === 'laco')?.ids).toEqual([a])
+    expect(prizes.find((prize) => prize.key === 'pavio')?.ids).toEqual([a])
     expect(prizes.find((prize) => prize.key === 'fecha')?.ids).toEqual([b])
     expect(awards(state)).toEqual([])
   })
@@ -489,7 +489,7 @@ describe('simulação', () => {
   ])('%i jogadores (semente %i) chegam ao fim', (players, seed) => {
     const result = runSimulation(engine, { players, seed, options: { rounds: 2, minutes: 2, chaos: true } })
     expect(result.state.over).toBe(true)
-    const delivered = result.state.teams.reduce((sum, team) => sum + team.sleigh, 0)
+    const delivered = result.state.teams.reduce((sum, team) => sum + team.shipped, 0)
     expect(delivered).toBeGreaterThan(0)
   })
 
@@ -498,7 +498,7 @@ describe('simulação', () => {
       const result = runSimulation(engine, { players, seed: players, options: { rounds: 2, minutes: 2 } })
       expect(result.state.over).toBe(true)
       expect(result.state.coop).toBe(true)
-      expect(result.state.teams[0].sleigh).toBeGreaterThan(0)
+      expect(result.state.teams[0].shipped).toBeGreaterThan(0)
     }
   })
 
@@ -509,7 +509,7 @@ describe('simulação', () => {
 })
 
 /** As regras de ouro do registry.test (valem quando o jogo for registrado). */
-describe('meta da Fábrica de Presentes', () => {
+describe('meta da Fábrica de Fogos', () => {
   const VIBES = ['Cooperativo', 'Dedução', 'Blefe', 'Negociação', 'Corrida', 'Aposta', 'Festa', 'Estratégia']
 
   it('segue as regras de ouro', () => {

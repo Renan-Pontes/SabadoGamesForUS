@@ -3,12 +3,14 @@ import { Box, CircularProgress, Typography } from '@mui/material'
 import type { HPlayer, HalloweenGameMeta, HalloweenView } from '../engine/types'
 import { fitScale } from './fit'
 import { ChristmasAvatar, useAvatar } from '../../natal/avatars'
+import ViradaClock from '../../virada/ViradaClock'
 
 /**
  * Moldura das telas dos jogos: cabeçalho fino (o jogo precisa do espaço,
- * principalmente na TV) com um varal de pisca-pisca embaixo, e fundo
- * translúcido, para o cenário global — neve, estrelas — continuar
- * aparecendo por trás. (O nome `HalloweenFrame` ficou da Noite do Terror.)
+ * principalmente na TV) com um varal de luzinhas embaixo, e fundo
+ * translúcido, para o cenário global — a praia, os fogos — continuar
+ * aparecendo por trás. Na TV, o cabeçalho também conta quanto falta para
+ * 2027. (O nome `HalloweenFrame` ficou da Noite do Terror.)
  */
 export function HalloweenFrame({
   meta,
@@ -39,7 +41,7 @@ export function HalloweenFrame({
         color: 'var(--text-primary)',
         background: `
           radial-gradient(ellipse 110% 70% at 50% -10%, ${accent.glow} 0%, transparent 60%),
-          var(--bg-veil, rgba(6, 16, 31, 0.56))
+          var(--bg-veil, rgba(8, 10, 36, 0.56))
         `,
         px: isTv ? { xs: 2, md: 4 } : 2,
         pt: isTv ? { xs: 1.5, md: 2 } : 1.5,
@@ -64,11 +66,12 @@ export function HalloweenFrame({
           </Box>
           <Typography
             component="h1"
-            noWrap
+            noWrap={isTv}
             sx={{
               fontFamily: 'var(--font-display)',
-              fontSize: isTv ? { xs: '2rem', md: '2.8rem' } : '1.45rem',
-              lineHeight: 1,
+              // No celular, nome comprido quebra em duas linhas em vez de ser cortado.
+              fontSize: isTv ? { xs: '2rem', md: '2.8rem' } : meta.name.length > 12 ? '1.15rem' : '1.45rem',
+              lineHeight: isTv ? 1 : 1.1,
               letterSpacing: '0.04em',
               color: accent.main,
               textShadow: `0 0 18px ${accent.glow}`,
@@ -77,7 +80,8 @@ export function HalloweenFrame({
             {meta.name}
           </Typography>
         </Box>
-        <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
+        <Box sx={{ flexShrink: 0, ...(isTv ? { display: 'flex', alignItems: 'center', gap: 2.5 } : { textAlign: 'right' }) }}>
+          {isTv && <ViradaClock variant="chip" size="1.45rem" />}
           <Typography
             sx={{
               fontFamily: 'var(--font-numeric, var(--font-mono))',
@@ -118,11 +122,11 @@ function MeTag({ me }: { me: HPlayer }) {
   )
 }
 
-/** Cores do pisca-pisca (as mesmas do varal do cenário). */
-const LIGHT_COLORS = ['#ff4d5e', '#f5c242', '#4fd67e', '#5ab4ff', '#ff8fd0']
+/** Cores das luzinhas: fogos, com muito dourado no meio. */
+const LIGHT_COLORS = ['#ffd23f', '#ff4f9a', '#ffe9b0', '#38d6ff', '#ffd23f', '#9b6bff']
 
 /**
- * Varal de pisca-pisca embaixo do cabeçalho: só CSS (gradientes), sem um
+ * Varal de luzinhas embaixo do cabeçalho: só CSS (gradientes), sem um
  * elemento por lâmpada — barato para a TV.
  */
 function Lights({ big }: { big: boolean }) {
@@ -143,7 +147,7 @@ function Lights({ big }: { big: boolean }) {
         mx: big ? -4 : -2,
         backgroundImage: [
           ...bulbs,
-          'linear-gradient(180deg, transparent 0 2px, rgba(20, 60, 36, 0.9) 2px 4px, transparent 4px)',
+          'linear-gradient(180deg, transparent 0 2px, rgba(60, 46, 120, 0.9) 2px 4px, transparent 4px)',
         ].join(', '),
         backgroundSize: `${gap * LIGHT_COLORS.length}px ${height}px`,
         backgroundRepeat: 'repeat-x',
@@ -158,7 +162,7 @@ function Lights({ big }: { big: boolean }) {
  * (15 nomes num notebook de 864 px ligado na TV, por exemplo), encolhe tudo
  * por igual até caber. A escala é por transform, que não mexe no layout — a
  * medida não entra em laço. As revelações em tela cheia (BigReveal, chuva de
- * presentes) e os efeitos vão por portal para o body e não encolhem junto.
+ * confete) e os efeitos vão por portal para o body e não encolhem junto.
  */
 function TvFit({ children }: { children: ReactNode }) {
   const outerRef = useRef<HTMLDivElement>(null)

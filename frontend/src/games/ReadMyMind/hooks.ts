@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { playSfx, speakFestive } from '../../halloween/audio'
 import { triggerScare } from '../../halloween/scare'
 import { paceDelay } from '../../lib/spokenLines'
+import { launchFireworks } from '../../virada/fireworks'
 import { haptic } from '../utils'
 import type { GameState } from './types'
 import { eventsBetween, mistakeOf, snapOf, speechForEvents, type TableSnap } from './view'
@@ -55,12 +56,13 @@ export function useTableSounds(state: GameState) {
 
     for (const event of events) {
       if (event === 'start') {
-        playSfx('sleigh', { volume: 0.8 })
+        playSfx('horn', { volume: 0.5 })
       } else if (event === 'card') {
         playSfx('whoosh', { volume: 0.45 })
         playSfx('pop', { volume: 0.9, delay: 0.32 })
       } else if (event === 'cut') {
-        playSfx('pop', { volume: 0.7 })
+        // A taça quebra.
+        playSfx('clang', { volume: 0.5 })
         playSfx('boing', { volume: 1, delay: 0.25 })
         playSfx('buzzer', { volume: 0.6, delay: 0.75 })
       } else if (event === 'timeout') {
@@ -69,15 +71,16 @@ export function useTableSounds(state: GameState) {
       } else if (event === 'levelDone') {
         playSfx('chime')
         playSfx('ding', { delay: 0.3 })
-        playSfx('sleigh', { volume: 0.7, delay: 0.8 })
+        launchFireworks({ size: 'big', count: 3 })
       } else if (event === 'newLevel') {
         playSfx('drumroll', { volume: 0.6 })
-        playSfx('sleigh', { volume: 0.6, delay: 1.2 })
       } else if (event === 'win') {
         playSfx('win')
         playSfx('chime', { delay: 0.6 })
-        // Visita de Natal: um presente desce de paraquedas no canto da TV.
-        later(2600, () => triggerScare('parachuteGift'))
+        playSfx('cheer', { delay: 0.8 })
+        launchFireworks({ size: 'finale' })
+        // Uma visita de surpresa no canto da TV.
+        later(3200, () => triggerScare('cameo'))
       } else if (event === 'lose') {
         playSfx('fail', { delay: 0.4 })
       }

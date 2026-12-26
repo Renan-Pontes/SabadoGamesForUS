@@ -23,7 +23,7 @@ export function PlaceholderTv({ meta, state, players, now }: Props) {
         </Typography>
         <Typography sx={{ fontSize: 'clamp(1.8rem, 2.6vw, 2.6rem)', color: 'var(--text-secondary)', mb: 3 }}>
           {state.over
-            ? 'Os duendes ainda estão montando este jogo.'
+            ? 'A equipe ainda está enchendo este balão.'
             : `Toquem "Estou aqui" no celular${seconds !== null ? ` · ${seconds}s` : ''}`}
         </Typography>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, justifyContent: 'center' }}>

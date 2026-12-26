@@ -27,14 +27,14 @@ export const PERFIL_THEMES = ['Pessoa', 'Lugar', 'Coisa', 'Ano', 'Ficção'] as 
 const CATALOG: Record<string, GameMeta> = {
   'read-my-mind': {
     icon: '🧠',
-    pitch: 'Sintonia de família na ceia: cartas de 1 a 100 na mesa, em ordem, sem dizer uma palavra.',
+    pitch: 'Joguem as cartas em ordem, da menor para a maior, sem dizer uma palavra.',
     duration: '10-15 min',
     vibe: 'Cooperativo',
     howTo: [
-      'Cada um recebe cartas de Natal de 1 a 100 no celular. Ninguém mostra a mão.',
-      'Sem falar nem dar sinais, joguem na mesa (a TV) em ordem crescente: toque na sua menor carta ou arraste para cima.',
-      'Se alguém se adiantar, a TV revela quem estava escondendo a menor — e cai um enfeite da árvore.',
-      'No co-op são 3 enfeites para abrir as 10 portinhas do calendário do Advento; no versus, quem se adiantar vira boneco de neve.',
+      'Cada um recebe cartas de um a cem no celular. Ninguém mostra.',
+      'Sem falar, joguem em ordem: sempre a menor carta primeiro.',
+      'Se alguém se adiantar, quebra uma taça. São só três.',
+      'Passem dez níveis para virar o ano.',
     ],
   },
   'confinamento-solitario': {
@@ -87,16 +87,15 @@ const CATALOG: Record<string, GameMeta> = {
   },
   'a-cacada': {
     icon: '🐾',
-    pitch: 'Cada um sabe uma coisa sobre onde a criatura está. Ninguém sabe o bastante sozinho.',
+    pitch: 'O caramelo fugiu dos fogos com a farofa. Cada um tem uma pista de onde ele está.',
     duration: '30-45 min',
     vibe: 'Dedução',
     howTo: [
-      'Um mapa de hexágonos com 5 terrenos, territórios de urso e puma, e estruturas.',
-      'Cada jogador recebe uma pista secreta e verdadeira — "a até 2 espaços de uma pedra".',
-      'A criatura está no único hexágono que satisfaz TODAS as pistas ao mesmo tempo.',
-      'No seu turno: pergunte a alguém sobre um hexágono, ou faça uma busca e ouça todos.',
-      'Levou um "não"? Você é obrigado a revelar um hexágono que a sua pista elimina.',
-      'Acertou a busca com todo mundo dizendo sim: achou a criatura e venceu.',
+      'O caramelo está escondido em um único hexágono do mapa.',
+      'Cada um recebe uma pista secreta e verdadeira no celular.',
+      'Na sua vez, pergunte a alguém sobre um hexágono, ou faça uma busca.',
+      'Ouviu um não? Mostre um hexágono que a sua pista elimina.',
+      'Todos disseram sim na sua busca? Você achou o caramelo e venceu.',
     ],
   },
   sintonia: {
@@ -376,7 +375,7 @@ export function getGameMeta(slug: string): GameMeta {
 /**
  * Nome do jogo para mostrar. Os jogos novos trazem o nome no próprio meta, que
  * vale mais que o do servidor (o seed pode estar com o nome da temporada
- * passada — "Espião Assombrado" virou "Espião de Natal").
+ * passada — "Espião de Natal" virou "Espião da Virada").
  */
 export function gameName(game: { slug?: string | null; name?: string | null } | null | undefined): string {
   if (!game) return ''

@@ -99,7 +99,7 @@ describe('respostas', () => {
   })
 
   it('limpa a resposta: espaços, tamanho máximo e vazio não conta', () => {
-    expect(cleanAnswer('  muito   panetone  ')).toBe('muito panetone')
+    expect(cleanAnswer('  muita   farofa  ')).toBe('muita farofa')
     expect(cleanAnswer(12)).toBe('12')
     expect(cleanAnswer('   ')).toBeNull()
     expect(cleanAnswer(null)).toBeNull()
@@ -354,8 +354,8 @@ describe('simulações', () => {
 })
 
 describe('conteúdo', () => {
-  it('pelo menos 60 pares, sem repetir, com perguntas diferentes e do mesmo tipo', () => {
-    expect(PAIRS.length).toBeGreaterThanOrEqual(60)
+  it('pelo menos 90 pares, sem repetir, com perguntas diferentes e do mesmo tipo', () => {
+    expect(PAIRS.length).toBeGreaterThanOrEqual(90)
     const all = PAIRS.flatMap((pair) => [pair.a, pair.b])
     expect(new Set(all).size).toBe(all.length)
     for (const pair of PAIRS) {
@@ -367,9 +367,11 @@ describe('conteúdo', () => {
         expect(question.trim(), question).toBe(question)
       }
     }
+    // Virou o ano: nada do pacote antigo.
+    expect(JSON.stringify(PAIRS)).not.toMatch(/natal|noel|panetone|rena\b|pisca-pisca|halloween|bruxa/i)
     // Um pouco de cada tipo de resposta.
     for (const kind of ['numero', 'nome', 'curta'] as const) {
-      expect(PAIRS.filter((pair) => pair.kind === kind).length).toBeGreaterThanOrEqual(15)
+      expect(PAIRS.filter((pair) => pair.kind === kind).length).toBeGreaterThanOrEqual(30)
     }
   })
 })

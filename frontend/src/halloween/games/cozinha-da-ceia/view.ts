@@ -1,8 +1,7 @@
 import type { HPlayer } from '../../engine/types'
-import { DISHES, EVENT_INFO, HEAT_STATIONS, STATIONS, type Station } from './content'
+import { DISHES, HEAT_STATIONS, STATIONS, type Station } from './content'
 import {
   EARLY_TAKE_MS,
-  championTeam,
   heatUsed,
   isHeat,
   orderReady,
@@ -18,7 +17,7 @@ import {
 } from './engine'
 
 /**
- * Contas pequenas e falas das telas da Cozinha da Ceia (TV e celular). Ficam
+ * Contas pequenas das telas da Ceia da Virada (TV e celular). Ficam
  * fora de `Tv.tsx`/`Phone.tsx` porque esses arquivos só exportam o componente.
  */
 
@@ -60,8 +59,8 @@ export function patienceFraction(order: Pick<Order, 'born' | 'exp'>, now: number
 
 /** Verde, amarelo ou vermelho para uma barra de paciência. */
 export function patienceColor(fraction: number): string {
-  if (fraction > 0.5) return '#4fd67e'
-  if (fraction > 0.25) return '#f5c242'
+  if (fraction > 0.5) return '#3ee08f'
+  if (fraction > 0.25) return '#ffd23f'
   return '#ff4d5e'
 }
 
@@ -191,32 +190,6 @@ export function freeSlots(state: CozinhaState, team: number, st: Station, pendin
 }
 
 export const HEAT: readonly Station[] = HEAT_STATIONS
-
-// ---------------------------------------------------------------------------
-// Falas (no máximo duas por rodada, curtinhas e animadas)
-// ---------------------------------------------------------------------------
-
-export function prepLine(state: Pick<CozinhaState, 'round' | 'event'>): string {
-  if (state.event) return EVENT_INFO[state.event].title
-  return state.round <= 1 ? 'Aventais a postos! A ceia vai começar!' : `Rodada ${state.round}! Aventais a postos!`
-}
-
-export function tallyLine(state: CozinhaState): string {
-  const last = state.history[state.history.length - 1]
-  if (!last) return ''
-  if (state.solo) {
-    return last.stars >= 3 ? 'Três estrelas! Que ceia!' : last.stars >= 1 ? 'A ceia saiu! Bom trabalho!' : 'Ih, a ceia atrasou! Bora de novo!'
-  }
-  if (last.winner === null) return 'Empate na cozinha!'
-  return `Rodada dos ${state.teams[last.winner]?.name ?? 'duendes'}!`
-}
-
-export function finalLine(state: CozinhaState): string {
-  if (state.solo) return 'A ceia está servida! Feliz Natal!'
-  const champ = championTeam(state)
-  if (champ === null) return 'Empate! A ceia é de todo mundo!'
-  return `Os ${state.teams[champ].name} venceram a ceia!`
-}
 
 /** Estrelas em texto: ⭐⭐☆ */
 export function starsText(stars: number): string {

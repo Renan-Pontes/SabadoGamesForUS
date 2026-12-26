@@ -2,10 +2,10 @@ import type { MusicTrack } from '../../audio'
 import { GRACE_MS, listNames, nameOf } from '../../engine/helpers'
 import type { HInput, HPlayer } from '../../engine/types'
 import { MAX_POINTS, countPoints, readDrawing, type Stroke } from './drawing'
-import { ANSWER_PHASES, DRAW_SLOT, PHASE_SECONDS, drawKeys, type RaOutcome, type RaPhase, type RaReveal, type State } from './engine'
+import { ANSWER_PHASES, DRAW_SLOT, PHASE_SECONDS, drawKeys, type RaPhase, type RaReveal, type State } from './engine'
 
 /**
- * Peças pequenas que a TV e o celular do "Retrato de Natal" dividem (as
+ * Peças pequenas que a TV e o celular do "Retrato da Virada" dividem (as
  * telas só exportam o componente — regra do react-refresh).
  */
 
@@ -17,13 +17,9 @@ export type PortraitTone = 'plain' | 'impostor' | 'accused' | 'dim'
 /** Quanto a TV espera, na revelação, entre o rufar e o veredito (ms). */
 export const VERDICT_DELAY_MS = 2600
 
-/**
- * Trilha de cada fase: Jingle Bells para desenhar; para votar e revelar, a
- * caixinha de música da Noite Feliz — a calmaria fofa contrasta com a mesa
- * acusando todo mundo (é aí que mora a graça).
- */
+/** Trilha de cada fase: a virada para desenhar; votando e revelando, a contagem regressiva. */
 export function trackFor(phase: RaPhase): MusicTrack {
-  return phase === 'vote' || phase === 'reveal' || phase === 'guess' ? 'natal' : 'jingle'
+  return phase === 'vote' || phase === 'reveal' || phase === 'guess' ? 'contagem' : 'virada'
 }
 
 /** Fase de resposta? (o prazo tem 2 s de folga escondidos) */
@@ -42,7 +38,7 @@ export function shownDeadline(state: State): number | null {
   return state.deadline - graceFor(state.phase)
 }
 
-/** Duração cheia da fase em ms (a vela cheia). */
+/** Duração cheia da fase em ms (o pote de tinta cheio). */
 export function phaseTotalMs(phase: RaPhase): number {
   return (PHASE_SECONDS[phase] ?? 10) * 1000
 }
@@ -135,63 +131,31 @@ export function namesOf(players: readonly HPlayer[], ids: readonly number[]): st
   return listNames(ids.map((id) => nameOf(players, id)))
 }
 
-// ---------------------------------------------------------------------------
-// Falas da TV: uma por fase, curta; piada e reação ficam no som e na tela
-// ---------------------------------------------------------------------------
+/**
+ * A frase embaixo do título em cada galeria (muda com a rodada). Nada daqui
+ * pode ser palavra do jogo: a TV não dá dica.
+ */
+const PEEK_JOKES = [
+  'Guardem na memória… tem um espertinho aqui copiando tudo! 👀',
+  'Reparem em quem está olhando demais para o desenho dos outros 👀',
+  'Um desses artistas está tendo a ideia agora 👀',
+] as const
+const GALLERY_JOKES = [
+  'Quem desenhou sem saber a palavra? Discutam! 🗣️',
+  '“É arte abstrata” não vale como defesa. Discutam! 🗣️',
+  'O autor de cada obra, por favor, explique-se 🗣️',
+  'Avaliado em até três reais. Quem está enrolando? 🗣️',
+] as const
 
-/** As falas fixas de troca de fase (fase sem fala fica de fora). */
-export const PHASE_LINES: Partial<Record<RaPhase, string>> = {
-  draw1: 'Podem desenhar!',
-  peek: 'Espiadinha! Olhem os desenhos na TV.',
-  draw2: 'Voltem a desenhar, últimos retoques!',
-  gallery: 'Exposição aberta! Olhem os retratos na TV.',
-  vote: 'Hora de votar! Quem é o impostor?',
-}
-
-export function showSpoken(round: number, category: string): string {
-  return `Rodada ${round}. A categoria é ${category}.`
+export function galleryJoke(phase: RaPhase, round: number): string {
+  const jokes = phase === 'peek' ? PEEK_JOKES : GALLERY_JOKES
+  return jokes[Math.abs(round - 1) % jokes.length]
 }
 
 export type RaVerdict = 'caught' | 'everyone' | 'nobody' | 'tie' | 'innocent'
 
 export function verdictOf(reveal: Pick<RaReveal, 'chaos' | 'caught' | 'accused'>): RaVerdict {
   return reveal.chaos ?? (reveal.caught ? 'caught' : reveal.accused === null ? 'tie' : 'innocent')
-}
-
-/** O veredito falado depois do rufar. */
-export function revealSpoken(reveal: Pick<RaReveal, 'chaos' | 'caught' | 'accused' | 'impostors' | 'tally'>, players: readonly HPlayer[]): string {
-  const accused = nameOf(players, reveal.accused)
-  const escaped = reveal.impostors.length > 1 ? 'Os impostores escaparam.' : 'O impostor escapou.'
-  switch (verdictOf(reveal)) {
-    case 'caught':
-      return `${accused} era impostor!`
-    case 'everyone':
-      return 'Todo mundo era impostor! Não tinha palavra nenhuma.'
-    case 'nobody':
-      return 'Ninguém era impostor! Todo mundo sabia a palavra.'
-    case 'tie':
-      return `${reveal.tally.length ? 'Empate!' : 'Ninguém votou!'} ${escaped}`
-    case 'innocent':
-      return `${accused} era inocente! ${escaped}`
-  }
-}
-
-export function guessSpoken(name: string): string {
-  return `${name}, última chance: qual é a palavra?`
-}
-
-/** A palavra da rodada, falada no fim (com o resultado do chute, se teve). */
-export function resultSpoken(outcome: Pick<RaOutcome, 'word' | 'guess' | 'guessRight'>): string {
-  if (!outcome.word) return ''
-  if (outcome.guess === null) return `A palavra era ${outcome.word}.`
-  return `${outcome.guessRight ? 'Acertou!' : 'Errou!'} A palavra era ${outcome.word}.`
-}
-
-/** A fala do fim (os campeões, se forem até 3). */
-export function finalSpoken(players: readonly HPlayer[], champions: readonly number[]): string {
-  if (!champions.length) return 'Fim da exposição! Ninguém pontuou desta vez.'
-  if (champions.length > 3) return 'Fim da exposição! Olhem o placar na TV.'
-  return `Fim da exposição! ${champions.length > 1 ? 'Os campeões são' : 'Quem venceu foi'} ${namesOf(players, champions)}.`
 }
 
 /** Uma frase do veredito da rodada, para TV e celular falarem a mesma língua. */
@@ -201,7 +165,7 @@ export function verdictText(state: State, players: readonly HPlayer[]): { icon: 
   const impostorNames = namesOf(players, reveal.impostors)
   const many = reveal.impostors.length > 1
   if (reveal.chaos === 'everyone') {
-    return { icon: '🤡', title: 'TODO MUNDO ERA IMPOSTOR!', detail: 'Ninguém sabia a palavra. Não tinha palavra nenhuma! Feliz Natal, seus duendes mentirosos 🎄' }
+    return { icon: '🤡', title: 'TODO MUNDO ERA IMPOSTOR!', detail: 'Não tinha palavra nenhuma! Vocês inventaram um movimento artístico 🎨' }
   }
   if (reveal.chaos === 'nobody') {
     const top = reveal.top.length ? namesOf(players, reveal.top) : null
@@ -209,7 +173,7 @@ export function verdictText(state: State, players: readonly HPlayer[]): { icon: 
       icon: '😇',
       title: 'NINGUÉM ERA IMPOSTOR!',
       detail: top
-        ? `Todo mundo sabia a palavra. ${top} leva +2 de consolação (e um panetone imaginário).`
+        ? `Todo mundo sabia a palavra. ${top} leva +2 de consolação (e um vale-coxinha imaginário).`
         : 'Todo mundo sabia a palavra. E ninguém votou!',
     }
   }
@@ -217,7 +181,7 @@ export function verdictText(state: State, players: readonly HPlayer[]): { icon: 
     return {
       icon: '🤝',
       title: reveal.tally.length ? 'EMPATE! Ninguém foi acusado' : 'Ninguém votou!',
-      detail: `${many ? 'Os impostores eram' : 'O impostor era'} ${impostorNames} — ${many ? 'escaparam' : 'escapou'} de trenó! 🛷`,
+      detail: `${many ? 'Os impostores eram' : 'O impostor era'} ${impostorNames}, que ${many ? 'saíram' : 'saiu'} de fininho pela lojinha! 🥸`,
     }
   }
   const accused = nameOf(players, reveal.accused)
@@ -227,13 +191,13 @@ export function verdictText(state: State, players: readonly HPlayer[]): { icon: 
       icon: '🚨',
       title: `${accused} ERA IMPOSTOR!`,
       detail: other.length
-        ? `E ${namesOf(players, other)} também era — e escapou de fininho! 🥸`
-        : 'Vai pra lista dos malcriados… a não ser que adivinhe a palavra.',
+        ? `E ${namesOf(players, other)} também era, e escapou de fininho! 🥸`
+        : 'Quadro falso recolhido… a não ser que adivinhe a palavra.',
     }
   }
   return {
     icon: '😇',
     title: `${accused} ERA INOCENTE!`,
-    detail: `${many ? 'Os impostores eram' : 'O impostor era'} ${impostorNames} — ${many ? 'escaparam' : 'escapou'} de fininho! 🥸`,
+    detail: `${many ? 'Os impostores eram' : 'O impostor era'} ${impostorNames}, que ${many ? 'saíram' : 'saiu'} de fininho pela lojinha! 🥸`,
   }
 }

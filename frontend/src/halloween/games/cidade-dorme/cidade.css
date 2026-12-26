@@ -1,0 +1,67 @@
+/* Cidade Dorme: a festa na casa de praia. Em laço, só transform e opacity. */
+
+.cd-dance { animation: cd-dance 1.1s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+.cd-dance--b { animation-name: cd-dance-b; animation-duration: 0.95s; }
+.cd-dance--c { animation-name: cd-dance-c; animation-duration: 1.3s; }
+@keyframes cd-dance { from { transform: rotate(-5deg) translateY(0); } to { transform: rotate(5deg) translateY(-7px); } }
+@keyframes cd-dance-b { from { transform: translateX(-5px) translateY(0); } to { transform: translateX(5px) translateY(-9px); } }
+@keyframes cd-dance-c { from { transform: scaleY(0.97) rotate(3deg); } to { transform: scaleY(1.03) rotate(-3deg); } }
+
+.cd-still { animation: cd-breathe 2.6s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+@keyframes cd-breathe { from { transform: scaleY(1); } to { transform: scaleY(1.025); } }
+
+.cd-snore { animation: cd-snore 2.8s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes cd-snore { 0%, 100% { transform: rotate(9deg); } 50% { transform: rotate(13deg) translateY(-3px); } }
+
+.cd-zzz { position: absolute; animation: cd-zzz 2.8s ease-in infinite; opacity: 0; }
+@keyframes cd-zzz {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.6); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(26px, -58px) scale(1.25); }
+}
+
+.cd-wave { animation: cd-wave 7s ease-in-out infinite alternate; }
+.cd-wave--b { animation-duration: 9s; animation-direction: alternate-reverse; }
+@keyframes cd-wave { from { transform: translateX(-40px); } to { transform: translateX(40px); } }
+
+.cd-ship { animation: cd-ship 90s linear infinite alternate; }
+@keyframes cd-ship { from { transform: translateX(-90px); } to { transform: translateX(260px); } }
+
+.cd-palm { animation: cd-palm 5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes cd-palm { from { transform: rotate(-1.2deg); } to { transform: rotate(1.8deg); } }
+
+.cd-bulb { animation: cd-bulb 1.8s ease-in-out infinite alternate; }
+@keyframes cd-bulb { from { opacity: 0.45; } to { opacity: 1; } }
+
+.cd-star { animation: cd-star 3.4s ease-in-out infinite alternate; }
+@keyframes cd-star { from { opacity: 0.25; } to { opacity: 0.95; } }
+
+/* A luz cai: duas piscadas e breu; volta do mesmo jeito. */
+.cd-dark { animation: cd-dark 1.1s ease-out both; }
+@keyframes cd-dark { 0% { opacity: 0; } 12% { opacity: 1; } 24% { opacity: 0.1; } 40% { opacity: 1; } 52% { opacity: 0.35; } 100% { opacity: 1; } }
+.cd-relight { animation: cd-relight 1s ease-out both; pointer-events: none; }
+@keyframes cd-relight { 0% { opacity: 1; } 15% { opacity: 0.1; } 30% { opacity: 0.85; } 55% { opacity: 0; } 70% { opacity: 0.4; } 100% { opacity: 0; } }
+
+.cd-glow { animation: cd-glow 1.6s ease-in-out infinite alternate; }
+@keyframes cd-glow { from { opacity: 0.55; } to { opacity: 1; } }
+
+.cd-drop { animation: cd-drop 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes cd-drop { from { opacity: 0; transform: translateY(-50px) rotate(-4deg); } to { opacity: 1; transform: none; } }
+
+.cd-pop { animation: cd-pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+@keyframes cd-pop { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: none; } }
+
+.cd-shake { animation: cd-shake 0.32s ease-in-out infinite alternate; }
+@keyframes cd-shake { from { transform: rotate(-3deg) scale(1); } to { transform: rotate(3deg) scale(1.04); } }
+
+.cd-bottle { animation: cd-bottle 2.2s cubic-bezier(0.1, 0.6, 0.2, 1) both; }
+@keyframes cd-bottle { from { transform: rotate(0); } to { transform: rotate(1170deg); } }
+
+.cd-urgent { animation: cd-urgent 0.5s ease-in-out infinite alternate; }
+@keyframes cd-urgent { from { transform: scale(1); } to { transform: scale(1.08); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cd-dance, .cd-still, .cd-snore, .cd-wave, .cd-ship, .cd-palm, .cd-bulb, .cd-star, .cd-dark, .cd-glow, .cd-drop, .cd-pop, .cd-shake, .cd-bottle, .cd-urgent { animation: none; }
+  .cd-relight { animation: none; opacity: 0; }
+  .cd-zzz { animation: none; opacity: 0.9; }
+}

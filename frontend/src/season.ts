@@ -13,6 +13,11 @@ export const SEASON_SLUGS = [
   'intruso-no-grupo', // novo
   'finge-que-sabe', // novo
   'cidade-dorme', // Cidade Dorme (refeito)
+  'foi-sem-querer', // novo: cartas pretas e brancas, 18+
+  'quem-e-mais-provavel', // novo
+  'duvido-top-10', // novo
+  'nem-a-pau', // novo
+  'palavra-chave', // Palavra-Chave (refeito)
   'estoura-no-zero', // novo
   'pergunta-trocada',
   'abobora-bomba', // Rojão-Bomba (batata quente)

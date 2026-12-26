@@ -4,7 +4,8 @@ import { nameOf } from '../../engine/helpers'
 import type { HalloweenViewProps } from '../../engine/types'
 import { useCountdown, useServerNow } from '../../framework/clockHooks'
 import DrawingBoard from '../../../games/ui/DrawingBoard'
-import { FESTIVE_ROUND_FONT, XMAS_COLORS } from '../../ui'
+import { FESTIVE_ROUND_FONT, VIRADA_COLORS } from '../../ui'
+import { ArtistCapybara } from './Decor'
 import { categoryAt } from './content'
 import {
   COLOR_NAMES,
@@ -23,8 +24,8 @@ import { meta } from './meta'
 import { VERDICT_DELAY_MS, buzz, drawView, graceFor, namesOf, plural, verdictText } from './view'
 
 /**
- * Celular do "Retrato de Natal" (a sua mão no jogo): uma ação clara por
- * tela. Primeiro o segredo, numa etiqueta de presente; depois a prancheta (o desenho fica no slot 'draw' e volta
+ * Celular do "Retrato da Virada" (a sua mão no jogo): uma ação clara por
+ * tela. Primeiro o segredo, num quadrinho dourado; depois a prancheta (o desenho fica no slot 'draw' e volta
  * sozinho se a tela recarregar); depois os nomes para votar e, para o
  * impostor pego, o campo do chute.
  */
@@ -32,7 +33,9 @@ import { VERDICT_DELAY_MS, buzz, drawView, graceFor, namesOf, plural, verdictTex
 type Props = HalloweenViewProps<State>
 
 const ACCENT = meta.accent
-const RED = 'var(--blood, #e8394a)'
+const RED = VIRADA_COLORS.pink
+/** Rosa que aguenta letra branca (e o papel claro). */
+const DEEP_PINK = '#d3145a'
 /** Espessura do traço no celular (espaço 1000×625). */
 const PHONE_STROKE = 9
 
@@ -80,12 +83,14 @@ function Header({ state, now }: { state: State; now: () => number }) {
   )
 }
 
-/** Papel creme da etiqueta de presente e a tinta marrom-escura que lê bem nele. */
-const TAG_PAPER = 'linear-gradient(180deg, #fffaf0 0%, #f6e7c8 100%)'
-const TAG_INK = '#2a1608'
+/** Papel de quadro, a moldura dourada e a tinta escura que lê bem no papel. */
+const TAG_PAPER = 'linear-gradient(180deg, #ffffff 0%, #fbf4e4 100%)'
+const GOLD_FRAME = 'linear-gradient(135deg, #fff0b0 0%, #e0a93a 18%, #8f5f16 38%, #ffe08a 52%, #b57f22 70%, #6e4710 86%, #f2c659 100%)'
+const TAG_INK = '#1d1440'
+const TAG_MUTED = '#6a5b86'
 
 /**
- * O segredo em uma linha, numa etiquetinha de presente, para lembrar
+ * O segredo em uma linha, numa plaquinha, para lembrar
  * enquanto desenha (mesmo visual para todo mundo: o vizinho que espia a cor
  * não descobre quem é o impostor).
  */
@@ -98,8 +103,8 @@ function SecretStrip({ state, mine }: { state: State; mine: Props['mine'] }) {
         pr: 1.25,
         py: 0.75,
         mb: 1.25,
-        borderRadius: '6px 12px 12px 6px',
-        borderLeft: `6px solid ${XMAS_COLORS.red}`,
+        borderRadius: '10px',
+        borderLeft: '7px solid #e0a93a',
         background: TAG_PAPER,
         color: TAG_INK,
         boxShadow: '0 3px 10px rgba(0, 0, 0, 0.35)',
@@ -110,11 +115,11 @@ function SecretStrip({ state, mine }: { state: State; mine: Props['mine'] }) {
         minWidth: 0,
       }}
     >
-      {/* A palavra quebra linha em vez de virar "Biscoito de gen…" — é o que a pessoa desenha. */}
-      <Typography sx={{ fontWeight: 900, fontSize: '1.2rem', lineHeight: 1.15, minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}>
-        {!mine ? '👀 Olhe a TV' : impostor ? '🤫 Você é o IMPOSTOR' : `🎁 ${mine.word}`}
+      {/* A palavra quebra linha em vez de virar "Banheiro quí…": é o que a pessoa desenha. */}
+      <Typography sx={{ color: TAG_INK, fontWeight: 900, fontSize: '1.2rem', lineHeight: 1.15, minWidth: 0, flex: 1, overflowWrap: 'anywhere' }}>
+        {!mine ? '👀 Olhe a TV' : impostor ? '🤫 Você é o IMPOSTOR' : `🎨 ${mine.word}`}
       </Typography>
-      <Typography noWrap sx={{ color: '#6b4a2a', fontSize: '0.85rem', fontWeight: 700, flexShrink: 0, maxWidth: '40%' }}>
+      <Typography noWrap sx={{ color: TAG_MUTED, fontSize: '0.85rem', fontWeight: 700, flexShrink: 0, maxWidth: '40%' }}>
         {categoryAt(state.categoryId).icon} {categoryAt(state.categoryId).name}
       </Typography>
     </Box>
@@ -122,7 +127,7 @@ function SecretStrip({ state, mine }: { state: State; mine: Props['mine'] }) {
 }
 
 // ---------------------------------------------------------------------------
-// show: o segredo, numa etiqueta de presente
+// show: o segredo, num quadro dourado
 // ---------------------------------------------------------------------------
 
 function SecretPanel({ state, me, mine, now }: Props) {
@@ -131,7 +136,7 @@ function SecretPanel({ state, me, mine, now }: Props) {
   return (
     <Box sx={{ textAlign: 'center' }}>
       <Header state={state} now={now} />
-      {/* A etiqueta pendurada no barbante, balançando de leve */}
+      {/* O quadro pendurado no prego, balançando de leve */}
       <Box
         sx={{
           position: 'relative',
@@ -148,64 +153,48 @@ function SecretPanel({ state, me, mine, now }: Props) {
           '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
         }}
       >
-        <Box
-          aria-hidden
-          sx={{ position: 'absolute', top: -30, left: 'calc(50% - 2px)', width: 4, height: 44, borderRadius: 2, background: XMAS_COLORS.red, zIndex: 2 }}
-        />
+        <svg viewBox="0 0 120 34" aria-hidden style={{ position: 'absolute', top: -30, left: 'calc(50% - 60px)', width: 120, zIndex: 0 }}>
+          <path d="M8 34 L60 4 L112 34" stroke="#e0a93a" strokeWidth="3" fill="none" />
+          <circle cx="60" cy="5" r="5" fill="#fff0b0" />
+        </svg>
         <Box
           className="animate-pop-in"
           sx={{
             position: 'relative',
-            pt: 4.5,
-            pb: 2,
-            px: 2,
             color: TAG_INK,
-            background: TAG_PAPER,
-            clipPath: 'polygon(20% 0, 80% 0, 100% 11%, 100% 100%, 0 100%, 0 11%)',
+            borderRadius: '8px',
+            border: '14px solid transparent',
+            background: `${TAG_PAPER} padding-box, ${GOLD_FRAME} border-box`,
           }}
         >
-          {/* O furinho do barbante */}
-          <Box
-            aria-hidden
-            sx={{
-              position: 'absolute',
-              top: 12,
-              left: 'calc(50% - 10px)',
-              width: 20,
-              height: 20,
-              borderRadius: '50%',
-              background: '#0b1a33',
-              border: `3px solid ${XMAS_COLORS.gold}`,
-            }}
-          />
-          <Box sx={{ border: '2px dashed #c9a76a', borderRadius: '10px', px: 1.5, py: 1.75 }}>
-            <Typography sx={{ fontWeight: 800, fontSize: '0.95rem', color: '#8a5a2b', letterSpacing: '0.06em' }}>
-              🎁 PARA: {me ? me.name.toUpperCase() : 'VOCÊ'}
+          <Box sx={{ px: 1.5, py: 2 }}>
+            <Typography sx={{ fontWeight: 800, fontSize: '0.95rem', color: '#8a5a12', letterSpacing: '0.06em' }}>
+              🖼️ ENCOMENDA PARA: {me ? me.name.toUpperCase() : 'VOCÊ'}
             </Typography>
-            <Typography sx={{ mt: 0.5, fontWeight: 700, fontSize: '0.95rem', color: '#6b4a2a' }}>
+            <Typography sx={{ mt: 0.5, fontWeight: 700, fontSize: '0.95rem', color: TAG_MUTED }}>
               Categoria: {category.icon} {category.name}
             </Typography>
             {!mine ? (
-              <Typography sx={{ fontSize: '1.6rem', fontWeight: 800, mt: 2 }}>👀 Olhe a TV</Typography>
+              <Typography sx={{ color: TAG_INK, fontSize: '1.6rem', fontWeight: 800, mt: 2 }}>👀 Olhe a TV</Typography>
             ) : impostor ? (
               <>
                 <Typography sx={{ fontSize: '3.4rem', lineHeight: 1, mt: 1.5 }}>🤫</Typography>
-                <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '2.1rem', lineHeight: 1.05, color: XMAS_COLORS.red, mt: 0.75 }}>
+                <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '2.1rem', lineHeight: 1.05, color: DEEP_PINK, mt: 0.75 }}>
                   VOCÊ É O IMPOSTOR
                 </Typography>
-                <Typography sx={{ mt: 1.25, fontSize: '1.02rem', fontWeight: 600 }}>
-                  Você não sabe a palavra. Desenhe algo da categoria, copie a galera na espiadinha e finja costume. 🥸
+                <Typography sx={{ color: TAG_INK, mt: 1.25, fontSize: '1.02rem', fontWeight: 600 }}>
+                  Você não sabe a palavra. Desenhe algo da categoria, copie a galera na espiadinha e chame de releitura. 🥸
                 </Typography>
               </>
             ) : (
               <>
-                <Typography sx={{ mt: 1.5, fontWeight: 800, color: '#8a5a2b', letterSpacing: '0.1em' }}>A PALAVRA É</Typography>
+                <Typography sx={{ mt: 1.5, fontWeight: 800, color: '#8a5a12', letterSpacing: '0.1em' }}>A PALAVRA É</Typography>
                 <Typography
-                  sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '2.5rem', lineHeight: 1.05, color: '#c21f33', wordBreak: 'break-word' }}
+                  sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '2.5rem', lineHeight: 1.05, color: '#0b7a4c', wordBreak: 'break-word' }}
                 >
                   {mine.word}
                 </Typography>
-                <Typography sx={{ mt: 1.25, fontSize: '1.02rem', fontWeight: 600 }}>
+                <Typography sx={{ color: TAG_INK, mt: 1.25, fontSize: '1.02rem', fontWeight: 600 }}>
                   Desenhe sem entregar demais: tem impostor copiando! 👀
                 </Typography>
               </>
@@ -285,11 +274,11 @@ function DrawPanel({ state, me, mine, slots, sendSlot, now }: Props) {
 
   const caption =
     state.phase === 'draw1'
-      ? '✏️ Etapa 1 de 2 — rabisque, artista!'
+      ? '✏️ Etapa 1 de 2: rabisque, artista!'
       : state.phase === 'peek'
         ? '👀 Espiadinha! Olhe os desenhos na TV'
         : state.phase === 'draw2'
-          ? '🖌️ Etapa 2 — continue o MESMO desenho'
+          ? '🖌️ Etapa 2: continue o MESMO desenho'
           : '🖼️ Olhe a exposição na TV: quem não sabia a palavra?'
 
   return (
@@ -400,7 +389,7 @@ function InkBar({ strokes }: { strokes: Stroke[] }) {
       </Box>
       {low && (
         <Typography sx={{ mt: 0.5, fontSize: '0.85rem', color: RED, fontWeight: 700 }}>
-          {used >= 1 ? '🖍️ O giz de cera acabou! Aperte "Pronto".' : '🖍️ Quase sem giz de cera…'}
+          {used >= 1 ? '🎨 A tinta acabou! Aperte "Pronto".' : '🎨 Quase sem tinta…'}
         </Typography>
       )}
     </Box>
@@ -418,7 +407,7 @@ function VotePanel({ state, players, me, mine, myInput, send, now }: Props) {
     <Box>
       <Header state={state} now={now} />
       <SecretStrip state={state} mine={mine} />
-      <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2rem', lineHeight: 1.05, mb: 0.5 }}>🤨 Quem é o impostor?</Typography>
+      <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '2rem', lineHeight: 1.05, mb: 0.5 }}>🤨 Quem é o impostor?</Typography>
       <Typography sx={{ color: 'var(--text-secondary)', mb: 1.5 }}>Olhe a exposição na TV e toque num nome.</Typography>
       <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1 }}>
         {others.map((id) => {
@@ -441,7 +430,7 @@ function VotePanel({ state, players, me, mine, myInput, send, now }: Props) {
                 overflowWrap: 'anywhere',
                 borderColor: selected ? ACCENT.main : 'var(--border-medium)',
                 color: selected ? ACCENT.contrast : 'var(--text-primary)',
-                background: selected ? ACCENT.main : 'rgba(255, 255, 255, 0.03)',
+                background: selected ? ACCENT.main : 'rgba(12, 14, 48, 0.88)',
                 '&:hover': { background: selected ? ACCENT.light : `${ACCENT.main}22`, borderWidth: 2 },
               }}
             >
@@ -481,12 +470,12 @@ function RevealPanel({ state, players, me, now }: Props) {
           <Typography className="animate-urgent" sx={{ fontSize: '4rem', lineHeight: 1 }}>
             🥁
           </Typography>
-          <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2rem', mt: 1 }}>Olhe a TV…</Typography>
+          <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '2rem', mt: 1 }}>Olhe a TV…</Typography>
         </Box>
       ) : (
         <Box className="animate-pop-in">
           <Typography sx={{ fontSize: '3.6rem', lineHeight: 1 }}>{verdict.icon}</Typography>
-          <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '1.9rem', lineHeight: 1.05, mt: 1, wordBreak: 'break-word' }}>
+          <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '1.9rem', lineHeight: 1.05, mt: 1, wordBreak: 'break-word' }}>
             {verdict.title}
           </Typography>
           <Typography sx={{ color: 'var(--text-secondary)', mt: 1 }}>{verdict.detail}</Typography>
@@ -501,7 +490,7 @@ function RevealPanel({ state, players, me, now }: Props) {
             </Typography>
             {myVote !== undefined && !wasImpostor && reveal.chaos === null && reveal.impostors.includes(myVote) && (
               <Typography sx={{ color: ACCENT.main, fontWeight: 800, mt: 0.5 }}>
-                🔍 Acertou o impostor{reveal.caught ? '! +1' : ' — mas a mesa não o pegou.'}
+                🔍 Acertou o impostor{reveal.caught ? '! +1' : ', mas a mesa não o pegou.'}
               </Typography>
             )}
           </Box>
@@ -526,7 +515,7 @@ function GuessPanel({ state, players, me, myInput, send, now }: Props) {
       <Box sx={{ textAlign: 'center' }}>
         <Header state={state} now={now} />
         <Typography sx={{ fontSize: '3.4rem', lineHeight: 1, mt: 2 }}>🤞</Typography>
-        <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '1.9rem', lineHeight: 1.1, mt: 1 }}>
+        <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '1.9rem', lineHeight: 1.1, mt: 1 }}>
           {nameOf(players, accused)} está tentando adivinhar a palavra…
         </Typography>
         <Typography sx={{ color: 'var(--text-secondary)', mt: 1 }}>Bico calado, nada de soprar! Olhe a TV.</Typography>
@@ -544,7 +533,7 @@ function GuessPanel({ state, players, me, myInput, send, now }: Props) {
   return (
     <Box>
       <Header state={state} now={now} />
-      <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2.1rem', lineHeight: 1.05, color: RED }}>🎯 Pegaram você!</Typography>
+      <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '2.1rem', lineHeight: 1.05, color: RED }}>🎯 Pegaram você!</Typography>
       <Typography sx={{ mt: 1, fontSize: '1.1rem', fontWeight: 700 }}>Última chance: qual era a palavra? Acertou, leva +2.</Typography>
       <Typography sx={{ mt: 0.5, color: 'var(--text-secondary)' }}>
         Categoria: {categoryAt(state.categoryId).icon} {categoryAt(state.categoryId).name}
@@ -581,11 +570,11 @@ function GuessPanel({ state, players, me, myInput, send, now }: Props) {
               fontSize: '1.15rem',
               textTransform: 'none',
               color: '#fff',
-              background: RED,
-              '&:hover': { background: '#b91c1c' },
+              background: DEEP_PINK,
+              '&:hover': { background: '#a80f47' },
             }}
           >
-            🎯 Chutar — só uma chance!
+            🎯 Chutar (só uma chance!)
           </Button>
         </Box>
       )}
@@ -607,19 +596,19 @@ function ResultPanel({ state, me, now }: Props) {
       {outcome.word ? (
         <>
           <Typography sx={{ color: 'var(--text-secondary)', fontWeight: 700, letterSpacing: '0.1em' }}>A PALAVRA ERA</Typography>
-          <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2.6rem', lineHeight: 1.05, color: ACCENT.main, wordBreak: 'break-word' }}>
+          <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '2.6rem', lineHeight: 1.05, color: ACCENT.main, wordBreak: 'break-word' }}>
             {outcome.word}
           </Typography>
         </>
       ) : (
-        <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2rem', lineHeight: 1.1 }}>🤡 Não tinha palavra!</Typography>
+        <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '2rem', lineHeight: 1.1 }}>🤡 Não tinha palavra!</Typography>
       )}
       <Box sx={{ mt: 3, p: 2, borderRadius: 'var(--radius-lg)', border: `2px solid ${gained ? ACCENT.main : 'var(--border-medium)'}` }}>
         <Typography sx={{ fontFamily: 'var(--font-numeric)', fontSize: '2.6rem', lineHeight: 1, color: gained ? ACCENT.main : 'var(--text-muted)' }}>
           {gained ? `+${gained}` : '+0'}
         </Typography>
         <Typography sx={{ color: 'var(--text-secondary)', mt: 0.5 }}>
-          {gained ? 'Boa! Ganhou presente. Olhe a TV.' : 'Só carvão desta vez 🪨. Olhe a TV.'}
+          {gained ? 'Boa! Obra vendida. Olhe a TV.' : 'Essa obra foi pro depósito 📦 Olhe a TV.'}
         </Typography>
       </Box>
     </Box>
@@ -633,7 +622,7 @@ function ScorePanel({ state, players, me, now }: Props) {
   return (
     <Box sx={{ textAlign: 'center' }}>
       <Header state={state} now={now} />
-      <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2.2rem' }}>Placar</Typography>
+      <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '2.2rem' }}>Placar</Typography>
       <Typography sx={{ fontSize: '4rem', fontFamily: 'var(--font-numeric)', lineHeight: 1, color: ACCENT.main }}>{mine?.score ?? 0}</Typography>
       <Typography sx={{ color: 'var(--text-secondary)', fontSize: '1.15rem' }}>{mine ? `${mine.place}º lugar` : 'fora do placar'}</Typography>
       <Typography sx={{ color: 'var(--text-muted)', mt: 2 }}>
@@ -649,15 +638,16 @@ function FinalPanel({ state, players, me }: Props) {
   const mine = awards.ranking.find((entry) => entry.id === me.id)
   return (
     <Box sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2.4rem', lineHeight: 1 }}>🎄 Fim da exposição de Natal</Typography>
+      <ArtistCapybara size="120px" />
+      <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '2.2rem', lineHeight: 1 }}>Fim da exposição!</Typography>
       {mine && (
         <Typography sx={{ fontSize: '1.3rem', fontWeight: 700 }}>
           Você ficou em {mine.place}º com {plural(mine.score, 'ponto', 'pontos')}
         </Typography>
       )}
-      <Award icon="🏆" title="Picasso do Polo Norte" names={awards.champions.length ? namesOf(players, awards.champions) : 'Ninguém'} highlight />
-      <Award icon="🥸" title="Duende disfarçado" names={awards.disguise.length ? namesOf(players, awards.disguise) : 'Ninguém escapou'} />
-      <Award icon="🔍" title="Olho de Papai Noel" names={awards.eagle.length ? namesOf(players, awards.eagle) : 'Ninguém acertou'} />
+      <Award icon="🏆" title="Picasso da Virada" names={awards.champions.length ? namesOf(players, awards.champions) : 'Ninguém'} highlight />
+      <Award icon="🥸" title="Falsário de respeito" names={awards.disguise.length ? namesOf(players, awards.disguise) : 'Ninguém escapou'} />
+      <Award icon="🔍" title="Olho de curador" names={awards.eagle.length ? namesOf(players, awards.eagle) : 'Ninguém acertou'} />
     </Box>
   )
 }

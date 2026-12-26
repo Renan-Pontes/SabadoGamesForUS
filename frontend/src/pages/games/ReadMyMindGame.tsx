@@ -225,7 +225,7 @@ export default function ReadMyMindGame() {
     navigate(isHost ? `/host/${code}` : `/play/${code}`)
   }
 
-  if (authLoading || loadingRoom) return <LoadingScreen label="ARRUMANDO A MESA DA CEIA" accent="#f5c242" />
+  if (authLoading || loadingRoom) return <LoadingScreen label="ESTENDENDO A CANGA" accent="#ffd23f" />
 
   const roomCode = code?.toUpperCase() ?? ''
 

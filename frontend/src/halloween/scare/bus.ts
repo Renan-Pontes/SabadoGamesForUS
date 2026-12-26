@@ -52,8 +52,8 @@ export type FestiveEffect = (typeof FESTIVE_EFFECTS)[number]
 export type ConcreteScare = (typeof SCARE_KINDS)[number] | typeof RARE_SCARE | XmasEffect
 /**
  * 'random' = sorteio de Halloween com peso; 'scary' = só entre os
- * assustadores de verdade; 'cameo' (ou o antigo 'festive') = uma visita de
- * Natal sorteada; uma visita pelo nome ('cookie', 'peek'...) vai para o palco
+ * assustadores de verdade; 'cameo' (ou o antigo 'festive') = uma visita
+ * sorteada; uma visita pelo nome ('caramelo', 'peek'...) vai para o palco
  * das visitas (cameos.ts), não para a tela cheia.
  */
 export type ScareKind = 'random' | 'scary' | 'festive' | typeof CAMEO_RANDOM | Cameo | ConcreteScare
@@ -168,7 +168,7 @@ export function resolveScareKind(kind: unknown, random: () => number = Math.rand
 
 /**
  * Emite um susto para o overlay. Devolve o pedido (ou null se ninguém está
- * ouvindo). Pedido de visita de Natal vai para o palco das visitas.
+ * ouvindo). Pedido de visita vai para o palco das visitas.
  */
 export function emitScare(kind: unknown, options: { name?: string | null } = {}): ScareRequest | null {
   if (isCameoRequest(kind)) {

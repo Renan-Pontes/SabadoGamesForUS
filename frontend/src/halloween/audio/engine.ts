@@ -139,7 +139,7 @@ function desiredMusic(): { track: MusicTrack; level: number } | null {
   if (typeof document !== 'undefined' && document.hidden) return null
   const top = musicStack.top()
   if (top.requested) return top.track ? { track: top.track, level: 1 } : null
-  return { track: 'natal', level: QUIET_LEVEL }
+  return { track: 'virada', level: QUIET_LEVEL }
 }
 
 function pump() {

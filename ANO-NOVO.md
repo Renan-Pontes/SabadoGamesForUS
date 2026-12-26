@@ -79,7 +79,9 @@ retrato-assombrado = "Retrato da Virada" · abobora-bomba = "Rojão-Bomba" ·
 cozinha-da-ceia = "Ceia da Virada" · fabrica-de-presentes = "Fábrica de Fogos" ·
 read-my-mind = "Mente da Virada" · pergunta-trocada, duas-verdades e a-cacada
 mantêm o nome. Novos: fabrica-de-memes, intruso-no-grupo, finge-que-sabe,
-estoura-no-zero. `meta.name` tem que bater com `seed_games.py` (já atualizado);
+estoura-no-zero, quem-e-mais-provavel ("Quem É Mais Provável?"),
+foi-sem-querer ("Foi Sem Querer", 18+),
+duvido-top-10 ("Duvido! Top 10"), nem-a-pau ("Nem a Pau!"). `meta.name` tem que bater com `seed_games.py` (já atualizado);
 min/max também.
 
 ## Trabalho em paralelo — regras da casa

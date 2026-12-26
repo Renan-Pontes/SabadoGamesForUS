@@ -4,7 +4,7 @@ import { listNames, nameOf } from '../../engine/helpers'
 import type { HPlayer, HalloweenViewProps } from '../../engine/types'
 import { useServerNow } from '../../framework/clockHooks'
 import { useWakeLock } from '../../framework/wakeLock'
-import { FESTIVE_ROUND_FONT, XMAS_COLORS, withAlpha } from '../../ui'
+import { FESTIVE_ROUND_FONT, VIRADA_COLORS, withAlpha } from '../../ui'
 import { EVENT_INFO, STATION_INFO, type Station } from './content'
 import {
   awards,
@@ -45,7 +45,7 @@ import {
 } from './view'
 
 /**
- * Celular da Cozinha da Ceia: as suas mãos. Cada aba é uma estação sua; os
+ * Celular da Ceia da Virada: as suas mãos. Cada aba é uma estação sua; os
  * botões são grandes e respondem na hora (o toque entra numa fila e o juiz
  * confirma em seguida). A TV mostra a cozinha inteira — olhe para ela e
  * fale com o time.
@@ -59,11 +59,11 @@ export default function Phone(props: Props) {
   if (!me) return null
   // Estado de outro formato (partida velha): o motor encerra no próximo passo.
   const ours = Array.isArray(state.teams) && Array.isArray(state.kitchens) && Array.isArray(state.history)
-  if (!ours) return <Card><Typography sx={{ fontWeight: 700 }}>{state.over ? '🎄 Fim de jogo!' : 'Preparando a cozinha… 🎄'}</Typography></Card>
+  if (!ours) return <Card><Typography sx={{ fontWeight: 700 }}>{state.over ? '🎆 Fim de jogo!' : 'Preparando a cozinha… 🍲'}</Typography></Card>
   if (state.over) return <FinalPanel {...props} me={me} />
   const team = teamOf(state, me.id)
   if (team === null || !state.teams[team]) {
-    return <Card><Typography sx={{ fontWeight: 700 }}>Partida rolando — olhe a TV! 🎄</Typography></Card>
+    return <Card><Typography sx={{ fontWeight: 700 }}>Partida rolando — olhe a TV! 📺</Typography></Card>
   }
   if (state.phase === 'prep') return <PrepPanel {...props} me={me} team={team} />
   if (state.phase === 'tally') return <TallyPanel {...props} me={me} team={team} />
@@ -207,7 +207,7 @@ function PrepPanel({ state, players, me, team, myInput, send, now }: Props & { m
           Seu time: {listNames(mates.map((id) => nameOf(players, id)))}
         </Typography>
       )}
-      <BigButton onClick={() => send({ ready: true })} disabled={ready} color={XMAS_COLORS.green}>
+      <BigButton onClick={() => send({ ready: true })} disabled={ready} color={VIRADA_COLORS.green}>
         <Box sx={{ fontSize: '2rem' }}>{ready ? '✅' : '👍'}</Box>
         <Typography sx={{ fontWeight: 800, fontSize: '1.3rem' }}>{ready ? 'Pronto! Esperando o time…' : 'Entendi, tô pronto!'}</Typography>
       </BigButton>
@@ -255,7 +255,7 @@ function CookPanel({ state, players, me, team, send, now }: Props & { me: HPlaye
       <TeamHeader
         team={info}
         right={
-          <Typography sx={{ fontFamily: 'var(--font-numeric)', fontSize: '1.5rem', lineHeight: 1, color: left <= 10_000 ? '#ff4d5e' : XMAS_COLORS.gold, flexShrink: 0 }}>
+          <Typography sx={{ fontFamily: 'var(--font-numeric)', fontSize: '1.5rem', lineHeight: 1, color: left <= 10_000 ? '#ff4d5e' : VIRADA_COLORS.gold, flexShrink: 0 }}>
             {kitchen.score} pts · ⏱ {clockText(left)}
           </Typography>
         }
@@ -292,7 +292,7 @@ function CookPanel({ state, players, me, team, send, now }: Props & { me: HPlaye
                 {cover ? '🆘 ' : ''}
                 {STATION_INFO[st].emoji} {STATION_INFO[st].name}
                 {attention.count > 0 && (
-                  <Box component="span" sx={{ position: 'absolute', top: -8, right: -6, minWidth: 22, height: 22, px: 0.5, borderRadius: 999, display: 'grid', placeItems: 'center', fontSize: '0.8rem', background: attention.urgent ? '#ff4d5e' : XMAS_COLORS.gold, color: '#1f1402' }}>
+                  <Box component="span" sx={{ position: 'absolute', top: -8, right: -6, minWidth: 22, height: 22, px: 0.5, borderRadius: 999, display: 'grid', placeItems: 'center', fontSize: '0.8rem', background: attention.urgent ? '#ff4d5e' : VIRADA_COLORS.gold, color: '#1f1402' }}>
                     {attention.count}
                   </Box>
                 )}
@@ -381,7 +381,7 @@ function PrepStation({ kitchen, st, t, pending, onAct }: StationProps & { kitche
         const order = orderOf(kitchen, item.o)
         const fraction = order ? patienceFraction(order, t) : 1
         return (
-          <BigButton key={item.id} onClick={() => onAct('tap', item.id)} disabled={done} color={XMAS_COLORS.gold}>
+          <BigButton key={item.id} onClick={() => onAct('tap', item.id)} disabled={done} color={VIRADA_COLORS.gold}>
             <Box key={shown} className={shown > 0 ? 'cz-chop' : undefined} sx={{ fontSize: '2.3rem', lineHeight: 1 }}>{dishOf(item.d).emoji}</Box>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography sx={{ fontWeight: 800, fontSize: '1.2rem', lineHeight: 1.1 }}>{done ? '✓ Foi! Já já sai daqui' : `${STATION_INFO[st].emoji} ${stepLabel(item)}`}</Typography>
@@ -389,7 +389,7 @@ function PrepStation({ kitchen, st, t, pending, onAct }: StationProps & { kitche
                 {dishOf(item.d).name} · ⏳ {secondsLeft(order, t)}
               </Typography>
             </Box>
-            <Box sx={{ color: XMAS_COLORS.gold }}>
+            <Box sx={{ color: VIRADA_COLORS.gold }}>
               <Pips done={shown} total={need} />
             </Box>
           </BigButton>
@@ -463,7 +463,7 @@ function HeatCard({ item, burnMs, t, pending, onAct }: StationProps & { item: It
   const cooking = status === 'cooking'
   const hot = status === 'smoking' || status === 'burning'
   const fraction = cooking || status === 'almost' ? cookFraction(item, t) : burnFraction(item, t, burnMs)
-  const color = hot ? '#ff4d5e' : status === 'ready' ? '#4fd67e' : XMAS_COLORS.gold
+  const color = hot ? '#ff4d5e' : status === 'ready' ? '#3ee08f' : VIRADA_COLORS.gold
   const label = taking
     ? 'Saindo do fogo…'
     : cooking
@@ -505,11 +505,11 @@ function CounterStation({ kitchen, t, pending, onAct }: StationProps & { kitchen
         const parts = orderParts(kitchen, order.id)
         const missing = parts.filter((part) => !part.done)
         return (
-          <BigButton key={order.id} onClick={() => onAct('serve', order.id)} disabled={!ready || shown >= need} color={ready ? XMAS_COLORS.gold : '#7f93b3'} className={ready && shown < need ? 'cz-glow' : undefined}>
+          <BigButton key={order.id} onClick={() => onAct('serve', order.id)} disabled={!ready || shown >= need} color={ready ? VIRADA_COLORS.gold : '#7f93b3'} className={ready && shown < need ? 'cz-glow' : undefined}>
             <Box key={shown} className={shown > 0 ? 'cz-chop' : undefined} sx={{ fontSize: '2.3rem', lineHeight: 1 }}>{dish.emoji}</Box>
             <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
               <Typography sx={{ fontWeight: 800, fontSize: '1.15rem', lineHeight: 1.1 }}>
-                {ready ? (shown >= need ? '✓ Entregando!' : `🎁 Montar ${dish.name}`) : `${dish.name}${order.vip ? ' 👵' : ''}`}
+                {ready ? (shown >= need ? '✓ Entregando!' : `🛎️ Montar ${dish.name}`) : `${dish.name}${order.vip ? ' 👵' : ''}`}
               </Typography>
               {!ready && (
                 <Typography noWrap sx={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
@@ -519,7 +519,7 @@ function CounterStation({ kitchen, t, pending, onAct }: StationProps & { kitchen
               <Bar fraction={fraction} color={patienceColor(fraction)} />
             </Box>
             {ready ? (
-              <Box sx={{ color: XMAS_COLORS.gold }}>
+              <Box sx={{ color: VIRADA_COLORS.gold }}>
                 <Pips done={shown} total={need} />
               </Box>
             ) : (
@@ -545,7 +545,7 @@ function TallyPanel({ state, team }: Props & { me: HPlayer; team: number }) {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
       <TeamHeader team={info} right={<Typography sx={{ color: 'var(--text-muted)', fontWeight: 700 }}>Rodada {last.round}</Typography>} />
-      <Card color={won ? XMAS_COLORS.gold : info.color} glow={won}>
+      <Card color={won ? VIRADA_COLORS.gold : info.color} glow={won}>
         <Typography className="cz-boing" sx={{ textAlign: 'center', fontSize: '3rem', lineHeight: 1 }}>
           {state.solo ? starsText(last.stars) : won ? '🏆' : tie ? '🤝' : '🥄'}
         </Typography>
@@ -569,24 +569,24 @@ function FinalPanel({ state, me }: Props & { me: HPlayer }) {
   const stats = state.stats?.[String(me.id)]
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-      <Typography sx={{ textAlign: 'center', fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '2rem' }}>🎄 Fim da ceia!</Typography>
+      <Typography sx={{ textAlign: 'center', fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '2rem' }}>🎆 Fim da ceia!</Typography>
       {info && (
-        <Card color={champ === team ? XMAS_COLORS.gold : info.color} glow={champ === team}>
+        <Card color={champ === team ? VIRADA_COLORS.gold : info.color} glow={champ === team}>
           <Typography sx={{ textAlign: 'center', fontSize: '2.6rem', lineHeight: 1 }}>{state.solo ? '⭐' : champ === team ? '🏆' : champ === null ? '🤝' : '🥈'}</Typography>
           <Typography sx={{ textAlign: 'center', fontWeight: 800, fontSize: '1.3rem' }}>
-            {state.solo ? `Vocês fizeram ${info.total} pontos!` : champ === team ? 'Seu time venceu a ceia!' : champ === null ? 'Empate na cozinha!' : 'Foi por pouco! Ano que vem tem mais.'}
+            {state.solo ? `Vocês fizeram ${info.total} pontos!` : champ === team ? 'Seu time venceu a ceia!' : champ === null ? 'Empate na cozinha!' : 'Foi por pouco! Ano que vem a gente ganha.'}
           </Typography>
         </Card>
       )}
       {mine.map((award) => (
-        <Card key={award.key} color={XMAS_COLORS.gold}>
+        <Card key={award.key} color={VIRADA_COLORS.gold}>
           <Typography sx={{ fontWeight: 800, fontSize: '1.2rem' }}>{award.emoji} {award.title}</Typography>
           <Typography sx={{ color: 'var(--text-secondary)' }}>{award.text}</Typography>
         </Card>
       ))}
       {stats && (
         <Typography sx={{ textAlign: 'center', color: 'var(--text-secondary)' }}>
-          Você: 👆 {stats.prep} toques · 🔥 {stats.heat} no fogo · 🎁 {stats.serve} entregas{stats.burnt ? ` · 💨 ${stats.burnt} queimad${stats.burnt === 1 ? 'o' : 'os'}` : ''}
+          Você: 👆 {stats.prep} toques · 🔥 {stats.heat} no fogo · 🛎️ {stats.serve} entregas{stats.burnt ? ` · 💨 ${stats.burnt} queimad${stats.burnt === 1 ? 'o' : 'os'}` : ''}
         </Typography>
       )}
     </Box>

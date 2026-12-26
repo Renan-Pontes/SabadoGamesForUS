@@ -7,7 +7,7 @@ import PlayerView from './PlayerView'
 import TvView from './TvView'
 
 /**
- * Teste de fumaça das três telas da Mente Natalina: cada momento da partida
+ * Teste de fumaça das três telas da Mente da Virada: cada momento da partida
  * (espera, jogo, erro, nível vencido, fim, versus, 15 pessoas) desenha sem
  * quebrar na TV, no painel do host e no celular de cada jogador.
  */
@@ -15,15 +15,15 @@ import TvView from './TvView'
 const noop = () => {}
 
 function tv(state: ReturnType<typeof scenarios>[number][1]) {
-  return renderToString(createElement(TvView, { roomCode: 'NATAL', gameState: state }))
+  return renderToString(createElement(TvView, { roomCode: 'PRAIA', gameState: state }))
 }
 
-describe('telas da Mente Natalina', () => {
+describe('telas da Mente da Virada', () => {
   it.each(scenarios())('desenha TV, host e celulares: %s', (_label, state) => {
-    expect(tv(state)).toContain('Mente Natalina')
+    expect(tv(state)).toContain('Mente da Virada')
     const host = renderToString(
       createElement(HostView, {
-        roomCode: 'NATAL',
+        roomCode: 'PRAIA',
         gameState: state,
         onStartGame: noop,
         onNextRound: noop,
@@ -34,12 +34,12 @@ describe('telas da Mente Natalina', () => {
         onBack: noop,
       }),
     )
-    expect(host).toContain('MENTE NATALINA')
+    expect(host).toContain('MENTE DA VIRADA')
     for (const player of state.players) {
       for (const viewMode of ['player', 'host'] as const) {
         const html = renderToString(
           createElement(PlayerView, {
-            roomCode: 'NATAL',
+            roomCode: 'PRAIA',
             playerId: player.id,
             gameState: state,
             onPlayCard: noop,
@@ -48,7 +48,7 @@ describe('telas da Mente Natalina', () => {
             onToggleView: noop,
           }),
         )
-        expect(html).toContain('Mente Natalina')
+        expect(html).toContain('Mente da Virada')
       }
     }
   })
@@ -64,7 +64,7 @@ describe('telas da Mente Natalina', () => {
   it('o celular mostra a próxima carta e quem tinha a menor', () => {
     const state = new Map(scenarios()).get('erro no co-op')!
     const caio = renderToString(
-      createElement(PlayerView, { roomCode: 'NATAL', playerId: '3', gameState: state, onPlayCard: noop }),
+      createElement(PlayerView, { roomCode: 'PRAIA', playerId: '3', gameState: state, onPlayCard: noop }),
     )
     expect(caio).toContain('Sua próxima: 22')
     expect(caio).toContain('Era a sua vez')

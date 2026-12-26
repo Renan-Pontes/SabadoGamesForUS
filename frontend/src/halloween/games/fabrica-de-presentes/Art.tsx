@@ -1,40 +1,82 @@
 import { useId, type CSSProperties } from 'react'
-import { PART_BY_ID, type BoxShape, type PartDef } from './content'
+import { PART_BY_ID, type PartDef, type TubeShape } from './content'
 import './fp.css'
 
 /**
- * Desenhos da fábrica (SVG, sem imagem): o presente sendo montado peça por
- * peça, o ícone de cada peça (botões do celular e o pedido na TV), o trenó e
- * o lixo da bagunça.
+ * Desenhos da fábrica (SVG, sem imagem): o fogo sendo montado peça por peça,
+ * o ícone de cada peça (botões do celular e o pedido na TV), a balsa que leva
+ * os fogos para o mar e o lixo da bagunça.
  */
 
-const CARDBOARD = '#c98b4f'
-const CARDBOARD_DARK = '#7a4a1f'
+const RAW = '#c9b08a'
+const INK = '#2a1840'
+const CAP = '#7c3ff2'
 
-type Geom = { x: number; y: number; w: number; h: number; round: boolean }
+type Shape = {
+  /** Onde a estampa entra. */
+  body: string
+  /** Bico, tampa e asinhas (sempre roxos). */
+  cap: string
+  /** O caminho do pavio e onde fica a faísca dele. */
+  fuse: string
+  spark: readonly [number, number]
+  /** Centro do selo. */
+  seal: readonly [number, number]
+  /** Meia largura da sombra. */
+  half: number
+}
 
-const GEOMS: Record<BoxShape, Geom> = {
-  quadrada: { x: 28, y: 50, w: 64, h: 62, round: false },
-  redonda: { x: 26, y: 56, w: 68, h: 54, round: true },
-  gigante: { x: 12, y: 36, w: 96, h: 78, round: false },
-  comprida: { x: 6, y: 72, w: 108, h: 42, round: false },
+/** Quatro silhuetas bem diferentes: dá para gritar o nome sem ler. */
+const SHAPES: Record<TubeShape, Shape> = {
+  foguete: {
+    body: 'M42,48 L78,48 L78,106 L42,106 Z',
+    cap: 'M37,49 Q42,24 60,8 Q78,24 83,49 Z M42,82 L26,112 L42,106 Z M78,82 L94,112 L78,106 Z',
+    fuse: 'M60,106 C60,122 42,128 26,121',
+    spark: [24, 120],
+    seal: [60, 78],
+    half: 34,
+  },
+  vulcao: {
+    body: 'M47,38 L73,38 L104,106 L16,106 Z',
+    cap: 'M44,28 L76,28 L76,40 L44,40 Z M10,104 L110,104 L110,114 L10,114 Z',
+    fuse: 'M60,28 C58,10 76,4 90,14',
+    spark: [92, 16],
+    seal: [60, 82],
+    half: 50,
+  },
+  bateria: {
+    body: 'M10,56 L110,56 L110,112 L10,112 Z',
+    cap: 'M16,36 L40,36 L40,57 L16,57 Z M48,30 L72,30 L72,57 L48,57 Z M80,36 L104,36 L104,57 L80,57 Z',
+    fuse: 'M60,30 C58,10 80,4 94,16',
+    spark: [96, 18],
+    seal: [60, 84],
+    half: 52,
+  },
+  vela: {
+    body: 'M47,24 L73,24 L73,110 L47,110 Z',
+    cap: 'M43,18 L77,18 L77,30 L43,30 Z M43,104 L77,104 L77,115 L43,115 Z',
+    fuse: 'M60,18 C60,2 80,-2 92,10',
+    spark: [94, 12],
+    seal: [60, 68],
+    half: 24,
+  },
 }
 
 function safeId(raw: string) {
   return raw.replace(/[^a-zA-Z0-9_-]/g, '')
 }
 
-function starPoints(cx: number, cy: number, r: number): string {
+function starPoints(cx: number, cy: number, r: number, tips = 5, inner = 0.45): string {
   const points: string[] = []
-  for (let i = 0; i < 10; i += 1) {
-    const radius = i % 2 === 0 ? r : r * 0.45
-    const angle = -Math.PI / 2 + (i * Math.PI) / 5
+  for (let i = 0; i < tips * 2; i += 1) {
+    const radius = i % 2 === 0 ? r : r * inner
+    const angle = -Math.PI / 2 + (i * Math.PI) / tips
     points.push(`${(cx + radius * Math.cos(angle)).toFixed(2)},${(cy + radius * Math.sin(angle)).toFixed(2)}`)
   }
   return points.join(' ')
 }
 
-function PaperPattern({ id, part }: { id: string; part: PartDef }) {
+function PrintPattern({ id, part }: { id: string; part: PartDef }) {
   const base = part.color
   const second = part.color2 ?? '#ffffff'
   switch (part.pattern) {
@@ -42,166 +84,123 @@ function PaperPattern({ id, part }: { id: string; part: PartDef }) {
       return (
         <pattern id={id} width="16" height="16" patternUnits="userSpaceOnUse">
           <rect width="16" height="16" fill={base} />
-          <rect width="8" height="16" fill={second} opacity="0.55" />
-          <rect width="16" height="8" fill={second} opacity="0.55" />
-          <rect x="11" width="1.4" height="16" fill="#fff6dc" opacity="0.5" />
-          <rect y="11" width="16" height="1.4" fill="#fff6dc" opacity="0.5" />
+          <rect width="8" height="8" fill={second} />
+          <rect x="8" y="8" width="8" height="8" fill={second} />
         </pattern>
       )
-    case 'listrado':
+    case 'listrada':
       return (
         <pattern id={id} width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width="14" height="14" fill={base} />
-          <rect width="6" height="14" fill={second} />
+          <rect width="7" height="14" fill={second} />
         </pattern>
       )
     case 'bolinhas':
       return (
-        <pattern id={id} width="14" height="14" patternUnits="userSpaceOnUse">
-          <rect width="14" height="14" fill={base} />
-          <circle cx="4" cy="4" r="2.6" fill={second} />
-          <circle cx="11" cy="11" r="2.6" fill={second} />
+        <pattern id={id} width="16" height="16" patternUnits="userSpaceOnUse">
+          <rect width="16" height="16" fill={base} />
+          <circle cx="4" cy="4" r="3" fill={second} />
+          <circle cx="12" cy="12" r="3" fill={second} />
         </pattern>
       )
     case 'estrelas':
       return (
         <pattern id={id} width="22" height="22" patternUnits="userSpaceOnUse">
           <rect width="22" height="22" fill={base} />
-          <polygon points={starPoints(6, 6, 4.2)} fill={second} />
-          <polygon points={starPoints(16.5, 16, 3.2)} fill={second} opacity="0.85" />
+          <polygon points={starPoints(6, 6, 5)} fill={second} />
+          <polygon points={starPoints(16.5, 16.5, 4)} fill={second} />
         </pattern>
       )
     default:
       return (
-        <pattern id={id} width="26" height="20" patternUnits="userSpaceOnUse">
-          <rect width="26" height="20" fill={base} />
-          <rect x="2" y="2" width="10" height="5" fill={second} opacity="0.55" />
-          <rect x="14" y="3" width="10" height="1.2" fill={second} opacity="0.5" />
-          <rect x="14" y="6" width="10" height="1.2" fill={second} opacity="0.5" />
-          <rect x="2" y="10" width="22" height="1.2" fill={second} opacity="0.45" />
-          <rect x="2" y="13" width="22" height="1.2" fill={second} opacity="0.45" />
-          <rect x="2" y="16" width="16" height="1.2" fill={second} opacity="0.45" />
+        <pattern id={id} width="22" height="20" patternUnits="userSpaceOnUse">
+          <rect width="22" height="20" fill={base} />
+          <path d="M3,6 Q3,2 7,2 Q11,3 10,7 M8,10 Q4,11 3,8" fill="none" stroke={second} strokeWidth="2.4" strokeLinecap="round" />
+          <circle cx="6.6" cy="6.2" r="1.6" fill="#c9762a" />
+          <path d="M13,15 Q13,11 17,11 Q21,12 19,16 M17,18.5 Q14,19 13,17" fill="none" stroke={second} strokeWidth="2.4" strokeLinecap="round" />
+          <circle cx="16.4" cy="14.8" r="1.6" fill="#c9762a" />
+          <circle cx="17" cy="4" r="1.7" fill={second} />
+          <circle cx="5" cy="16" r="1.7" fill={second} />
         </pattern>
       )
   }
 }
 
-function Bow({ cx, cy, color, scale = 1 }: { cx: number; cy: number; color: string; scale?: number }) {
+/** Corda trançada na cor do pavio, com a faísca na ponta. */
+function Fuse({ d, spark, color, width = 6 }: { d: string; spark: readonly [number, number]; color: string; width?: number }) {
   return (
-    <g transform={`translate(${cx} ${cy}) scale(${scale})`}>
-      <path d="M-3,4 L-10,20 L-5,18 L-2,22 Z" fill={color} stroke="rgba(0,0,0,0.25)" strokeWidth="1" />
-      <path d="M3,4 L10,20 L5,18 L2,22 Z" fill={color} stroke="rgba(0,0,0,0.25)" strokeWidth="1" />
-      <ellipse cx="-12" cy="-2" rx="13" ry="8.5" transform="rotate(-24 -12 -2)" fill={color} stroke="rgba(0,0,0,0.25)" strokeWidth="1.2" />
-      <ellipse cx="12" cy="-2" rx="13" ry="8.5" transform="rotate(24 12 -2)" fill={color} stroke="rgba(0,0,0,0.25)" strokeWidth="1.2" />
-      <ellipse cx="-12" cy="-2" rx="6" ry="3.4" transform="rotate(-24 -12 -2)" fill="rgba(0,0,0,0.18)" />
-      <ellipse cx="12" cy="-2" rx="6" ry="3.4" transform="rotate(24 12 -2)" fill="rgba(0,0,0,0.18)" />
-      <circle r="5.5" fill={color} stroke="rgba(0,0,0,0.3)" strokeWidth="1.2" />
-      <circle cx="-1.6" cy="-1.8" r="1.6" fill="rgba(255,255,255,0.55)" />
+    <g fill="none" strokeLinecap="round">
+      <path d={d} stroke={INK} strokeWidth={width + 3} />
+      <path d={d} stroke={color} strokeWidth={width} />
+      <path d={d} stroke="rgba(255, 255, 255, 0.6)" strokeWidth={width} strokeDasharray="1.5 6" strokeLinecap="butt" />
+      <polygon points={starPoints(spark[0], spark[1], width * 1.9, 8, 0.5)} fill="#ffe9b0" stroke="#ff9a3d" strokeWidth="1.4" />
     </g>
   )
 }
 
-function Tag({ x, y, part, angle = 12 }: { x: number; y: number; part: PartDef; angle?: number }) {
-  const words = (part.text ?? '').split(' ')
-  const first = words.slice(0, 2).join(' ')
-  const second = words.slice(2).join(' ')
+/** Selo de lata de biscoito, com o desenho no meio. */
+function Seal({ cx, cy, r, part }: { cx: number; cy: number; r: number; part: PartDef }) {
   return (
-    <g transform={`translate(${x} ${y}) rotate(${angle})`}>
-      <path d="M0,0 L36,0 L36,22 L0,22 L-7,11 Z" fill={part.color} stroke="#b08a4a" strokeWidth="1.4" strokeLinejoin="round" />
-      <circle cx="-2" cy="11" r="1.8" fill="#b08a4a" />
-      <text x="17" y={second ? 9.5 : 14} textAnchor="middle" fontSize="7" fontWeight="700" fill="#5a1620" fontFamily="Fredoka, sans-serif">
-        {first}
+    <g transform={`rotate(-8 ${cx} ${cy})`}>
+      <polygon points={starPoints(cx, cy, r, 14, 0.86)} fill={part.color} stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />
+      <circle cx={cx} cy={cy} r={r * 0.68} fill="#fffaf0" stroke={INK} strokeWidth="1" />
+      <text x={cx} y={cy + r * 0.32} textAnchor="middle" fontSize={r * 0.92}>
+        {part.emoji}
       </text>
-      {second && (
-        <text x="17" y="18" textAnchor="middle" fontSize="6" fontWeight="700" fill="#5a1620" fontFamily="Fredoka, sans-serif">
-          {second.length > 11 ? `${second.slice(0, 10)}…` : second}
-        </text>
-      )}
     </g>
   )
 }
 
 /**
- * O presente na bancada: o contorno da caixa do pedido (tracejado até a
- * caixa chegar) e, por cima, o que já entrou — papel, laço, etiqueta.
+ * O fogo na bancada: o contorno do tubo do pedido (tracejado até o tubo
+ * chegar) e, por cima, o que já entrou: estampa, pavio, selo.
  */
-export function GiftArt({
+export function FogoArt({
   parts,
-  box,
+  tube,
   size = 160,
   style,
   className,
 }: {
   /** Peças já colocadas (qualquer ordem). */
   parts: readonly string[]
-  /** A caixa do pedido (para o contorno antes de ela chegar). */
-  box?: string | null
+  /** O tubo do pedido (para o contorno antes de ele chegar). */
+  tube?: string | null
   size?: number | string
   style?: CSSProperties
   className?: string
 }) {
   const uid = safeId(useId())
   const placed = parts.map((id) => PART_BY_ID[id]).filter(Boolean)
-  const boxPart = placed.find((part) => part.cat === 'caixa')
-  const paper = placed.find((part) => part.cat === 'papel')
-  const bow = placed.find((part) => part.cat === 'laco')
-  const tag = placed.find((part) => part.cat === 'etiqueta')
-  const shape = boxPart?.shape ?? (box ? PART_BY_ID[box]?.shape : undefined) ?? 'quadrada'
-  const g = GEOMS[shape]
-  const cx = g.x + g.w / 2
-  const fill = paper ? `url(#p${uid})` : boxPart ? CARDBOARD : 'rgba(255,255,255,0.05)'
-  const stroke = boxPart ? CARDBOARD_DARK : 'rgba(255,255,255,0.55)'
-  const dash = boxPart ? undefined : '6 5'
-  const lidY = g.round ? g.y : g.y - 6
-  const body = g.round
-    ? `M${g.x},${g.y} L${g.x},${g.y + g.h} A${g.w / 2},9 0 0 0 ${g.x + g.w},${g.y + g.h} L${g.x + g.w},${g.y} Z`
-    : null
+  const base = placed.find((part) => part.cat === 'tubo')
+  const print = placed.find((part) => part.cat === 'estampa')
+  const fuse = placed.find((part) => part.cat === 'pavio')
+  const seal = placed.find((part) => part.cat === 'selo')
+  const shape = SHAPES[base?.shape ?? (tube ? PART_BY_ID[tube]?.shape : undefined) ?? 'foguete']
+  const stroke = base ? INK : 'rgba(255, 255, 255, 0.6)'
+  const line = { stroke, strokeWidth: 2.6, strokeLinejoin: 'round' as const, strokeDasharray: base ? undefined : '6 5' }
   return (
-    <svg
-      viewBox="0 0 120 130"
-      width={size}
-      height={size}
-      aria-hidden
-      className={className}
-      style={{ display: 'block', overflow: 'visible', ...style }}
-    >
+    <svg viewBox="0 0 120 130" width={size} height={size} aria-hidden className={className} style={{ display: 'block', overflow: 'visible', ...style }}>
       <defs>
-        {paper && <PaperPattern id={`p${uid}`} part={paper} />}
+        {print && <PrintPattern id={`p${uid}`} part={print} />}
         <linearGradient id={`s${uid}`} x1="0" x2="1">
-          <stop offset="0" stopColor="#ffffff" stopOpacity="0.22" />
-          <stop offset="0.5" stopColor="#ffffff" stopOpacity="0" />
-          <stop offset="1" stopColor="#000000" stopOpacity="0.22" />
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.32" />
+          <stop offset="0.45" stopColor="#ffffff" stopOpacity="0" />
+          <stop offset="1" stopColor="#000000" stopOpacity="0.32" />
         </linearGradient>
       </defs>
-      {/* sombra no chão */}
-      <ellipse cx={cx} cy={g.y + g.h + 8} rx={g.w / 2 + 4} ry="5" fill="rgba(0,0,0,0.28)" />
-      {body ? (
-        <>
-          <path d={body} fill={fill} stroke={stroke} strokeWidth="2.4" strokeDasharray={dash} />
-          {boxPart && <path d={body} fill={`url(#s${uid})`} />}
-          <ellipse cx={cx} cy={g.y} rx={g.w / 2 + 3} ry="9" fill={fill} stroke={stroke} strokeWidth="2.4" strokeDasharray={dash} />
-        </>
-      ) : (
-        <>
-          <rect x={g.x} y={g.y} width={g.w} height={g.h} rx="4" fill={fill} stroke={stroke} strokeWidth="2.4" strokeDasharray={dash} />
-          {boxPart && <rect x={g.x} y={g.y} width={g.w} height={g.h} rx="4" fill={`url(#s${uid})`} />}
-          <rect x={g.x - 4} y={lidY} width={g.w + 8} height="12" rx="3" fill={fill} stroke={stroke} strokeWidth="2.4" strokeDasharray={dash} />
-          {boxPart && <rect x={g.x - 4} y={lidY} width={g.w + 8} height="12" rx="3" fill="rgba(0,0,0,0.12)" />}
-        </>
-      )}
-      {!boxPart && (
-        <text x={cx} y={g.y + g.h / 2 + 8} textAnchor="middle" fontSize="22" fill="rgba(255,255,255,0.55)" fontFamily="Fredoka, sans-serif" fontWeight="700">
+      <ellipse cx="60" cy="121" rx={shape.half} ry="5" fill="rgba(0, 0, 0, 0.3)" />
+      <path d={shape.body} fill={print ? `url(#p${uid})` : base ? RAW : 'rgba(255, 255, 255, 0.05)'} {...line} />
+      {(base || print) && <path d={shape.body} fill={`url(#s${uid})`} />}
+      <path d={shape.cap} fill={base ? CAP : 'rgba(255, 255, 255, 0.05)'} {...line} />
+      {base && <path d={shape.cap} fill={`url(#s${uid})`} />}
+      {!base && (
+        <text x="60" y="88" textAnchor="middle" fontSize="26" fill="rgba(255, 255, 255, 0.7)" fontFamily="Fredoka, sans-serif" fontWeight="700">
           ?
         </text>
       )}
-      {bow && (
-        <>
-          <rect x={cx - 5} y={lidY} width="10" height={g.y + g.h - lidY + (g.round ? 8 : 0)} fill={bow.color} opacity="0.95" />
-          {!g.round && <rect x={g.x} y={g.y + g.h * 0.5 - 5} width={g.w} height="10" fill={bow.color} opacity="0.95" />}
-          <Bow cx={cx} cy={lidY - 6} color={bow.color} />
-        </>
-      )}
-      {tag && <Tag x={g.x + g.w - 18} y={g.y + 6} part={tag} />}
+      {fuse && <Fuse d={shape.fuse} spark={shape.spark} color={fuse.color} />}
+      {seal && <Seal cx={shape.seal[0]} cy={shape.seal[1]} r={19} part={seal} />}
     </svg>
   )
 }
@@ -211,44 +210,42 @@ export function PartIcon({ part, size = 48 }: { part: string; size?: number | st
   const uid = safeId(useId())
   const def = PART_BY_ID[part]
   if (!def) return null
-  if (def.cat === 'caixa') return <GiftArt parts={[part]} size={size} />
+  if (def.cat === 'tubo') return <FogoArt parts={[part]} size={size} />
   return (
     <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden style={{ display: 'block', overflow: 'visible' }}>
-      {def.cat === 'papel' && (
+      {def.cat === 'estampa' && (
         <>
           <defs>
-            <PaperPattern id={`p${uid}`} part={def} />
+            <PrintPattern id={`p${uid}`} part={def} />
           </defs>
-          <path d="M6,8 L42,6 L40,38 Q30,44 22,38 Q14,34 8,40 Z" fill={`url(#p${uid})`} stroke="rgba(0,0,0,0.35)" strokeWidth="1.5" strokeLinejoin="round" />
-          <path d="M8,40 Q14,34 22,38 Q18,42 12,44 Z" fill="rgba(255,255,255,0.35)" />
+          <path d="M5,7 L43,5 L41,38 Q30,45 22,39 Q14,34 7,41 Z" fill={`url(#p${uid})`} stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />
+          <path d="M7,41 Q14,34 22,39 Q18,43 12,45 Z" fill="#fffaf0" stroke={INK} strokeWidth="1.2" strokeLinejoin="round" />
         </>
       )}
-      {def.cat === 'laco' && <Bow cx={24} cy={22} color={def.color} scale={1.25} />}
-      {def.cat === 'etiqueta' && <Tag x={10} y={12} part={def} angle={-8} />}
+      {def.cat === 'pavio' && <Fuse d="M7,41 C5,20 21,18 23,29 C25,40 36,34 32,20" spark={[33, 13]} color={def.color} width={5.5} />}
+      {def.cat === 'selo' && <Seal cx={24} cy={24} r={22} part={def} />}
     </svg>
   )
 }
 
-/** O trenó do Papai Noel com os presentes entregues empilhados. */
-export function Sleigh({ count, size = 120, colors }: { count: number; size?: number | string; colors?: readonly string[] }) {
-  const palette = colors?.length ? colors : ['#e8394a', '#2fbf6a', '#f5c242', '#4aa8ff', '#ff8c95']
+/** A balsa que leva os fogos prontos para o meio do mar. */
+export function Balsa({ count, size = 120, colors }: { count: number; size?: number | string; colors?: readonly string[] }) {
+  const palette = colors?.length ? colors : ['#ff4f9a', '#38d6ff', '#ffd23f']
   const shown = Math.min(count, 7)
-  const slots = [
-    [36, 34], [56, 34], [76, 34], [46, 20], [66, 20], [56, 6], [86, 40],
-  ]
   return (
     <svg viewBox="0 0 120 80" width={size} height={typeof size === 'number' ? size * (80 / 120) : undefined} aria-hidden style={{ display: 'block', overflow: 'visible' }}>
-      {slots.slice(0, shown).map(([x, y], index) => (
-        <g key={index}>
-          <rect x={x - 9} y={y} width="18" height="15" rx="2" fill={palette[index % palette.length]} stroke="rgba(0,0,0,0.3)" />
-          <rect x={x - 1.5} y={y} width="3" height="15" fill="#fff6dc" opacity="0.85" />
-          <circle cx={x} cy={y - 1} r="2.4" fill="#fff6dc" />
-        </g>
-      ))}
-      <path d="M14,46 Q14,64 34,64 L96,64 Q108,64 110,52 L104,48 L22,48 Q18,48 18,40 Z" fill="#c21f33" stroke="#7d0f1c" strokeWidth="2" />
-      <path d="M26,52 L98,52" stroke="#f5c242" strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M8,72 Q20,76 60,74 L104,74 Q116,74 116,62" fill="none" stroke="#f5c242" strokeWidth="3.4" strokeLinecap="round" />
-      <path d="M34,64 L30,74 M88,64 L92,74" stroke="#f5c242" strokeWidth="2.6" />
+      {Array.from({ length: shown }, (_, index) => {
+        const x = 24 + index * 12
+        return (
+          <g key={index} stroke={INK} strokeWidth="1.4" strokeLinejoin="round">
+            <rect x={x - 4.5} y="24" width="9" height="24" fill={palette[index % palette.length]} />
+            <path d={`M${x - 6.5},25 L${x},10 L${x + 6.5},25 Z`} fill={CAP} />
+          </g>
+        )
+      })}
+      <path d="M8,46 L112,46 L102,66 L20,66 Z" fill="#b5693a" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M11,52 L109,52 M15,59 L105,59" stroke="rgba(42, 24, 64, 0.45)" strokeWidth="1.8" />
+      <path d="M0,68 Q10,60 20,68 T40,68 T60,68 T80,68 T100,68 T120,68 L120,76 L0,76 Z" fill="#38a8e8" opacity="0.9" />
     </svg>
   )
 }
@@ -257,7 +254,7 @@ export function Sleigh({ count, size = 120, colors }: { count: number; size?: nu
 export function TrashBin({ count, size = 70 }: { count: number; size?: number | string }) {
   const balls = Math.min(count, 5)
   const spots = [[22, 14], [36, 10], [30, 4], [16, 6], [42, 4]]
-  const colors = ['#e8394a', '#2fbf6a', '#f5c242', '#4aa8ff', '#fff6dc']
+  const colors = ['#ff4f9a', '#3ee08f', '#ffd23f', '#38d6ff', '#fffaf0']
   return (
     <svg viewBox="0 0 60 70" width={size} height={size} aria-hidden style={{ display: 'block', overflow: 'visible' }}>
       {spots.slice(0, balls).map(([x, y], index) => (

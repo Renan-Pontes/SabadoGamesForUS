@@ -22,6 +22,11 @@ export type FireworkRequest = {
   colors?: readonly string[]
   /** Toca o som junto (padrão: sim, baixinho nos pequenos). */
   sound: boolean
+  /**
+   * 'front' passa por cima do conteúdo (comemoração, o padrão); 'back' fica
+   * no céu, atrás da tela (os fogos ambientes).
+   */
+  layer?: 'back' | 'front'
 }
 
 type Listener = (request: FireworkRequest) => void

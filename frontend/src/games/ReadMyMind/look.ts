@@ -1,48 +1,53 @@
 import type { GameAccent } from '../theme'
-import { CREEPY_FONT, FESTIVE_ROUND_FONT, XMAS_COLORS } from '../../halloween/ui/fonts'
+import { FESTIVE_ROUND_FONT } from '../../halloween/ui/fonts'
 
 /**
- * Visual de Natal do Read My Mind ("Mente Natalina"): mesa de feltro verde
- * com borda de madeira nevada, cartas de cartão de Natal e vidas que são
- * bolas da árvore. Só constantes — os componentes ficam nos .tsx.
+ * Visual da Mente da Virada: uma canga de praia estendida no deck, cartas
+ * com fogos, vidas que são taças e um prédio da orla que acende uma janela
+ * por nível. Só constantes — os componentes ficam nos .tsx.
  */
 
 /** Nome que aparece nas telas (o do catálogo vem do backend). */
-export const GAME_TITLE = 'Mente Natalina'
+export const GAME_TITLE = 'Mente da Virada'
 
 /** Fonte dos números das cartas: redonda, grossa, lê bem a 3 m. */
 export const NUMBER_FONT = FESTIVE_ROUND_FONT
 
-/** Fonte de cartão de Natal para títulos curtos. */
-export const TITLE_FONT = CREEPY_FONT
+/** Títulos curtos: a mesma redonda, para a tela ter uma voz só. */
+export const TITLE_FONT = FESTIVE_ROUND_FONT
 
-export const XMAS = {
-  ...XMAS_COLORS,
+export const NIGHT = {
+  gold: '#ffd23f',
+  goldLight: '#ffe07a',
+  pink: '#ff4f9a',
+  coral: '#ff7a59',
+  violet: '#9b6bff',
+  cyan: '#38d6ff',
+  green: '#3ee08f',
   cream: '#fffaf0',
-  creamShade: '#f3e7cf',
-  ink: '#9e1424',
-  inkGreen: '#0f5c33',
-  holly: '#1f8a4c',
-  berry: '#d6202f',
-  wood: '#6b3f22',
-  woodDark: '#3f2312',
-  woodLight: '#8a5530',
-  felt: '#17834a',
-  feltDark: '#0a4a28',
-  goldLight: '#ffd975',
+  creamShade: '#ffe9c4',
+  /** Tintas das cartas: baixas, médias e altas. */
+  inkLow: '#0a5f86',
+  inkMid: '#9a5b00',
+  ink: '#a10f5c',
+  wood: '#8a5a34',
+  woodDark: '#4a2c1a',
+  woodLight: '#b98352',
+  cloth: '#3a1a86',
+  clothDark: '#150b45',
 } as const
 
-/** Acento para o GameShell (host/celular): dourado de estrela com vermelho-bala. */
-export const XMAS_ACCENT: GameAccent = {
-  main: XMAS.gold,
-  light: XMAS.candy,
-  glow: 'rgba(245, 194, 66, 0.42)',
-  contrast: '#1a1204',
-  sigil: '🎄',
+/** Acento para o GameShell (host/celular): dourado de fogos com rosa. */
+export const NIGHT_ACCENT: GameAccent = {
+  main: NIGHT.gold,
+  light: NIGHT.pink,
+  glow: 'rgba(255, 210, 63, 0.42)',
+  contrast: '#1f1402',
+  sigil: '🧠',
 }
 
-/** Cores das bolas de vida, na ordem em que aparecem. */
-export const ORNAMENT_COLORS = [XMAS.red, XMAS.gold, XMAS.pine, XMAS.ice, XMAS.candy] as const
+/** Cores das taças (as vidas), na ordem em que aparecem. */
+export const GLASS_COLORS = [NIGHT.gold, NIGHT.pink, NIGHT.cyan, NIGHT.green, NIGHT.violet] as const
 
-/** O que tem atrás de cada porta do calendário do Advento (níveis 1–10). */
-export const ADVENT_TREATS = ['🍪', '🧦', '🔔', '🦌', '⛄', '🍭', '🕯️', '🎁', '⭐', '🎄'] as const
+/** Quem aparece em cada janela do prédio quando ela acende (níveis 1–10). */
+export const WINDOW_TREATS = ['🍇', '🩴', '🥥', '🐶', '🍲', '🌊', '🕺', '🦫', '🥂', '🎆'] as const

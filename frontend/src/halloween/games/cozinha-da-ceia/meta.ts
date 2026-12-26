@@ -1,21 +1,20 @@
 import type { HalloweenGameMeta } from '../../engine/types'
 
 /**
- * Cozinha da Ceia: dois times de duendes cozinhando a ceia de Natal contra
+ * Ceia da Virada: dois times cozinhando a ceia de Ano-Novo contra
  * o relógio. Cada celular é um par de mãos numa estação; a TV é a cozinha.
  */
 export const meta: HalloweenGameMeta = {
   slug: 'cozinha-da-ceia',
-  name: 'Cozinha da Ceia',
+  name: 'Ceia da Virada',
   icon: '🧑‍🍳',
-  tagline: 'Time contra time: a ceia tem que sair!',
-  pitch: 'Peru no forno, rabanada no fogo e a vó cobrando o pavê: cada um cuida de uma estação pelo celular, o time grita junto e a TV mostra a bagunça. Entregue mais pratos que o outro time — sem queimar nada!',
+  tagline: 'Time contra time: a ceia sai antes da meia-noite!',
+  pitch: 'Cada celular é uma estação da cozinha. O time que gritar melhor entrega mais pratos, sem queimar a farofa.',
   howTo: [
-    'Cada time tem sua cozinha na TV e uma fila de pedidos.',
-    'Seu celular é sua estação: tábua, tigela, fogão, forno ou balcão.',
-    'Toque para cortar, pôr no fogo e TIRAR antes de queimar!',
-    'No balcão, monte o prato completo e entregue antes de esgotar.',
-    'Conversem! Mais pratos entregues vence a rodada.',
+    'Cada time tem uma cozinha na TV e uma fila de pedidos.',
+    'Seu celular é uma estação: tábua, tigela, fogão, forno ou balcão.',
+    'Toque para preparar. No fogo, tire antes de queimar.',
+    'No balcão, monte e entregue. Mais pontos ganha a rodada.',
   ],
   duration: '10-20 min',
   vibe: 'Cooperativo',
@@ -23,7 +22,7 @@ export const meta: HalloweenGameMeta = {
   maxPlayers: 15,
   accent: {
     main: '#ff9f43',
-    light: '#ffd6a8',
+    light: '#ffe0b8',
     glow: 'rgba(255, 159, 67, 0.45)',
     contrast: '#2a1402',
     sigil: '✦',
@@ -54,7 +53,7 @@ export const meta: HalloweenGameMeta = {
     {
       key: 'chaos',
       label: 'Imprevistos',
-      help: 'Da 2ª rodada em diante: faltou gás, a vó chegou, ceia lotada...',
+      help: 'Da 2ª rodada em diante: acabou o gás, a vó chegou, o primo trouxe doze amigos...',
       choices: [
         { value: true, label: 'Sim' },
         { value: false, label: 'Não' },
@@ -62,8 +61,8 @@ export const meta: HalloweenGameMeta = {
       default: true,
     },
   ],
-  music: 'jingle',
-  victoryMusic: 'wish',
+  music: 'virada',
+  victoryMusic: 'festa',
   // Toque de cozinha pede resposta rápida (o mínimo do servidor gratuito).
   phonePollMs: 1000,
 }

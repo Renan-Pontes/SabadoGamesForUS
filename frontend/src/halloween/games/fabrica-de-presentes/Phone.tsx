@@ -3,8 +3,8 @@ import { Box, Typography } from '@mui/material'
 import { listNames, nameOf } from '../../engine/helpers'
 import type { HalloweenViewProps } from '../../engine/types'
 import { useServerNow } from '../../framework/clockHooks'
-import { XMAS_COLORS, withAlpha } from '../../ui'
-import { GiftArt, PartIcon } from './Art'
+import { VIRADA_COLORS, withAlpha } from '../../ui'
+import { FogoArt, PartIcon } from './Art'
 import { CHAOS_BY_ID, type TeamLook } from './content'
 import { MESS_PENALTY, awards, coopStars, teamOf, winningTeam, type FpState, type Hand, type Team } from './engine'
 import {
@@ -25,13 +25,14 @@ import {
 import { useWakeLock } from './wakeLock'
 
 /**
- * Celular da Fábrica de Presentes: a sua bancada de peças. Na rodada, só os
+ * Celular da Fábrica de Fogos: a sua bancada de peças. Na rodada, só os
  * botões das SUAS peças (o pedido está na TV — é para olhar e gritar), a
  * etapa que o time está montando e o que aconteceu com os seus últimos
  * toques. Toque = resposta otimista na hora; o juiz confirma depois.
  */
 
-const GOLD = XMAS_COLORS.gold
+const GOLD = VIRADA_COLORS.gold
+const RED = '#ff4057'
 
 type Props = HalloweenViewProps<FpState>
 
@@ -129,7 +130,7 @@ function BriefPanel({ state, players, me, mine, now }: Props) {
           <Typography sx={{ color: 'var(--text-secondary)' }}>{chaos.text}</Typography>
         </Card>
       )}
-      <Typography sx={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1.4rem', textAlign: 'center' }}>📦 Suas peças nesta rodada</Typography>
+      <Typography sx={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1.4rem', textAlign: 'center' }}>🧩 Suas peças nesta rodada</Typography>
       <MyParts hand={mine} />
       <Typography sx={{ textAlign: 'center', color: 'var(--text-secondary)', fontWeight: 700 }}>
         Decore! Quando o pedido da TV pedir uma peça sua, toque nela — na ordem. 📣
@@ -138,7 +139,7 @@ function BriefPanel({ state, players, me, mine, now }: Props) {
   )
 }
 
-/** "Montando: ✓ Caixa · 👉 Papel · Laço" — a categoria da vez, sem dizer qual peça. */
+/** "Montando: ✓ Tubo · 👉 Estampa · Pavio" — a categoria da vez, sem dizer qual peça. */
 function Progress({ team }: { team: Team | null }) {
   const order = team?.order
   if (!team || !order) return null
@@ -268,7 +269,7 @@ function PlayPanel({ code, state, me, mine, send, now }: Props) {
                   border: `3px solid ${pressed ? GOLD : withAlpha(look.color, 0.7)}`,
                   background: pressed
                     ? `linear-gradient(180deg, ${withAlpha(GOLD, 0.35)}, ${withAlpha(look.color, 0.25)})`
-                    : `linear-gradient(180deg, ${withAlpha(look.color, 0.22)}, rgba(6,16,31,0.9))`,
+                    : `linear-gradient(180deg, ${withAlpha(look.color, 0.22)}, rgba(8,10,36,0.9))`,
                   color: 'var(--text-primary)',
                   fontFamily: 'inherit',
                   touchAction: 'manipulation',
@@ -325,7 +326,7 @@ function TallyPanel({ state, me }: Props) {
       {team && (
         <Card color={look.color}>
           <Typography sx={{ fontSize: '1.15rem', fontWeight: 800 }}>
-            🛷 {team.line.done} entregues · 🗑️ {team.line.mess} bagunças · 💨 {team.line.lost} perdidos
+            🎇 {team.line.done} prontos · 🗑️ {team.line.mess} bagunças · 💨 {team.line.lost} perdidos
           </Typography>
           <Typography sx={{ fontWeight: 800, color: GOLD }}>{pointsText(team.line.points)} pontos nesta rodada</Typography>
         </Card>
@@ -338,7 +339,7 @@ function TallyPanel({ state, me }: Props) {
       <Card>
         <Typography sx={{ color: 'var(--text-muted)', fontWeight: 700 }}>Você na partida</Typography>
         <Typography sx={{ fontWeight: 800 }}>
-          🧩 {stats.placed} peças · 📦 {stats.closes} fechados · 🎀 {stats.bows} laços · 🌀 {stats.mess} bagunças
+          🧩 {stats.placed} peças · 🎆 {stats.closes} fechados · 🧨 {stats.bows} pavios · 🌀 {stats.mess} bagunças
         </Typography>
       </Card>
       <Typography sx={{ color: 'var(--text-muted)', fontWeight: 700 }}>{last ? 'Resultado final na TV! 🥁' : 'Próxima rodada: peças novas! 🔀'}</Typography>
@@ -355,16 +356,16 @@ function FinalPanel({ state, players, me }: Props) {
   const mineAwards = Array.isArray(state.roster) && state.stats ? awards(state).filter((award) => award.ids.includes(me.id)) : []
   const stats = myStats(state, me.id)
   const headline = coop
-    ? `${teams[0]?.sleigh ?? 0} presentes entregues!`
+    ? `${teams[0]?.shipped ?? 0} fogos no céu!`
     : win === null
       ? 'Empate na fábrica!'
       : win === team?.id
         ? 'Seu time venceu! 🏆'
-        : 'Foi por pouco! 🎁'
+        : 'Foi por pouco! 🥲'
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.75, textAlign: 'center' }}>
       <Box className="fp-wiggle" sx={{ display: 'flex', justifyContent: 'center' }}>
-        <GiftArt parts={['cx-gigante', 'pp-estrelas', 'lc-dourado', 'et-te-amo']} size={120} />
+        <FogoArt parts={['tb-bateria', 'es-estrelas', 'pv-dourado', 'sl-ouro']} size={120} />
       </Box>
       <Typography sx={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '2.1rem', lineHeight: 1.05 }}>{headline}</Typography>
       {coop && <Typography sx={{ fontSize: '2.2rem' }}>{starsText(coopStars(state))}</Typography>}
@@ -377,7 +378,7 @@ function FinalPanel({ state, players, me }: Props) {
         </Box>
       )}
       {mineAwards.map((award) => (
-        <Card key={award.key} color={award.key === 'bagunca' ? XMAS_COLORS.red : GOLD}>
+        <Card key={award.key} color={award.key === 'bagunca' ? RED : GOLD}>
           <Typography sx={{ fontSize: '2rem', lineHeight: 1 }}>{award.icon}</Typography>
           <Typography sx={{ fontWeight: 900, fontSize: '1.2rem' }}>Você ganhou: {award.title}!</Typography>
           <Typography sx={{ color: 'var(--text-secondary)' }}>
@@ -387,11 +388,11 @@ function FinalPanel({ state, players, me }: Props) {
       ))}
       <Card>
         <Typography sx={{ fontWeight: 800 }}>
-          🧩 {stats.placed} peças · 📦 {stats.closes} fechados · 🌀 {stats.mess} bagunças
+          🧩 {stats.placed} peças · 🎆 {stats.closes} fechados · 🌀 {stats.mess} bagunças
         </Typography>
       </Card>
       <Typography sx={{ color: 'var(--text-muted)', fontWeight: 700 }}>
-        {team ? `Valeu, ${nameOf(players, me.id)}! ` : ''}Feliz Natal! 🎄
+        {team ? `Valeu, ${nameOf(players, me.id)}! ` : ''}Feliz ano novo! 🎆
       </Typography>
     </Box>
   )

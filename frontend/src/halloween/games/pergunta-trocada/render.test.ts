@@ -75,9 +75,9 @@ describe('cenas roteirizadas', () => {
     expect(mine.replace(html(q.odd), 'X')).toBe(theirs.replace(html(q.group), 'X'))
     expect(theirs).toContain('Enviar resposta')
     // Depois de responder: a resposta e o botão de mudar.
-    const sent = draw(state, other, { answer: 'panetone' })
+    const sent = draw(state, other, { answer: 'farofa' })
     expect(sent).toContain('Resposta enviada')
-    expect(sent).toContain('panetone')
+    expect(sent).toContain('farofa')
     expect(sent).toContain('Mudar resposta')
   })
 

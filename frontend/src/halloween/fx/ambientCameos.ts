@@ -2,7 +2,7 @@ import { startRandomScares } from './randomScares'
 import type { RandomScareDecision, RandomScareOptions } from './randomScares'
 
 /**
- * Visitas de Natal automáticas da TV: uma a cada 60–150 s (no lobby e nos
+ * Visitas automáticas da TV: uma a cada 60–150 s (no lobby e nos
  * jogos), nunca nos primeiros 30 s. Na hora H, pergunta se pode:
  *   - 'fire' → solta a visita e sorteia a próxima;
  *   - 'skip' → visitas desligadas: espera um intervalo inteiro;
@@ -21,7 +21,7 @@ export const AMBIENT_CAMEO_TIMING = {
 }
 
 export type AmbientCameoState = {
-  /** A temporada tem visitas automáticas (AMBIENT_CAMEOS) e a TV deixou ligado ("Visitas de Natal"). */
+  /** A temporada tem visitas automáticas (AMBIENT_CAMEOS) e a TV deixou ligado ("Visitas e fogos ao fundo"). */
   enabled: boolean
   /** Aba escondida. */
   hidden: boolean

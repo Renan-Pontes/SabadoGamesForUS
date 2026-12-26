@@ -60,7 +60,7 @@ describe('frases', () => {
     expect(cleanFact('  Já   comi\npanetone  ')).toBe('Já comi panetone')
     expect(cleanFact('​ ')).toBe('')
     expect(cleanFact(42)).toBe('')
-    expect(Array.from(cleanFact('🎄'.repeat(200))).length).toBe(MAX_FACT_CHARS)
+    expect(Array.from(cleanFact('🎆'.repeat(200))).length).toBe(MAX_FACT_CHARS)
   })
 
   it('frases iguais (sem acento/pontuação) contam como iguais', () => {

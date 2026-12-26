@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { spokenLineProblems } from '../../../lib/spokenLines'
-import { makePlayers } from '../../engine/testkit'
 import type { HInput } from '../../engine/types'
 import { CATEGORIES } from './content'
 import { MAX_POINTS, type Stroke } from './drawing'
 import type { RaPhase } from './engine'
-import { PHASE_LINES, drawView, finalSpoken, guessSpoken, resultSpoken, revealSpoken, showSpoken } from './view'
+import { drawView, galleryJoke, trackFor } from './view'
 
 const A: Stroke = { c: 0, p: [0.1, 0.1, 0.2, 0.2] }
 const B: Stroke = { c: 1, p: [0.3, 0.3, 0.4, 0.4] }
@@ -67,39 +65,21 @@ describe('prancheta do celular (drawView)', () => {
   })
 })
 
-describe('falas da TV', () => {
-  const players = makePlayers(6)
-  const reveal = { chaos: null, caught: true, accused: 1, impostors: [1], tally: [{ id: 1, count: 3, voters: [2, 3, 4] }] }
-
-  it('uma fala curta por momento', () => {
-    expect(showSpoken(2, 'Ceia de Natal')).toBe('Rodada 2. A categoria é Ceia de Natal.')
-    expect(revealSpoken(reveal, players)).toBe('Vlad era impostor!')
-    expect(revealSpoken({ ...reveal, caught: false, accused: 2 }, players)).toBe('Mortícia era inocente! O impostor escapou.')
-    expect(revealSpoken({ ...reveal, caught: false, accused: null, impostors: [1, 3] }, players)).toBe('Empate! Os impostores escaparam.')
-    expect(revealSpoken({ ...reveal, caught: false, accused: null, tally: [] }, players)).toContain('Ninguém votou')
-    expect(resultSpoken({ word: 'Rena', guess: 'rena', guessRight: true })).toBe('Acertou! A palavra era Rena.')
-    expect(resultSpoken({ word: null, guess: null, guessRight: false })).toBe('')
-    expect(PHASE_LINES.scores).toBeUndefined()
+describe('trilha e piadas da galeria', () => {
+  it('trilha por fase', () => {
+    expect(trackFor('draw1')).toBe('virada')
+    expect(trackFor('vote')).toBe('contagem')
+    expect(trackFor('reveal')).toBe('contagem')
   })
 
-  it('toda fala possível passa nas regras da voz', () => {
-    const lines = [
-      ...Object.values(PHASE_LINES),
-      ...CATEGORIES.map((category, index) => showSpoken(index + 1, category.name)),
-      ...CATEGORIES.flatMap((category) =>
-        category.words.flatMap((word) => [
-          resultSpoken({ word: word.text, guess: null, guessRight: false }),
-          resultSpoken({ word: word.text, guess: 'x', guessRight: false }),
-        ]),
-      ),
-      ...(['everyone', 'nobody', null] as const).flatMap((chaos) =>
-        [true, false].flatMap((caught) => [revealSpoken({ ...reveal, chaos, caught }, players), revealSpoken({ ...reveal, chaos, caught, accused: null }, players)]),
-      ),
-      guessSpoken('Gasparzinho'),
-      finalSpoken(players, []),
-      finalSpoken(players, [1, 2, 3]),
-      finalSpoken(players, [1, 2, 3, 4]),
-    ]
-    for (const line of lines) expect(spokenLineProblems(line ?? ''), line).toEqual([])
+  it('a frase da galeria muda com a rodada e nunca entrega uma palavra do jogo', () => {
+    const words = CATEGORIES.flatMap((category) => category.words.flatMap((word) => [word.text, ...(word.also ?? [])]))
+    for (const phase of ['peek', 'gallery'] as const) {
+      expect(galleryJoke(phase, 1)).not.toBe(galleryJoke(phase, 2))
+      for (let round = 1; round <= 5; round += 1) {
+        const joke = galleryJoke(phase, round).toLowerCase()
+        for (const word of words) expect(joke.split(/[^\p{L}-]+/u), word).not.toContain(word.toLowerCase())
+      }
+    }
   })
 })

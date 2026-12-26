@@ -176,7 +176,7 @@ export default function HostRoom() {
   const notReady = others.filter((p) => !p.ready)
   const minPlayers = selectedGame?.min_players ?? 2
   const enoughPlayers = onlinePlayers.length >= minPlayers
-  // Nos jogos novos (Natal e Halloween) o próprio jogo tem a tela de "quem joga"; aqui só
+  // Nos jogos novos o próprio jogo tem a tela de "quem joga"; aqui só
   // cobra o mínimo de gente. Nos antigos, todo mundo precisa estar pronto.
   const canStart = Boolean(selectedGame) && enoughPlayers && !starting && (spooky || notReady.length === 0)
 
@@ -311,7 +311,7 @@ export default function HostRoom() {
                 variant="contained"
                 startIcon={<SchoolRoundedIcon />}
                 onClick={() => pushTutorial(0)}
-                sx={{ backgroundImage: 'none', bgcolor: accent, color: '#06101f', '&:hover': { bgcolor: accent } }}
+                sx={{ backgroundImage: 'none', bgcolor: accent, color: '#080a24', '&:hover': { bgcolor: accent } }}
               >
                 Ver tutorial
               </Button>
@@ -477,7 +477,7 @@ export default function HostRoom() {
                 ready: player.ready,
                 status:
                   player.online === false
-                    ? 'Sumiu ❄️ (offline)'
+                    ? 'Sumiu na areia 🏖️ (offline)'
                     : player.ready
                       ? 'Pronto'
                       : 'Ainda não confirmou',
@@ -527,8 +527,8 @@ export default function HostRoom() {
             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5, mb: 2.5 }}>
               {(
                 [
-                  { key: 'coop', label: 'CO-OP', hint: 'Sobrevivam juntos', color: '#4fd67e' },
-                  { key: 'versus', label: 'VERSUS', hint: 'Último de pé vence', color: '#7fc4ff' },
+                  { key: 'coop', label: 'CO-OP', hint: 'Sobrevivam juntos', color: '#3ee08f' },
+                  { key: 'versus', label: 'VERSUS', hint: 'Último de pé vence', color: '#b79bff' },
                 ] as const
               ).map((option) => (
                 <Button
@@ -541,7 +541,7 @@ export default function HostRoom() {
                     border: `2px solid ${option.color}`,
                     background:
                       readMyMindMode === option.key ? option.color : 'transparent',
-                    color: readMyMindMode === option.key ? '#06101f' : option.color,
+                    color: readMyMindMode === option.key ? '#080a24' : option.color,
                     '&:hover': {
                       background:
                         readMyMindMode === option.key ? option.color : `${option.color}22`,
@@ -661,7 +661,7 @@ export default function HostRoom() {
                 cursor: 'pointer',
                 borderRadius: 'var(--radius-md)',
                 border: `2px solid ${cacadaAdvanced ? 'var(--accent-red)' : 'rgba(255,255,255,0.12)'}`,
-                background: cacadaAdvanced ? 'rgba(232, 57, 74, 0.12)' : 'rgba(255,255,255,0.03)',
+                background: cacadaAdvanced ? 'rgba(255, 77, 109, 0.12)' : 'rgba(255,255,255,0.03)',
                 transition: 'all 220ms ease',
               }}
             >
@@ -680,7 +680,7 @@ export default function HostRoom() {
 
           {spooky && (
             <Typography sx={{ mb: 2, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-              🎄 As opções (rodadas, tempo...) aparecem na TV e no seu celular logo depois de começar.
+              🎆 As opções (rodadas, tempo...) aparecem na TV e no seu celular logo depois de começar.
             </Typography>
           )}
 
@@ -745,11 +745,11 @@ export default function HostRoom() {
             sx={{
               bgcolor: accent,
               backgroundImage: 'none',
-              color: '#06101f',
+              color: '#080a24',
               '&:hover': { bgcolor: accent, backgroundImage: 'none', filter: 'brightness(1.1)' },
             }}
           >
-            {starting ? 'Começando...' : '🎄 Começar'}
+            {starting ? 'Começando...' : '🥂 Começar'}
           </Button>
         </DialogActions>
       </Dialog>
@@ -775,11 +775,11 @@ export default function HostRoom() {
               p: 1.5,
               borderRadius: 'var(--radius-lg)',
               background: '#fff7ed',
-              boxShadow: '0 0 40px rgba(255, 90, 102, 0.35)',
+              boxShadow: '0 0 40px rgba(255, 79, 154, 0.35)',
               width: 'min(260px, 70vw)',
             }}
           >
-            <QRCodeSVG value={playUrl} size={240} level="M" fgColor="#06101f" bgColor="#fff7ed" style={{ width: '100%', height: 'auto', display: 'block' }} />
+            <QRCodeSVG value={playUrl} size={240} level="M" fgColor="#080a24" bgColor="#fff7ed" style={{ width: '100%', height: 'auto', display: 'block' }} />
           </Box>
           <Typography sx={{ mt: 2, fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: 'var(--text-muted)', overflowWrap: 'anywhere' }}>
             {playUrl.replace(/^https?:\/\//, '')}
@@ -821,7 +821,7 @@ export default function HostRoom() {
 }
 
 // ---------------------------------------------------------------------------
-// Efeitos da TV: o host anima a sala pelo celular (Natal: só visitas fofas,
+// Efeitos da TV: o host anima a sala pelo celular (Virada: só visitas,
 // pequenas, nos cantos da TV — nada de tela cheia, nada de susto)
 // ---------------------------------------------------------------------------
 
@@ -906,7 +906,7 @@ function TvFxPanel({ code, players, tvConnected }: { code: string; players: Play
   }
 
   return (
-    <Panel title="EFEITOS DA TV" icon="🎄" accent="var(--neon-purple)" index={4}>
+    <Panel title="EFEITOS DA TV" icon="🎆" accent="var(--neon-purple)" index={4}>
       <Button
         fullWidth
         variant="contained"
@@ -914,11 +914,11 @@ function TvFxPanel({ code, players, tvConnected }: { code: string; players: Play
         size="large"
         disabled={busy}
         onClick={() =>
-          send({ scare: CAMEO_RANDOM }, '🎄 Uma visita de Natal a caminho! Olhe os cantos da TV.')
+          send({ scare: CAMEO_RANDOM }, '🐶 Tem visita chegando! Olhe os cantos da TV.')
         }
         sx={{ py: 1.7, fontSize: '1.08rem' }}
       >
-        🎄&nbsp;&nbsp;Surpresa na TV
+        🎉&nbsp;&nbsp;Surpresa na TV
       </Button>
 
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 1, mt: 1.5 }}>
@@ -964,7 +964,7 @@ function TvFxPanel({ code, players, tvConnected }: { code: string; players: Play
         </Box>
       </Button>
 
-      {/* Sustos automáticos só existem fora do Natal (AUTO_SCARES em season.ts). */}
+      {/* Sustos automáticos só existem no Halloween (AUTO_SCARES em season.ts). */}
       {RANDOM_SCARES_TOGGLE && (
         <Button
           fullWidth

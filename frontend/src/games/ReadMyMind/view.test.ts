@@ -1,28 +1,24 @@
 import { describe, expect, it } from 'vitest'
+import { getGameMeta } from '../../lib/gameCatalog'
 import { spokenLineProblems } from '../../lib/spokenLines'
 import { makePlayers, makeState } from './fixtures'
 import {
-  TIMEOUT_LINE,
-  TIMEOUT_VERSUS_LINE,
   cardsLeft,
-  doorsOpen,
+  windowsLit,
   eventsBetween,
-  finalLine,
-  levelDoneLine,
   mistakeIndexes,
   mistakeLine,
   mistakeOf,
-  mistakeSpoken,
-  newLevelLine,
   snapOf,
   sortedHand,
   speechFor,
   speechForEvents,
 } from './view'
+import { VOICE_LINES, finalLine, levelDoneLine, mistakeSpoken, newLevelLine } from './voice'
 
 const card = (value: number, playerId = '1') => ({ value, playerId })
 
-describe('Mente Natalina: leitura do estado', () => {
+describe('Mente da Virada: leitura do estado', () => {
   it('mão em ordem crescente, sem mexer na original', () => {
     const hand = [70, 3, 41]
     expect(sortedHand(hand)).toEqual([3, 41, 70])
@@ -68,15 +64,15 @@ describe('Mente Natalina: leitura do estado', () => {
     expect(mistakeLine(mistakeOf(state)!)).toContain('própria mão')
   })
 
-  it('portinhas do Advento: níveis vencidos', () => {
-    expect(doorsOpen(makeState({ phase: 'waiting' }))).toBe(0)
-    expect(doorsOpen(makeState({ round: 4 }))).toBe(3)
-    expect(doorsOpen(makeState({ phase: 'roundBreak', round: 4 }))).toBe(4)
-    expect(doorsOpen(makeState({ phase: 'gameOver', round: 10, winner: 'team' }))).toBe(10)
+  it('janelas da orla: níveis vencidos', () => {
+    expect(windowsLit(makeState({ phase: 'waiting' }))).toBe(0)
+    expect(windowsLit(makeState({ round: 4 }))).toBe(3)
+    expect(windowsLit(makeState({ phase: 'roundBreak', round: 4 }))).toBe(4)
+    expect(windowsLit(makeState({ phase: 'gameOver', round: 10, winner: 'team' }))).toBe(10)
   })
 })
 
-describe('Mente Natalina: momentos da mesa (sons da TV)', () => {
+describe('Mente da Virada: momentos da mesa (sons da TV)', () => {
   const base = makeState({ round: 2, players: makePlayers([[10, 50], [30, 70]]) })
 
   it('carta nova na mesa', () => {
@@ -84,7 +80,7 @@ describe('Mente Natalina: momentos da mesa (sons da TV)', () => {
     expect(eventsBetween(snapOf(base), snapOf(after))).toEqual(['card'])
   })
 
-  it('erro tira enfeite: só o "cut" (sem timeout duplicado)', () => {
+  it('erro quebra taça: só o "cut" (sem timeout duplicado)', () => {
     const after = { ...base, lives: 2, playedCards: [card(50, '1')], lastCutterPlayer: '1', lastCutPlayer: '2' }
     expect(eventsBetween(snapOf(base), snapOf(after))).toEqual(['cut'])
   })
@@ -94,7 +90,7 @@ describe('Mente Natalina: momentos da mesa (sons da TV)', () => {
     expect(eventsBetween(snapOf(base), snapOf(after))).toEqual(['cut', 'lose'])
   })
 
-  it('demora tira enfeite', () => {
+  it('demora quebra taça', () => {
     expect(eventsBetween(snapOf(base), snapOf({ ...base, lives: 2 }))).toEqual(['timeout'])
   })
 
@@ -115,7 +111,7 @@ describe('Mente Natalina: momentos da mesa (sons da TV)', () => {
   })
 })
 
-describe('Mente Natalina: falas da TV', () => {
+describe('Mente da Virada: falas da TV', () => {
   const base = makeState({ round: 2, players: makePlayers([[10, 50], [30, 70]]) })
   const snap = (state: ReturnType<typeof makeState>) => ({ ...snapOf(state), maxRounds: 10 })
 
@@ -125,26 +121,25 @@ describe('Mente Natalina: falas da TV', () => {
     expect(speechForEvents(['card'], after)).toBeNull()
   })
 
-  it('erro fala curto e sem número; o que acaba o jogo fala só o fim', () => {
+  it('erro fala curto, sem nome nem número; o que acaba o jogo fala só o fim', () => {
     const cut = snap({ ...base, lives: 2, playedCards: [card(50, '1')], lastCutterPlayer: '1', lastCutPlayer: '2' })
-    expect(speechFor('cut', cut)?.text).toBe('Ops! Ana tinha uma carta menor na própria mão.')
+    expect(speechFor('cut', cut)?.text).toBe('Ops! A carta menor estava na própria mão.')
     const other = makeState({ players: makePlayers([[60], [20]]), playedCards: [card(50, '1')], lastCutterPlayer: '1' })
-    expect(mistakeSpoken(mistakeOf(other)!)).toBe('Ops! Beto ainda tinha uma carta menor.')
+    expect(mistakeSpoken(mistakeOf(other)!)).not.toMatch(/Ana|Beto|\d/)
     const lost = snap({ ...base, phase: 'gameOver', lives: 0, playedCards: [card(50, '1')], lastCutterPlayer: '1' })
-    expect(speechForEvents(['cut', 'lose'], lost)?.text).toBe('Acabaram os enfeites. Fim de jogo!')
+    expect(speechForEvents(['cut', 'lose'], lost)?.text).toBe('Acabaram as taças. Fim de jogo!')
   })
 
-  it('toda fala possível passa nas regras da voz', () => {
+  it('toda fala possível está na lista gravada e passa nas regras da voz', () => {
     const lines = [
-      ...[1, 2, 9, 10].flatMap((round) => [newLevelLine(round), levelDoneLine(round, 10)]),
-      finalLine({ winner: null, winnerName: '', mode: 'coop' }),
-      finalLine({ winner: null, winnerName: '', mode: 'versus' }),
-      finalLine({ winner: 'team', winnerName: '', mode: 'coop' }),
-      finalLine({ winner: '2', winnerName: 'Beto', mode: 'versus' }),
-      TIMEOUT_LINE,
-      TIMEOUT_VERSUS_LINE,
-      mistakeSpoken({ key: 'k', cutterId: '1', cutterName: 'Ana', card: 9, hidden: [], victimId: null, victimName: null, coop: true }),
+      ...Array.from({ length: 10 }, (_, index) => [newLevelLine(index + 1), levelDoneLine(index + 1, 10)]).flat(),
+      ...([null, 'team', '2'] as const).flatMap((winner) => (['coop', 'versus'] as const).map((mode) => finalLine({ winner, mode }))),
+      ...Array.from({ length: 100 }, (_, index) => mistakeSpoken({ cutterId: '1', card: index + 1, hidden: [] })),
     ]
-    for (const line of lines) expect(spokenLineProblems(line), line).toEqual([])
+    for (const mode of ['coop', 'versus'] as const) lines.push(speechFor('timeout', { ...snap(base), mode })!.text)
+    for (const line of lines) expect(VOICE_LINES).toContain(line)
+    for (const line of [...VOICE_LINES, ...getGameMeta('read-my-mind').howTo]) expect(spokenLineProblems(line), line).toEqual([])
+    expect(new Set(VOICE_LINES).size).toBe(VOICE_LINES.length)
+    expect(VOICE_LINES.length).toBeLessThanOrEqual(40)
   })
 })

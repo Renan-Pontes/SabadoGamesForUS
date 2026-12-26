@@ -44,7 +44,7 @@ function draw(state: FpState, players: HPlayer[], viewer: number | null, at: num
   return renderToString(createElement(me ? Phone : Tv, props))
 }
 
-describe('telas da Fábrica de Presentes em todas as fases', () => {
+describe('telas da Fábrica de Fogos em todas as fases', () => {
   it.each([
     [2, 1],
     [4, 0.6],
@@ -80,15 +80,15 @@ describe('cenas', () => {
   it('brief: a TV mostra os times e as regras; o celular mostra o time e as peças', () => {
     const tv = draw(start, players, null, start.deadline! - 3000)
     expect(tv).toContain('A fábrica abriu')
-    expect(tv).toContain('Gorros Vermelhos')
-    expect(tv).toContain('Meias Verdes')
+    expect(tv).toContain('Turma do Estouro')
+    expect(tv).toContain('Turma do Brilho')
     expect(tv).not.toContain('Suas peças')
     const phone = draw(start, players, 1, start.deadline! - 3000)
     expect(phone).toContain('Suas peças nesta rodada')
     for (const part of start.private['1'].parts) expect(phone).toContain(html(PART_BY_ID[part].name))
   })
 
-  it('montagem: a TV mostra pedido, esteira e trenó; o celular só os botões das peças', () => {
+  it('montagem: a TV mostra pedido, esteira e balsa; o celular só os botões das peças', () => {
     const play = engine.step(start, makeCtx({ players, now: start.deadline!, rng: seededRng(2) }))
     const tv = draw(play, players, null, play.deadline! - 60_000)
     expect(tv).toContain(html(play.teams[0].order!.to))
@@ -103,7 +103,7 @@ describe('cenas', () => {
     const play = engine.step(start, makeCtx({ players, now: start.deadline!, rng: seededRng(2) }))
     const ended: FpState = { ...play, over: true, teams: [{ ...play.teams[0], score: 30 }, play.teams[1]] }
     const tv = draw(ended, players, null, 2_000_000)
-    expect(tv).toContain('Gorros Vermelhos venceram')
+    expect(tv).toContain('Turma do Estouro venceu')
     expect(tv).not.toContain('PRÓXIMOS')
     const red = ended.teams[0].members[0]
     const green = ended.teams[1].members[0]
@@ -116,8 +116,8 @@ describe('cenas', () => {
     const coop = engine.init(makeCtx({ players: few, now: 1_000_000, rng: seededRng(3) }))
     expect(draw(coop, few, null, coop.deadline! - 2000)).toContain('Turma da Fábrica')
     const ended: FpState = { ...coop, over: true }
-    expect(draw(ended, few, null, 2_000_000)).toContain('presentes entregues')
-    expect(draw(ended, few, 2, 2_000_000)).toContain('presentes entregues')
+    expect(draw(ended, few, null, 2_000_000)).toContain('fogos no céu')
+    expect(draw(ended, few, 2, 2_000_000)).toContain('fogos no céu')
   })
 
   it('estado de outro jogo encerrado: as telas do fim desenham', () => {

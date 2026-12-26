@@ -1,145 +1,141 @@
 /**
- * Conteúdo da Fábrica de Presentes: as peças da esteira, quem pediu presente
+ * Conteúdo da Fábrica de Fogos: as peças da esteira, quem encomendou o show
  * e os imprevistos entre as rodadas. Tudo original, em pt-BR.
  *
- * Um presente se monta nesta ordem: CAIXA → PAPEL → LAÇO → ETIQUETA. Caixa e
- * papel sempre; laço e etiqueta dependem do pedido.
+ * Um fogo se monta nesta ordem: TUBO → ESTAMPA → PAVIO → SELO. Tubo e
+ * estampa sempre; pavio e selo dependem do pedido.
  */
 
-export type Category = 'caixa' | 'papel' | 'laco' | 'etiqueta'
+export type Category = 'tubo' | 'estampa' | 'pavio' | 'selo'
 
-export const CATEGORIES: readonly Category[] = ['caixa', 'papel', 'laco', 'etiqueta']
+export const CATEGORIES: readonly Category[] = ['tubo', 'estampa', 'pavio', 'selo']
 
 export const CATEGORY_LABEL: Record<Category, string> = {
-  caixa: 'Caixa',
-  papel: 'Papel',
-  laco: 'Laço',
-  etiqueta: 'Etiqueta',
+  tubo: 'Tubo',
+  estampa: 'Estampa',
+  pavio: 'Pavio',
+  selo: 'Selo',
 }
 
-export type BoxShape = 'quadrada' | 'redonda' | 'gigante' | 'comprida'
-export type PaperPattern = 'xadrez' | 'listrado' | 'bolinhas' | 'estrelas' | 'jornal'
+export type TubeShape = 'foguete' | 'vulcao' | 'bateria' | 'vela'
+export type Pattern = 'xadrez' | 'listrada' | 'bolinhas' | 'estrelas' | 'oncinha'
 
 export type PartDef = {
   id: string
   cat: Category
-  /** Nome no botão e na TV ("Laço dourado"). */
+  /** Nome no botão e na TV ("Pavio dourado"). */
   name: string
-  /** Cor principal (papel, laço, etiqueta). */
+  /** Cor principal (estampa, pavio, selo). */
   color: string
-  /** Segunda cor do papel (listra, bolinha, estrela). */
+  /** Segunda cor da estampa (listra, bolinha, estrela). */
   color2?: string
-  shape?: BoxShape
-  pattern?: PaperPattern
-  /** Texto escrito na etiqueta. */
-  text?: string
+  shape?: TubeShape
+  pattern?: Pattern
+  /** O desenho no meio do selo. */
+  emoji?: string
 }
 
 export const PARTS: readonly PartDef[] = [
-  { id: 'cx-quadrada', cat: 'caixa', name: 'Caixa quadrada', color: '#c98b4f', shape: 'quadrada' },
-  { id: 'cx-redonda', cat: 'caixa', name: 'Caixa redonda', color: '#c98b4f', shape: 'redonda' },
-  { id: 'cx-gigante', cat: 'caixa', name: 'Caixa gigante', color: '#c98b4f', shape: 'gigante' },
-  { id: 'cx-comprida', cat: 'caixa', name: 'Caixa comprida', color: '#c98b4f', shape: 'comprida' },
+  { id: 'tb-foguete', cat: 'tubo', name: 'Foguete', color: '#c9b08a', shape: 'foguete' },
+  { id: 'tb-vulcao', cat: 'tubo', name: 'Vulcão', color: '#c9b08a', shape: 'vulcao' },
+  { id: 'tb-bateria', cat: 'tubo', name: 'Bateria', color: '#c9b08a', shape: 'bateria' },
+  { id: 'tb-vela', cat: 'tubo', name: 'Vela comprida', color: '#c9b08a', shape: 'vela' },
 
-  { id: 'pp-xadrez', cat: 'papel', name: 'Papel xadrez', color: '#d42a3c', color2: '#1f7a45', pattern: 'xadrez' },
-  { id: 'pp-listrado', cat: 'papel', name: 'Papel listrado', color: '#fff4f4', color2: '#e8394a', pattern: 'listrado' },
-  { id: 'pp-bolinhas', cat: 'papel', name: 'Papel de bolinhas', color: '#1f9d55', color2: '#fff6dc', pattern: 'bolinhas' },
-  { id: 'pp-estrelas', cat: 'papel', name: 'Papel de estrelas', color: '#1d3b8a', color2: '#f5c242', pattern: 'estrelas' },
-  { id: 'pp-jornal', cat: 'papel', name: 'Papel de jornal', color: '#e6e1d3', color2: '#6b6b6b', pattern: 'jornal' },
+  { id: 'es-xadrez', cat: 'estampa', name: 'Estampa xadrez', color: '#fffaf0', color2: '#2b2350', pattern: 'xadrez' },
+  { id: 'es-listrada', cat: 'estampa', name: 'Estampa listrada', color: '#fffaf0', color2: '#ff4f9a', pattern: 'listrada' },
+  { id: 'es-bolinhas', cat: 'estampa', name: 'Estampa de bolinhas', color: '#0f8f7a', color2: '#ffe9b0', pattern: 'bolinhas' },
+  { id: 'es-estrelas', cat: 'estampa', name: 'Estampa de estrelas', color: '#2b3aa8', color2: '#ffd23f', pattern: 'estrelas' },
+  { id: 'es-oncinha', cat: 'estampa', name: 'Estampa de oncinha', color: '#f2b04a', color2: '#4a2410', pattern: 'oncinha' },
 
-  { id: 'lc-vermelho', cat: 'laco', name: 'Laço vermelho', color: '#e8394a' },
-  { id: 'lc-dourado', cat: 'laco', name: 'Laço dourado', color: '#f5c242' },
-  { id: 'lc-verde', cat: 'laco', name: 'Laço verde', color: '#2fbf6a' },
-  { id: 'lc-azul', cat: 'laco', name: 'Laço azul', color: '#4aa8ff' },
+  { id: 'pv-vermelho', cat: 'pavio', name: 'Pavio vermelho', color: '#ff4057' },
+  { id: 'pv-dourado', cat: 'pavio', name: 'Pavio dourado', color: '#ffd23f' },
+  { id: 'pv-verde', cat: 'pavio', name: 'Pavio verde', color: '#2fd07a' },
+  { id: 'pv-azul', cat: 'pavio', name: 'Pavio azul', color: '#4aa8ff' },
 
-  { id: 'et-te-amo', cat: 'etiqueta', name: 'Etiqueta "Te amo"', color: '#ffe3ea', text: 'Te amo ❤️' },
-  { id: 'et-nao-abra', cat: 'etiqueta', name: 'Etiqueta "Não abra!"', color: '#fff6dc', text: 'Não abra antes do Natal!' },
-  { id: 'et-fragil', cat: 'etiqueta', name: 'Etiqueta "Frágil"', color: '#fff1c9', text: 'Frágil (eu acho)' },
-  { id: 'et-secreto', cat: 'etiqueta', name: 'Etiqueta "Amigo secreto"', color: '#e6f4ff', text: 'Amigo secreto 🤫' },
+  { id: 'sl-ouro', cat: 'selo', name: 'Selo "Chuva de ouro"', color: '#ffd23f', emoji: '🌟' },
+  { id: 'sl-silencio', cat: 'selo', name: 'Selo "Sem barulho"', color: '#bdf1ff', emoji: '🤫' },
+  { id: 'sl-praia', cat: 'selo', name: 'Selo "Só na praia"', color: '#ffe0b8', emoji: '🏖️' },
+  { id: 'sl-ruim', cat: 'selo', name: 'Selo "Vai dar ruim"', color: '#ff9ab0', emoji: '🙈' },
 ]
 
 export const PART_BY_ID: Readonly<Record<string, PartDef>> = Object.fromEntries(PARTS.map((part) => [part.id, part]))
 
 export const PART_IDS: readonly string[] = PARTS.map((part) => part.id)
 
-/** Quem pediu presente. `likes` puxa as peças preferidas; `skip` tira laço/etiqueta. */
+/** Quem encomendou o fogo. `likes` puxa as peças preferidas; `skip` tira pavio/selo. */
 export type Recipient = {
   to: string
   emoji: string
   likes: readonly string[]
-  skip?: readonly ('laco' | 'etiqueta')[]
+  skip?: readonly ('pavio' | 'selo')[]
 }
 
 export const RECIPIENTS: readonly Recipient[] = [
-  { to: 'Pra vó Zuleide', emoji: '👵', likes: ['cx-redonda', 'pp-xadrez', 'lc-dourado', 'et-te-amo'] },
-  { to: 'Pro tio do pavê', emoji: '🧔', likes: ['cx-gigante', 'pp-jornal'], skip: ['laco'] },
-  { to: 'Pro chefe ranzinza', emoji: '👔', likes: ['cx-quadrada', 'pp-listrado', 'et-fragil'] },
-  { to: 'Pro amigo secreto do escritório', emoji: '🤫', likes: ['et-secreto'] },
-  { to: 'Pra prima blogueira', emoji: '🤳', likes: ['pp-estrelas', 'lc-dourado'] },
-  { to: 'Pro cachorro Biscoito', emoji: '🐶', likes: ['cx-comprida', 'pp-bolinhas'], skip: ['etiqueta'] },
-  { to: 'Pro vizinho do pagode', emoji: '🥁', likes: ['cx-gigante', 'et-nao-abra'] },
-  { to: 'Pra tia dos "e os namoradinhos?"', emoji: '💅', likes: ['pp-listrado', 'lc-vermelho', 'et-te-amo'] },
-  { to: 'Pro sogro do churrasco', emoji: '🍖', likes: ['cx-comprida', 'pp-jornal', 'lc-verde'] },
-  { to: 'Pro bebê da família', emoji: '👶', likes: ['cx-redonda', 'pp-bolinhas', 'lc-azul', 'et-fragil'] },
-  { to: 'Pra Mamãe Noel', emoji: '🤶', likes: ['pp-xadrez', 'lc-vermelho', 'et-te-amo'] },
-  { to: 'Pra rena Pipoca', emoji: '🦌', likes: ['cx-comprida', 'lc-verde'], skip: ['etiqueta'] },
-  { to: 'Pro carteiro', emoji: '📮', likes: ['cx-quadrada', 'pp-jornal', 'et-fragil'] },
-  { to: 'Pro irmão que some o ano todo', emoji: '🙄', likes: ['et-nao-abra'] },
-  { to: 'Pro gato que derruba a árvore', emoji: '🐱', likes: ['cx-gigante'], skip: ['laco'] },
-  { to: 'Pra professora de matemática', emoji: '📐', likes: ['cx-quadrada', 'pp-xadrez'] },
-  { to: 'Pro primo gamer', emoji: '🎮', likes: ['cx-comprida', 'pp-estrelas', 'lc-azul'] },
-  { to: 'Pro Papai Noel (ele também ganha!)', emoji: '🎅', likes: ['cx-gigante', 'pp-listrado', 'lc-dourado'] },
-  { to: 'Pra vizinha fofoqueira', emoji: '👀', likes: ['pp-bolinhas', 'et-secreto'] },
-  { to: 'Pro tio que dorme no sofá', emoji: '😴', likes: ['cx-comprida', 'et-nao-abra'] },
-  { to: 'Pro boneco de neve do quintal', emoji: '⛄', likes: ['pp-estrelas', 'lc-azul'], skip: ['etiqueta'] },
-  { to: 'Pra madrinha chique', emoji: '💎', likes: ['cx-redonda', 'pp-estrelas', 'lc-dourado', 'et-te-amo'] },
-  { to: 'Pro vô das piadas', emoji: '👴', likes: ['pp-jornal', 'lc-vermelho', 'et-te-amo'] },
-  { to: 'Pro elfo estagiário', emoji: '🧝', likes: ['cx-quadrada', 'lc-verde', 'et-fragil'] },
-  { to: 'Pro síndico do prédio', emoji: '🏢', likes: ['cx-quadrada', 'pp-listrado', 'et-nao-abra'] },
-  { to: 'Pra melhor amiga', emoji: '💖', likes: ['pp-bolinhas', 'lc-vermelho', 'et-te-amo'] },
-  { to: 'Pro cunhado que sabe tudo', emoji: '🤓', likes: ['cx-comprida', 'et-secreto'] },
-  { to: 'Pro peixinho Dourado', emoji: '🐟', likes: ['cx-redonda', 'lc-dourado'], skip: ['etiqueta'] },
+  { to: 'Pra vó Zuleide', emoji: '👵', likes: ['tb-vulcao', 'es-bolinhas', 'pv-dourado', 'sl-silencio'] },
+  { to: 'Pro tio do pavê', emoji: '🧔', likes: ['tb-bateria', 'es-xadrez', 'sl-ruim'] },
+  { to: 'Pro chefe que mandou "oi, sumido"', emoji: '👔', likes: ['tb-foguete', 'es-listrada'], skip: ['pavio'] },
+  { to: 'Pro grupo da família', emoji: '📱', likes: ['sl-ouro', 'es-estrelas'] },
+  { to: 'Pra prima blogueira', emoji: '🤳', likes: ['es-oncinha', 'pv-dourado', 'sl-ouro'] },
+  { to: 'Pro caramelo da rua', emoji: '🐶', likes: ['tb-vela', 'es-bolinhas', 'sl-silencio'], skip: ['pavio'] },
+  { to: 'Pro vizinho do pagode', emoji: '🥁', likes: ['tb-bateria', 'pv-vermelho'] },
+  { to: 'Pra tia do "e os namoradinhos?"', emoji: '💅', likes: ['es-oncinha', 'pv-vermelho', 'sl-ruim'] },
+  { to: 'Pro sogro do churrasco', emoji: '🍖', likes: ['tb-vulcao', 'es-xadrez', 'pv-verde'] },
+  { to: 'Pra capivara do lago', emoji: '🦫', likes: ['tb-vulcao', 'es-bolinhas', 'pv-azul', 'sl-silencio'] },
+  { to: 'Pra turma das sete ondinhas', emoji: '🌊', likes: ['es-listrada', 'pv-azul', 'sl-praia'] },
+  { to: 'Pro DJ do quiosque', emoji: '🎧', likes: ['tb-vela', 'pv-verde'], skip: ['selo'] },
+  { to: 'Pro motoboy da farofa', emoji: '🛵', likes: ['tb-foguete', 'es-listrada', 'sl-praia'] },
+  { to: 'Pro primo que some o ano todo', emoji: '🙄', likes: ['tb-foguete', 'sl-ruim'] },
+  { to: 'Pro gato em cima do muro', emoji: '🐱', likes: ['tb-vela', 'es-oncinha'], skip: ['pavio'] },
+  { to: 'Pra professora de matemática', emoji: '📐', likes: ['tb-foguete', 'es-xadrez'] },
+  { to: 'Pro primo gamer', emoji: '🎮', likes: ['tb-vela', 'es-estrelas', 'pv-azul'] },
+  { to: 'Pro cantor da banda do hotel', emoji: '🎤', likes: ['tb-bateria', 'es-oncinha', 'pv-dourado'] },
+  { to: 'Pra vizinha que viu tudo', emoji: '👀', likes: ['es-bolinhas', 'sl-silencio'] },
+  { to: 'Pro tio que dorme às dez', emoji: '😴', likes: ['tb-vela', 'sl-silencio'] },
+  { to: 'Pro time que subiu de divisão', emoji: '⚽', likes: ['es-estrelas', 'pv-verde'], skip: ['selo'] },
+  { to: 'Pra madrinha chique', emoji: '💎', likes: ['tb-vulcao', 'es-estrelas', 'pv-dourado', 'sl-ouro'] },
+  { to: 'Pro vô das piadas', emoji: '👴', likes: ['es-xadrez', 'pv-vermelho', 'sl-ruim'] },
+  { to: 'Pro estagiário de plantão', emoji: '💼', likes: ['tb-foguete', 'pv-verde', 'sl-ruim'] },
+  { to: 'Pro síndico do prédio', emoji: '🏢', likes: ['tb-bateria', 'es-listrada', 'sl-silencio'] },
+  { to: 'Pra amiga da roupa branca', emoji: '🤍', likes: ['es-bolinhas', 'pv-vermelho', 'sl-praia'] },
+  { to: 'Pro cunhado que sabe tudo', emoji: '🤓', likes: ['tb-bateria', 'sl-ruim'] },
+  { to: 'Pro barquinho do pescador', emoji: '🚤', likes: ['tb-vulcao', 'pv-dourado', 'sl-praia'], skip: ['selo'] },
 ]
 
-export type ChaosId = 'invertida' | 'vip' | 'sem-laco' | 'pressa' | 'troca'
+export type ChaosId = 'invertida' | 'vip' | 'sem-pavio' | 'pressa' | 'troca'
 
-export type ChaosDef = { id: ChaosId; icon: string; title: string; text: string; /** Frase curta da narração. */ say: string }
+export type ChaosDef = { id: ChaosId; icon: string; title: string; text: string }
 
+/** A fala de cada imprevisto mora em voice.ts. */
 export const CHAOS: readonly ChaosDef[] = [
   {
     id: 'invertida',
     icon: '🔄',
-    title: 'Esteira ao contrário!',
-    text: 'Monte de trás pra frente: ETIQUETA primeiro, CAIXA por último.',
-    say: 'Esteira ao contrário!',
+    title: 'O estagiário ligou ao contrário!',
+    text: 'Monte de trás pra frente: SELO primeiro, TUBO por último.',
   },
   {
     id: 'vip',
     icon: '⭐',
-    title: 'Pedidos VIP do Papai Noel',
+    title: 'Encomenda do camarote',
     text: 'Pedido com estrela vale o DOBRO de pontos.',
-    say: 'Pedidos VIP valem o dobro!',
   },
   {
-    id: 'sem-laco',
-    icon: '✂️',
-    title: 'Acabou a fita!',
-    text: 'Nenhum pedido leva laço. Apertou laço? BAGUNÇA!',
-    say: 'Acabou a fita! Nada de laço.',
+    id: 'sem-pavio',
+    icon: '💦',
+    title: 'Molhou a caixa de pavio!',
+    text: 'Nenhum pedido leva pavio. Apertou pavio? BAGUNÇA!',
   },
   {
     id: 'pressa',
-    icon: '🛷',
-    title: 'Trenó com pressa',
+    icon: '⏰',
+    title: 'Já são onze e cinquenta!',
     text: 'Pedidos com menos tempo, mas valendo +50%.',
-    say: 'O trenó está com pressa!',
   },
   {
     id: 'troca',
     icon: '🔀',
     title: 'Troca de turno',
     text: 'No meio da rodada as peças trocam de mão. Fiquem de olho!',
-    say: 'Troca de turno no meio da rodada!',
   },
 ]
 
@@ -152,8 +148,6 @@ export type TeamId = 'r' | 'g'
 export type TeamLook = {
   id: TeamId
   name: string
-  /** "dos Gorros", "das Meias" (para a narração). */
-  of: string
   short: string
   icon: string
   color: string
@@ -162,8 +156,8 @@ export type TeamLook = {
 }
 
 export const TEAM_LOOK: Record<TeamId, TeamLook> = {
-  r: { id: 'r', name: 'Gorros Vermelhos', of: 'dos', short: 'Vermelho', icon: '🔴', color: '#e8394a', light: '#ff8c95', dark: '#7d0f1c' },
-  g: { id: 'g', name: 'Meias Verdes', of: 'das', short: 'Verde', icon: '🟢', color: '#2fbf6a', light: '#8ef0ae', dark: '#0e5a30' },
+  r: { id: 'r', name: 'Turma do Estouro', short: 'Estouro', icon: '💥', color: '#ff4f9a', light: '#ffb0d2', dark: '#7a1550' },
+  g: { id: 'g', name: 'Turma do Brilho', short: 'Brilho', icon: '✨', color: '#2bb8e8', light: '#a8ecff', dark: '#0d4a72' },
 }
 
 /** O nome do time único quando a turma é pequena (2–3 pessoas, todos contra o relógio). */

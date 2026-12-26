@@ -24,7 +24,7 @@ export type FxAction =
 
 /**
  * O que a TV mostra para um pedido do host. Fora do Halloween (sustos
- * desligados na temporada), só visitas de Natal: um pedido de susto ou de
+ * desligados na temporada), só visitas: um pedido de susto ou de
  * efeito de tela cheia (de um celular com a página velha, por exemplo) vira
  * uma visita sorteada.
  */

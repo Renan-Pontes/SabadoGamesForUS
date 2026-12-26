@@ -3,15 +3,15 @@ import { Box, Button, TextField, Typography } from '@mui/material'
 import { GRACE_MS, nameOf } from '../../engine/helpers'
 import type { HalloweenViewProps } from '../../engine/types'
 import { useCountdown } from '../../framework/clockHooks'
-import { FESTIVE_ROUND_FONT, XMAS_COLORS, withAlpha } from '../../ui'
-import { INK, XmasCard } from './Decor'
+import { FESTIVE_ROUND_FONT, VIRADA_COLORS, withAlpha } from '../../ui'
+import { Coconut, INK, QUESTION_INK, QuestionPaper } from './Decor'
 import { ANSWER_MAX, ANSWER_PHASES, asCard, cleanAnswer, finalAwards, type PtCard, type State } from './engine'
 import { meta } from './meta'
 import { answerText, buzz, gainOf, kindHint, myOutcome, namesOf, pointsLabel } from './view'
 
 /**
  * Celular da "Pergunta Trocada" — a MÃO do jogador: a pergunta chega num
- * cartãozinho de Natal só seu, a resposta vai num campo grande e o voto em
+ * cartãozinho só seu, a resposta vai num campo grande e o voto em
  * botões grandes (com a resposta de cada um embaixo do nome). Uma ação
  * clara por tela, 360 px.
  *
@@ -21,8 +21,8 @@ import { answerText, buzz, gainOf, kindHint, myOutcome, namesOf, pointsLabel } f
  */
 
 const ACCENT = meta.accent
-const RED = XMAS_COLORS.red
-const GREEN = XMAS_COLORS.pine
+const RED = VIRADA_COLORS.pink
+const GREEN = VIRADA_COLORS.green
 
 type Props = HalloweenViewProps<State>
 
@@ -58,7 +58,7 @@ function Header({ state, now }: { state: State; now: () => number }) {
   return (
     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 1.5 }}>
       <Typography sx={{ color: 'var(--text-muted)', fontWeight: 700, letterSpacing: '0.06em', fontSize: '0.9rem' }}>
-        🎄 RODADA {state.round}/{state.totalRounds}
+        🥥 RODADA {state.round}/{state.totalRounds}
       </Typography>
       {seconds !== null && (
         <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '1.7rem', lineHeight: 1, color: urgent ? RED : ACCENT.main, flexShrink: 0 }}>
@@ -71,7 +71,7 @@ function Header({ state, now }: { state: State; now: () => number }) {
 
 function Title({ children, color }: { children: ReactNode; color?: string }) {
   return (
-    <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2rem', lineHeight: 1.08, textAlign: 'center', color: color ?? 'var(--text-primary)', wordBreak: 'break-word' }}>
+    <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '2rem', lineHeight: 1.08, textAlign: 'center', color: color ?? 'var(--text-primary)', wordBreak: 'break-word' }}>
       {children}
     </Typography>
   )
@@ -123,17 +123,17 @@ function BigButton({
   )
 }
 
-/** A pergunta da pessoa num cartãozinho de Natal. */
+/** A pergunta da pessoa num cartãozinho. */
 function QuestionCard({ card, label = 'Sua pergunta · só você vê 🤫', children }: { card: PtCard | null; label?: string; children?: ReactNode }) {
   return (
-    <XmasCard label={label} className="animate-deal-in" sx={{ fontSize: '0.85rem' }}>
+    <QuestionPaper label={label} className="animate-deal-in" sx={{ fontSize: '0.85rem' }}>
       {card ? (
-        <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '1.5rem', lineHeight: 1.18, color: '#b0182c', mt: 0.75 }}>{card.question}</Typography>
+        <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '1.5rem', lineHeight: 1.18, color: QUESTION_INK, mt: 0.75 }}>{card.question}</Typography>
       ) : (
-        <Typography sx={{ fontWeight: 700, fontSize: '1.1rem', mt: 0.75, color: INK }}>Sua pergunta está chegando… 🛷</Typography>
+        <Typography sx={{ fontWeight: 700, fontSize: '1.1rem', mt: 0.75, color: INK }}>Sua pergunta está chegando… 🌊</Typography>
       )}
       {children}
-    </XmasCard>
+    </QuestionPaper>
   )
 }
 
@@ -190,7 +190,7 @@ function QuestionPanel({ state, mine, myInput, send, now }: Props) {
     <Box>
       <Header state={state} now={now} />
       <QuestionCard card={card}>
-        <Typography sx={{ mt: 1, color: '#17703c', fontWeight: 800, fontSize: '0.95rem' }}>
+        <Typography sx={{ mt: 1, color: '#0b6b4a', fontWeight: 800, fontSize: '0.95rem' }}>
           {hint.icon} {hint.label}
         </Typography>
       </QuestionCard>
@@ -207,7 +207,7 @@ function QuestionPanel({ state, mine, myInput, send, now }: Props) {
         sx={{ mt: 2, '& input': { fontSize: '1.5rem', fontWeight: 700, py: 2, textAlign: 'center' } }}
       />
       <BigButton filled disabled={!ready} onClick={submit}>
-        🎁 Enviar resposta
+        🍾 Enviar resposta
       </BigButton>
       <Note>Responda curtinho e de verdade. A TV mostra tudo junto! 📺</Note>
     </Box>
@@ -246,11 +246,11 @@ function TalkPanel({ state, me, mine, myInput, send, now }: Props) {
   return (
     <Box>
       <Header state={state} now={now} />
-      <XmasCard label="A pergunta da mesa" sx={{ fontSize: '0.85rem' }}>
-        <Typography className="pt-boing" sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '1.45rem', lineHeight: 1.18, color: '#b0182c', mt: 0.75 }}>
+      <QuestionPaper label="A pergunta da mesa" sx={{ fontSize: '0.85rem' }}>
+        <Typography className="pt-boing" sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '1.45rem', lineHeight: 1.18, color: QUESTION_INK, mt: 0.75 }}>
           {real}
         </Typography>
-      </XmasCard>
+      </QuestionPaper>
       <Box sx={{ mt: 1.5, p: 1.5, borderRadius: 'var(--radius-lg)', background: withAlpha('#ffffff', 0.06), border: '2px solid var(--border-medium)' }}>
         <Typography sx={{ color: 'var(--text-muted)', fontWeight: 700, fontSize: '0.9rem' }}>A sua pergunta era</Typography>
         <Typography sx={{ fontWeight: 700, fontSize: '1.05rem', lineHeight: 1.25 }}>{card?.question ?? '—'}</Typography>
@@ -302,7 +302,7 @@ function VotePanel({ state, players, me, myInput, send, now }: Props) {
       </Box>
       <Note color={chosen !== null ? ACCENT.main : undefined}>
         {chosen !== null
-          ? `✓ Voto em ${nameOf(players, chosen)} — dá pra trocar. Esperando os outros (${state.acted.length}/${state.roster.length})`
+          ? `✓ Voto em ${nameOf(players, chosen)}, dá pra trocar. Esperando os outros (${state.acted.length}/${state.roster.length})`
           : 'Toque em quem você acha que é o impostor. Empate? Ele escapa!'}
       </Note>
     </Box>
@@ -325,7 +325,7 @@ function VoteButton({ name, answer, on, onClick }: { name: string; answer: strin
         borderRadius: 'var(--radius-lg)',
         borderColor: on ? ACCENT.main : 'var(--border-medium)',
         color: on ? ACCENT.contrast : 'var(--text-primary)',
-        background: on ? ACCENT.main : 'rgba(255, 255, 255, 0.03)',
+        background: on ? ACCENT.main : 'rgba(12, 14, 48, 0.88)',
         '&:hover': { background: on ? ACCENT.light : withAlpha(ACCENT.main, 0.14), borderWidth: 2 },
       }}
     >
@@ -354,12 +354,12 @@ function ResultPanel({ state, players, me, now }: Props) {
       <Title color={outcome.good === true ? GREEN : outcome.good === false ? RED : undefined}>{outcome.title}</Title>
       {gain > 0 && <Typography sx={{ fontFamily: 'var(--font-numeric)', fontSize: '2.6rem', lineHeight: 1.1, color: ACCENT.main }}>+{gain}</Typography>}
       <Box sx={{ mt: 2, textAlign: 'center' }}>
-        <XmasCard label={result.impostor === null ? 'Não tinha impostor 😇' : `Impostor: ${nameOf(players, result.impostor)} 🥸`} sx={{ fontSize: '0.85rem' }}>
+        <QuestionPaper label={result.impostor === null ? 'Não tinha impostor 😇' : `Impostor: ${nameOf(players, result.impostor)} 🥸`} sx={{ fontSize: '0.85rem' }}>
           <Typography sx={{ mt: 0.75, color: INK, fontWeight: 700, fontSize: '1rem' }}>Mesa: {result.realQuestion}</Typography>
-          {result.oddQuestion && <Typography sx={{ mt: 0.75, color: '#b0182c', fontWeight: 800, fontSize: '1rem' }}>Impostor: {result.oddQuestion}</Typography>}
-        </XmasCard>
+          {result.oddQuestion && <Typography sx={{ mt: 0.75, color: '#c2185b', fontWeight: 800, fontSize: '1rem' }}>Impostor: {result.oddQuestion}</Typography>}
+        </QuestionPaper>
       </Box>
-      <Note>Olhe a TV 📺🎄</Note>
+      <Note>Olhe a TV 📺🎆</Note>
     </Box>
   )
 }
@@ -377,7 +377,7 @@ function ScorePanel({ state, players, me, now }: Props) {
       </Typography>
       <Typography sx={{ color: 'var(--text-secondary)', fontSize: '1.15rem' }}>{mine ? `${mine.place}º lugar` : 'fora do placar'}</Typography>
       <Note>
-        {state.round + 1 >= state.totalRounds ? 'Agora vem a última rodada! 🎁' : 'Próxima pergunta já vem — cara de paisagem 😐'} {nameOf(players, ranking[0]?.id)} lidera.
+        {state.round + 1 >= state.totalRounds ? 'Agora vem a última rodada! 🎆' : 'Próxima pergunta já vem. Cara de paisagem 😐'} {nameOf(players, ranking[0]?.id)} lidera.
       </Note>
     </Box>
   )
@@ -390,14 +390,14 @@ function FinalPanel({ state, players, me }: Props) {
   const rows: { icon: string; label: string; value: string }[] = [
     { icon: '🏆', label: 'Campeão da festa', value: awards.champions.length ? namesOf(players, awards.champions) : 'Ninguém' },
     { icon: '🥸', label: 'Cara de pau', value: awards.bluffers.length ? `${namesOf(players, awards.bluffers)} (${awards.maxEscapes})` : 'Ninguém' },
-    { icon: '🦌', label: 'Nariz de Rena', value: awards.sniffers.length ? `${namesOf(players, awards.sniffers)} (${awards.maxSharp})` : 'Ninguém' },
+    { icon: '🐕', label: 'Faro de caramelo', value: awards.sniffers.length ? `${namesOf(players, awards.sniffers)} (${awards.maxSharp})` : 'Ninguém' },
   ]
   return (
     <Box sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-      <Typography aria-hidden className="pt-bounce" sx={{ fontSize: '3.4rem', lineHeight: 1 }}>
-        🎅
-      </Typography>
-      <Title>Fim da festa 🎄</Title>
+      <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+        <Coconut size={92} disguise />
+      </Box>
+      <Title>Fim da festa 🎆</Title>
       {mine && (
         <Typography sx={{ fontSize: '1.3rem', fontWeight: 700 }}>
           Você ficou em {mine.place}º com {pointsLabel(mine.score)}

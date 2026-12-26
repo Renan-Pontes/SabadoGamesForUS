@@ -5,46 +5,47 @@ import { GRACE_MS, nameOf } from '../../engine/helpers'
 import type { HPlayer, HalloweenViewProps } from '../../engine/types'
 import { useCountdown, useServerNow } from '../../framework/clockHooks'
 import { triggerScare, useSuppressScares } from '../../scare'
-import { BigReveal, FESTIVE_ROUND_FONT, XMAS_COLORS, withAlpha } from '../../ui'
-import { Envelope, FestiveTitle, GiftBox, Ornament, PlaceCard, Sparkles, Tablecloth, XmasCard, XmasRain } from './Decor'
+import { BigReveal, FESTIVE_ROUND_FONT, VIRADA_COLORS, withAlpha } from '../../ui'
+import { launchFireworks } from '../../../virada/fireworks'
+import { Canga, Coconut, CoconutShuffle, FestiveTitle, LifeRing, MessageBottle, PartyRain, PlaceCard, QUESTION_INK, QuestionPaper, Sparkles } from './Decor'
 import { ANSWER_PHASES, RESULT_SECONDS, finalAwards, type Phase, type State } from './engine'
 import { meta } from './meta'
 import { paceDelay } from '../../../lib/spokenLines'
+import { spokenLine } from './voice'
 import {
   REVEAL_TIMING,
+  TEASER_MS,
   answerText,
-  finalSpoken,
   holdsScares,
   kindHint,
   namesOf,
-  narrationFor,
   pointsLabel,
   revealCopy,
   revealMeme,
-  revealSpoken,
   stagger,
   tableColumns,
+  talkTeaser,
   trackFor,
 } from './view'
 
 /**
- * TV da "Pergunta Trocada" — a MESA da festa: tudo acontece em cima de uma
- * toalha xadrez de Natal, com uma plaquinha de lugar para cada um. Só desenha
- * o estado (quem decide é o motor) e nunca recebe segredo: as respostas
- * aparecem juntas depois que todo mundo respondeu, a pergunta de verdade
- * entra de mola ("boing") depois, e o impostor só na revelação — com o
- * duende desconfiado 🤨 espiando o mais votado antes. Letras para 3 metros.
+ * TV da "Pergunta Trocada" — a CANGA da turma na praia: tudo acontece em cima
+ * dela, com uma plaquinha para cada um. Só desenha o estado (quem decide é o
+ * motor) e nunca recebe segredo: as respostas aparecem juntas depois que todo
+ * mundo respondeu, a pergunta de verdade entra de mola ("boing") depois, e o
+ * impostor só na revelação — com uma visita espiando o mais votado antes.
+ * Letras para 3 metros.
  */
 
 const ACCENT = meta.accent
-const RED = XMAS_COLORS.red
-const GREEN = XMAS_COLORS.pine
+const RED = VIRADA_COLORS.pink
+const GREEN = VIRADA_COLORS.green
 
 const TEXT = 'clamp(1.75rem, 2.2vw, 2.4rem)'
 const TEXT_BIG = 'clamp(2rem, 3vw, 3.2rem)'
 const TITLE = 'clamp(4rem, 6.5vw, 7rem)'
 const QUESTION = 'clamp(2.4rem, 3.7vw, 4.2rem)'
-const PANEL_BG = 'var(--bg-veil-strong, rgba(6, 16, 31, 0.82))'
+const PANEL_BG = 'rgba(8, 10, 36, 0.86)'
 
 type Props = HalloweenViewProps<State>
 
@@ -63,7 +64,7 @@ export default function Tv({ state, players, now }: Props) {
         <>
           {state.phase === 'question' && <QuestionBoard state={state} players={players} />}
           {state.phase === 'answers' && <AnswersBoard state={state} players={players} />}
-          {state.phase === 'talk' && <TalkBoard state={state} players={players} />}
+          {state.phase === 'talk' && <TalkBoard state={state} players={players} now={now} />}
           {state.phase === 'vote' && <VoteBoard state={state} players={players} />}
           {state.phase === 'result' && <ResultBoard state={state} players={players} now={now} />}
           {state.phase === 'scores' && <Scoreboard state={state} players={players} />}
@@ -82,8 +83,8 @@ function usePhaseSounds(state: State, players: HPlayer[], now: () => number) {
   const moment = `${state.round}-${phase}`
   const result = phase === 'result' ? state.result : null
   const accusedName = result && result.accused !== null ? nameOf(players, result.accused) : null
-  const narration =
-    phase === 'final' ? finalSpoken(players, finalAwards(state).champions) : result ? revealSpoken(result, players) : narrationFor(state)
+  const narration = spokenLine(state, phase)
+  const caught = result?.caught ?? false
   const meme = result ? revealMeme(result) : null
   /** Quando a última fala começou: duas falas nunca saem coladas. */
   const lastSpoke = useRef<number | null>(null)
@@ -104,7 +105,7 @@ function usePhaseSounds(state: State, players: HPlayer[], now: () => number) {
     }
     switch (phase) {
       case 'question':
-        playSfx('sleigh')
+        playSfx('horn', { volume: 0.7 })
         say(narration, 900)
         break
       case 'answers':
@@ -122,13 +123,17 @@ function usePhaseSounds(state: State, players: HPlayer[], now: () => number) {
         say(narration, 700)
         break
       case 'result':
-        // 1) o duende desconfiado espia o mais votado; 2) rufar; 3) a manchete (o BigReveal toca o som dela).
+        // 1) a visita desconfiada espia o mais votado; 2) rufar; 3) a manchete (o BigReveal toca o som dela).
         if (accusedName) {
           later(() => triggerScare('peek', { name: accusedName }), 300)
         } else {
           playSfx('buzzer')
         }
         later(() => playSfx('drumroll'), REVEAL_TIMING.zoomEnd)
+        later(
+          () => launchFireworks(caught ? { size: 'big' } : { size: 'small', colors: [VIRADA_COLORS.pink, VIRADA_COLORS.violet] }),
+          REVEAL_TIMING.drumEnd + 150,
+        )
         say(narration, REVEAL_TIMING.drumEnd + 700)
         if (meme) later(() => triggerScare(meme), REVEAL_TIMING.bigEnd + 300)
         break
@@ -136,8 +141,9 @@ function usePhaseSounds(state: State, players: HPlayer[], now: () => number) {
         playSfx('ding')
         break
       case 'final':
-        playSfx('sleigh')
+        playSfx('cheer')
         playSfx('win', { delay: 1.2 })
+        launchFireworks({ size: 'finale' })
         say(narration, 2600)
         break
     }
@@ -145,7 +151,7 @@ function usePhaseSounds(state: State, players: HPlayer[], now: () => number) {
       for (const timer of timers) window.clearTimeout(timer)
       stopVoice?.()
     }
-  }, [moment, phase, narration, accusedName, meme])
+  }, [moment, phase, narration, accusedName, meme, caught])
 
   // Tique-taque no fim de cada prazo de resposta.
   const answering = ANSWER_PHASES.includes(phase)
@@ -179,7 +185,7 @@ function TopBar({ state, now }: { state: State; now: () => number }) {
     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 3 }}>
       <Box sx={{ minWidth: 0 }}>
         <Typography sx={{ fontFamily: 'var(--font-numeric)', fontSize: 'clamp(1.8rem, 2.4vw, 2.6rem)', color: 'var(--text-secondary)', letterSpacing: '0.12em', lineHeight: 1.1 }}>
-          {state.over ? '🎄 FIM DA FESTA' : `🎄 RODADA ${state.round}/${state.totalRounds}`}
+          {state.over ? '🎆 FIM DA FESTA' : `🥥 RODADA ${state.round}/${state.totalRounds}`}
         </Typography>
         {!state.over && <Typography sx={{ fontSize: TEXT, color: ACCENT.light, fontWeight: 700 }}>{PHASE_LABEL[state.phase] ?? ''}</Typography>}
       </Box>
@@ -188,31 +194,11 @@ function TopBar({ state, now }: { state: State; now: () => number }) {
   )
 }
 
-/** Relógio em forma de bola de árvore (com a tampinha dourada). */
 function Countdown({ deadline, now, graceMs, urgentCanPulse }: { deadline: number | null; now: () => number; graceMs: number; urgentCanPulse: boolean }) {
   const { seconds } = useCountdown(deadline, now, graceMs)
   if (seconds === null) return null
   const urgent = urgentCanPulse && seconds <= 5
-  const ring = urgent ? RED : ACCENT.main
-  return (
-    <Box className={urgent ? 'animate-urgent' : undefined} sx={{ position: 'relative', flexShrink: 0, pt: '18px' }}>
-      <Box sx={{ position: 'absolute', top: 0, left: '50%', transform: 'translateX(-50%)', width: 34, height: 22, borderRadius: '5px 5px 2px 2px', background: XMAS_COLORS.gold, boxShadow: `0 0 12px ${withAlpha(XMAS_COLORS.gold, 0.6)}` }} />
-      <Box
-        sx={{
-          width: 'clamp(110px, 9vw, 150px)',
-          height: 'clamp(110px, 9vw, 150px)',
-          borderRadius: '50%',
-          display: 'grid',
-          placeItems: 'center',
-          border: `6px solid ${ring}`,
-          boxShadow: `0 0 30px ${withAlpha(ring, 0.5)}, inset -14px -18px 30px rgba(0, 0, 0, 0.35), inset 12px 12px 24px ${withAlpha('#ffffff', 0.12)}`,
-          background: `radial-gradient(circle at 32% 28%, ${withAlpha(ring, 0.42)}, ${PANEL_BG} 70%)`,
-        }}
-      >
-        <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(3.4rem, 4.6vw, 5rem)', lineHeight: 1 }}>{seconds}</Typography>
-      </Box>
-    </Box>
-  )
+  return <LifeRing value={seconds} color={urgent ? RED : ACCENT.main} urgent={urgent} />
 }
 
 /** Uma linha de dica com ícone. */
@@ -235,7 +221,7 @@ type CardExtra = {
   pending?: string
 }
 
-/** A mesa: uma plaquinha por pessoa, em cima da toalha. */
+/** A mesa: uma plaquinha por pessoa, em cima da canga. */
 function TableOfAnswers({
   state,
   players,
@@ -254,7 +240,7 @@ function TableOfAnswers({
   const count = state.roster.length
   const compact = count > 9
   return (
-    <Tablecloth>
+    <Canga>
       <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${tableColumns(count)}, minmax(0, 1fr))`, columnGap: compact ? 2.5 : 3.5, rowGap: compact ? 3 : 4, pt: 1 }}>
         {state.roster.map((id, index) => {
           const more = extra?.(id) ?? {}
@@ -272,7 +258,7 @@ function TableOfAnswers({
           )
         })}
       </Box>
-    </Tablecloth>
+    </Canga>
   )
 }
 
@@ -281,9 +267,9 @@ function RealQuestionCard({ question, boing = false, small = false }: { question
   return (
     <Box sx={{ display: 'flex', justifyContent: 'center' }}>
       <Box className={boing ? 'pt-boing' : undefined} sx={{ maxWidth: 1500, width: '100%' }}>
-        <XmasCard label="A pergunta da mesa era" sx={{ fontSize: TEXT, py: small ? 1.5 : 2.5 }}>
-          <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: small ? TEXT_BIG : QUESTION, lineHeight: 1.12, color: '#b0182c', mt: 0.5 }}>{question}</Typography>
-        </XmasCard>
+        <QuestionPaper label="A pergunta da mesa era" sx={{ fontSize: TEXT, py: small ? 1.5 : 2.5 }}>
+          <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: small ? TEXT_BIG : QUESTION, lineHeight: 1.12, color: QUESTION_INK, mt: 0.5 }}>{question}</Typography>
+        </QuestionPaper>
       </Box>
     </Box>
   )
@@ -300,7 +286,7 @@ function QuestionBoard({ state, players }: { state: State; players: HPlayer[] })
     <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box className="animate-pop-in" sx={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: { xs: 3, md: 6 }, flexWrap: 'wrap', textAlign: 'center' }}>
         <Sparkles />
-        <Envelope size="clamp(150px, 15vw, 230px)" />
+        <MessageBottle size="clamp(190px, 17vw, 300px)" />
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, alignItems: 'center' }}>
           <FestiveTitle size={TITLE}>Pergunta no celular!</FestiveTitle>
           <Typography sx={{ fontSize: TEXT_BIG, fontWeight: 800 }}>
@@ -326,22 +312,25 @@ function AnswersBoard({ state, players }: { state: State; players: HPlayer[] }) 
   return (
     <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box className="animate-pop-in" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, flexWrap: 'wrap' }}>
-        <GiftBox size="clamp(90px, 8vw, 130px)" motion="shake" />
+        <Coconut size="clamp(90px, 7vw, 120px)" />
         <Box sx={{ textAlign: 'center' }}>
           <FestiveTitle size={TITLE}>As respostas!</FestiveTitle>
           <Typography sx={{ fontSize: TEXT_BIG, fontWeight: 800 }}>
             Qual era a pergunta? <span className="pt-wiggle">🤔</span> Alguma resposta não combina…
           </Typography>
         </Box>
-        <GiftBox size="clamp(90px, 8vw, 130px)" color={XMAS_COLORS.green} ribbon={XMAS_COLORS.snow} motion="shake" delay={-0.2} />
+        <Coconut size="clamp(90px, 7vw, 120px)" disguise delay={-1.2} />
       </Box>
       <TableOfAnswers state={state} players={players} />
     </Box>
   )
 }
 
-function TalkBoard({ state, players }: { state: State; players: HPlayer[] }) {
+function TalkBoard({ state, players, now }: { state: State; players: HPlayer[]; now: () => number }) {
   const ready = new Set(state.acted)
+  const t = useServerNow(now)
+  const elapsed = state.talkMs - ((state.deadline ?? t) - t)
+  const teaser = talkTeaser(state.round, elapsed)
   return (
     <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
       <RealQuestionCard key={`q-${state.round}`} question={state.realQuestion ?? '…'} boing />
@@ -354,6 +343,12 @@ function TalkBoard({ state, players }: { state: State; players: HPlayer[] }) {
         </Tip>
       </Box>
       <TableOfAnswers state={state} players={players} flip={false} extra={(id) => ({ acted: ready.has(id) })} />
+      <Box sx={{ mt: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2.5 }}>
+        <Coconut size={84} disguise />
+        <Typography key={`${state.round}-${Math.floor(Math.max(0, elapsed) / TEASER_MS)}`} className="animate-pop-in" sx={{ px: 3, py: 1, borderRadius: '18px', background: PANEL_BG, fontSize: TEXT, fontWeight: 700, color: ACCENT.light }}>
+          {teaser}
+        </Typography>
+      </Box>
     </Box>
   )
 }
@@ -363,16 +358,16 @@ function VoteBoard({ state, players }: { state: State; players: HPlayer[] }) {
   return (
     <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
       <Box className="animate-pop-in" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3, flexWrap: 'wrap', textAlign: 'center' }}>
-        <Ornament color={RED} size={64} />
+        <Coconut size={92} />
         <FestiveTitle size={TITLE}>Votem no celular!</FestiveTitle>
-        <Ornament color={GREEN} size={64} delay={-1} />
+        <Coconut size={92} disguise delay={-1} />
       </Box>
       <Typography sx={{ fontSize: TEXT_BIG, fontWeight: 800, textAlign: 'center' }}>
         Quem recebeu a pergunta trocada? 🥸 · {voted.size}/{state.roster.length} votaram
       </Typography>
       {state.realQuestion && <RealQuestionCard question={state.realQuestion} small />}
       <TableOfAnswers state={state} players={players} flip={false} extra={(id) => ({ acted: voted.has(id) })} />
-      <Typography sx={{ fontSize: TEXT, color: 'var(--text-muted)', textAlign: 'center' }}>O mais votado é o acusado. Empate? O impostor escapa!</Typography>
+      <Typography sx={{ alignSelf: 'center', px: 3, py: 0.75, borderRadius: '18px', background: PANEL_BG, fontSize: TEXT, color: 'var(--text-secondary)', textAlign: 'center' }}>O mais votado é o acusado. Empate? O impostor escapa!</Typography>
     </Box>
   )
 }
@@ -391,7 +386,7 @@ function ResultBoard({ state, players, now }: { state: State; players: HPlayer[]
       <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
         <Box className="animate-pop-in" sx={{ textAlign: 'center' }}>
           <Typography sx={{ fontSize: TEXT_BIG, color: 'var(--text-secondary)', fontWeight: 800 }}>A mesa apontou…</Typography>
-          <Typography className="pt-boing" sx={{ fontFamily: 'var(--font-display)', fontSize: TITLE, lineHeight: 1.05, color: accused === null ? RED : ACCENT.main, textShadow: `0 0 30px ${ACCENT.glow}` }}>
+          <Typography className="pt-boing" sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: TITLE, lineHeight: 1.05, color: accused === null ? RED : ACCENT.main, textShadow: `0 0 30px ${ACCENT.glow}` }}>
             {accused !== null ? `${nameOf(players, accused)} 🤨` : result.top.length ? 'EMPATE! 😬' : 'Ninguém votou! 😶'}
           </Typography>
         </Box>
@@ -406,15 +401,7 @@ function ResultBoard({ state, players, now }: { state: State; players: HPlayer[]
       <Box sx={{ position: 'relative', flex: 1, display: 'grid', placeItems: 'center', textAlign: 'center' }}>
         <Sparkles />
         <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-          <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 3 }}>
-            <Typography aria-hidden className="pt-bounce" sx={{ fontSize: 'clamp(5rem, 8vw, 8rem)', lineHeight: 1 }}>
-              🥁
-            </Typography>
-            <GiftBox size="clamp(160px, 16vw, 240px)" motion="shake" />
-            <Typography aria-hidden className="pt-bounce" sx={{ fontSize: 'clamp(5rem, 8vw, 8rem)', lineHeight: 1 }}>
-              🥁
-            </Typography>
-          </Box>
+          <CoconutShuffle />
           <FestiveTitle size={TITLE}>E o impostor era…</FestiveTitle>
         </Box>
       </Box>
@@ -423,7 +410,7 @@ function ResultBoard({ state, players, now }: { state: State; players: HPlayer[]
 
   // 3) A manchete em tela cheia e, embaixo, o quadro da rodada.
   const copy = revealCopy(result, players)
-  const winnerColor = result.impostor === null ? XMAS_COLORS.gold : result.caught ? GREEN : RED
+  const winnerColor = result.impostor === null ? VIRADA_COLORS.gold : result.caught ? GREEN : RED
   const gains = Object.entries(result.gains)
     .map(([id, points]) => ({ id: Number(id), points }))
     .sort((a, b) => b.points - a.points || a.id - b.id)
@@ -431,19 +418,19 @@ function ResultBoard({ state, players, now }: { state: State; players: HPlayer[]
 
   return (
     <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-      <BigReveal open={elapsed < REVEAL_TIMING.bigEnd} icon={copy.icon} title={copy.title} subtitle={copy.subtitle} tone={copy.tone} sound={copy.sound} />
-      <Typography className="animate-pop-in" sx={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(3.2rem, 5vw, 5.4rem)', lineHeight: 1, color: winnerColor, textShadow: `0 0 30px ${withAlpha(winnerColor, 0.45)}`, textAlign: 'center' }}>
+      <BigReveal open={elapsed < REVEAL_TIMING.bigEnd} icon={copy.icon} title={<span style={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, letterSpacing: 0 }}>{copy.title}</span>} subtitle={copy.subtitle} tone={copy.tone} sound={copy.sound} />
+      <Typography className="animate-pop-in" sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(3.2rem, 5vw, 5.4rem)', lineHeight: 1, color: winnerColor, textShadow: `0 0 30px ${withAlpha(winnerColor, 0.45)}`, textAlign: 'center' }}>
         {copy.headline}
       </Typography>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: result.oddQuestion ? '1fr 1fr' : '1fr' }, gap: 3, alignItems: 'stretch' }}>
-        <XmasCard label="A pergunta da mesa" sx={{ fontSize: TEXT }}>
-          <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: TEXT_BIG, lineHeight: 1.15, color: '#b0182c', mt: 0.5 }}>{result.realQuestion}</Typography>
-        </XmasCard>
+        <QuestionPaper label="A pergunta da mesa" sx={{ fontSize: TEXT }}>
+          <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: TEXT_BIG, lineHeight: 1.15, color: QUESTION_INK, mt: 0.5 }}>{result.realQuestion}</Typography>
+        </QuestionPaper>
         {result.oddQuestion ? (
-          <XmasCard tone="red" label={`A pergunta de ${nameOf(players, result.impostor)} 🥸`} className="animate-pop-in" sx={{ fontSize: TEXT }}>
-            <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: TEXT_BIG, lineHeight: 1.15, mt: 0.5 }}>{result.oddQuestion}</Typography>
-            <Typography sx={{ fontSize: TEXT, fontWeight: 800, mt: 1, color: XMAS_COLORS.gold }}>Respondeu: “{impostorAnswer ?? '🤐 nada'}”</Typography>
-          </XmasCard>
+          <QuestionPaper tone="odd" label={`A pergunta de ${nameOf(players, result.impostor)} 🥸`} className="animate-pop-in" sx={{ fontSize: TEXT }}>
+            <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: TEXT_BIG, lineHeight: 1.15, color: '#ffffff', mt: 0.5 }}>{result.oddQuestion}</Typography>
+            <Typography sx={{ fontSize: TEXT, fontWeight: 800, mt: 1, color: VIRADA_COLORS.gold }}>Respondeu: “{impostorAnswer ?? '🤐 nada'}”</Typography>
+          </QuestionPaper>
         ) : (
           <Typography sx={{ fontSize: TEXT_BIG, fontWeight: 800, textAlign: 'center' }}>😇 Ninguém recebeu pergunta trocada: era tudo coisa da cabeça de vocês!</Typography>
         )}
@@ -457,7 +444,7 @@ function ResultBoard({ state, players, now }: { state: State; players: HPlayer[]
               style={stagger(index)}
               sx={{ px: 2, py: 0.75, borderRadius: 'var(--radius-full)', background: withAlpha(ACCENT.main, 0.18), border: `2px solid ${ACCENT.main}`, fontSize: TEXT, fontWeight: 800 }}
             >
-              🎁 +{gain.points} {nameOf(players, gain.id)}
+              🥂 +{gain.points} {nameOf(players, gain.id)}
             </Box>
           ))}
         </Box>
@@ -476,11 +463,11 @@ function Scoreboard({ state, players }: { state: State; players: HPlayer[] }) {
         <FestiveTitle size={TITLE} align="left">
           Placar da mesa
         </FestiveTitle>
-        <Ornament color={RED} size={64} />
-        <Ornament color={GREEN} size={50} delay={-1} />
+        <Coconut size={92} />
+        <Coconut size={74} disguise delay={-1} />
       </Box>
       <Typography sx={{ fontSize: TEXT, color: 'var(--text-secondary)', fontWeight: 700 }}>
-        {last ? '🎁 Agora vem a última rodada!' : '🎄 Próxima pergunta já vem — cara de paisagem! 😐'}
+        {last ? '🎆 Agora vem a última rodada!' : '🥥 Próxima pergunta já vem. Cara de paisagem! 😐'}
       </Typography>
       <RankList entries={ranking} players={players} gains={state.result?.gains ?? {}} />
     </Box>
@@ -489,8 +476,7 @@ function Scoreboard({ state, players }: { state: State; players: HPlayer[] }) {
 
 const MEDALS = ['🥇', '🥈', '🥉']
 
-function RankList({ entries, players, gains }: { entries: { id: number; score: number; place: number }[]; players: HPlayer[]; gains: Record<string, number> }) {
-  const wide = entries.length > 8
+function RankList({ entries, players, gains, wide = entries.length > 6 }: { entries: { id: number; score: number; place: number }[]; players: HPlayer[]; gains: Record<string, number>; wide?: boolean }) {
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: wide ? { xs: '1fr', lg: '1fr 1fr' } : '1fr', gap: 1.25, columnGap: 5, maxWidth: wide ? 'none' : 1100, width: '100%', mx: 'auto' }}>
       {entries.map((entry, index) => {
@@ -508,7 +494,7 @@ function RankList({ entries, players, gains }: { entries: { id: number; score: n
               px: 2.5,
               py: 1,
               borderRadius: 'var(--radius-lg)',
-              background: first ? withAlpha(ACCENT.main, 0.16) : 'rgba(255, 255, 255, 0.05)',
+              background: first ? `linear-gradient(90deg, ${withAlpha(ACCENT.main, 0.4)}, ${PANEL_BG})` : PANEL_BG,
               border: `2px solid ${first ? ACCENT.main : 'transparent'}`,
             }}
           >
@@ -516,7 +502,7 @@ function RankList({ entries, players, gains }: { entries: { id: number; score: n
               {MEDALS[entry.place - 1] ?? `${entry.place}º`}
             </Typography>
             <Typography noWrap sx={{ flex: 1, fontSize: 'clamp(1.8rem, 2.4vw, 2.6rem)', fontWeight: 700 }}>
-              {nameOf(players, entry.id)} {first ? '🎅' : ''}
+              {nameOf(players, entry.id)} {first ? '👑' : ''}
             </Typography>
             {gained > 0 && <Typography sx={{ fontSize: TEXT, color: ACCENT.light, fontWeight: 800 }}>+{gained}</Typography>}
             <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(2rem, 2.8vw, 3rem)', minWidth: '2ch', textAlign: 'right' }}>{entry.score}</Typography>
@@ -531,7 +517,7 @@ function FinalBoard({ state, players }: { state: State; players: HPlayer[] }) {
   const awards = finalAwards(state)
   return (
     <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <XmasRain active count={36} />
+      <PartyRain />
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 3 }}>
         <AwardCard
           icon="🏆"
@@ -539,7 +525,7 @@ function FinalBoard({ state, players }: { state: State; players: HPlayer[] }) {
           names={awards.champions.length ? namesOf(players, awards.champions) : 'Ninguém pontuou'}
           detail={awards.champions.length ? pointsLabel(awards.topScore) : 'a mesa ficou no zero'}
           delay={0}
-          color={XMAS_COLORS.gold}
+          color={VIRADA_COLORS.gold}
         />
         <AwardCard
           icon="🥸"
@@ -550,20 +536,20 @@ function FinalBoard({ state, players }: { state: State; players: HPlayer[] }) {
           color={RED}
         />
         <AwardCard
-          icon="🦌"
-          title="Nariz de Rena"
+          icon="🐕"
+          title="Faro de caramelo"
           names={awards.sniffers.length ? namesOf(players, awards.sniffers) : 'Ninguém farejou'}
           detail={awards.sniffers.length ? `${awards.maxSharp} ${awards.maxSharp === 1 ? 'voto certeiro' : 'votos certeiros'}` : 'os impostores agradecem'}
           delay={1000}
           color={GREEN}
         />
       </Box>
-      <RankList entries={awards.ranking} players={players} gains={{}} />
+      <RankList entries={awards.ranking} players={players} gains={{}} wide={awards.ranking.length > 3} />
       {state.history.length > 0 && (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mt: 'auto' }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mt: 'auto', px: 3, py: 1.5, borderRadius: '18px', background: PANEL_BG }}>
           {state.history.map((entry) => (
             <Typography key={entry.round} noWrap sx={{ fontSize: TEXT, color: 'var(--text-secondary)' }}>
-              {entry.round}. {entry.impostor === null ? '😇 sem impostor' : `${entry.caught ? '🎯' : '🥸'} ${nameOf(players, entry.impostor)}`} — “{entry.realQuestion}”
+              {entry.round}. {entry.impostor === null ? '😇 sem impostor' : `${entry.caught ? '🎯' : '🥸'} ${nameOf(players, entry.impostor)}`}: “{entry.realQuestion}”
             </Typography>
           ))}
         </Box>
@@ -593,7 +579,7 @@ function AwardCard({ icon, title, names, detail, delay, color }: { icon: string;
       <Typography className="pt-bounce" sx={{ fontSize: 'clamp(3rem, 4vw, 4.4rem)', lineHeight: 1 }}>
         {icon}
       </Typography>
-      <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2.2rem, 3vw, 3.2rem)', color, mt: 1 }}>{title}</Typography>
+      <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(2.2rem, 3vw, 3.2rem)', color, mt: 1 }}>{title}</Typography>
       <Typography sx={{ fontWeight: 800, fontSize: 'clamp(2.2rem, 3vw, 3.4rem)', lineHeight: 1.1, mt: 1, wordBreak: 'break-word' }}>{names}</Typography>
       <Typography sx={{ fontSize: TEXT, color: 'var(--text-secondary)', mt: 0.5 }}>{detail}</Typography>
     </Box>

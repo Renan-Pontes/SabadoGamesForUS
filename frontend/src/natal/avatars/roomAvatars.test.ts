@@ -54,7 +54,7 @@ describe('ChristmasAvatar', () => {
   })
 
   it('título vazio deixa decorativo', () => {
-    const html = renderToString(createElement(ChristmasAvatar, { avatar: 'rena', title: '' }))
+    const html = renderToString(createElement(ChristmasAvatar, { avatar: 'capivara', title: '' }))
     expect(html).toContain('aria-hidden="true"')
     expect(html).not.toContain('role="img"')
   })

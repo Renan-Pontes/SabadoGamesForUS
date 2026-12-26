@@ -12,12 +12,12 @@ import './spooky.css'
 export type RevealTone = 'blood' | 'pumpkin' | 'ghost' | 'toxic' | 'witch'
 
 const TONES: Record<RevealTone, { color: string; deep: string }> = {
-  // Nomes do Halloween, cores de Natal (os jogos já passam esses tons).
-  blood: { color: '#ff4d5e', deep: '#4a0a14' }, // vermelho-Noel
-  pumpkin: { color: '#f5c242', deep: '#3d2a05' }, // dourado de estrela
-  ghost: { color: '#f4f8ff', deep: '#0c1a2f' }, // neve
-  toxic: { color: '#4fd67e', deep: '#06301a' }, // pinheiro
-  witch: { color: '#7fd8ff', deep: '#08254a' }, // gelo
+  // Nomes do Halloween, cores da Virada (os jogos já passam esses tons).
+  blood: { color: '#ff4f9a', deep: '#4a0a34' }, // rosa
+  pumpkin: { color: '#ffd23f', deep: '#3d2a05' }, // ouro
+  ghost: { color: '#fffaf0', deep: '#12123a' }, // champanhe
+  toxic: { color: '#3ee08f', deep: '#06301a' }, // verde-esperança
+  witch: { color: '#38d6ff', deep: '#08254a' }, // mar
 }
 
 /** Estrelinhas em volta do título (posições fixas: nada de sorteio no render). */
@@ -81,7 +81,7 @@ export default function BigReveal({
         p: 3,
         pointerEvents: 'none',
         overflow: 'hidden',
-        background: `radial-gradient(ellipse at center, ${withAlpha(deep, 0.82)} 0%, rgba(3, 8, 18, 0.94) 70%)`,
+        background: `radial-gradient(ellipse at center, ${withAlpha(deep, 0.82)} 0%, rgba(4, 4, 18, 0.94) 70%)`,
       }}
     >
       <div className="hw-rays" aria-hidden />

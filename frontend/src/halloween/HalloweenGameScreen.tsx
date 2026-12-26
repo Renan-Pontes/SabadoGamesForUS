@@ -18,7 +18,7 @@ import { CAMEO_RANDOM, useScareNames } from './scare'
 import { isHalloweenSlug } from './slugs'
 
 /**
- * A tela única dos jogos novos (Noite Feliz e os Old da Noite do Terror),
+ * A tela única dos jogos novos (da temporada e os Old de Halloween e Natal),
  * em `/game/:code/:slug?view=...`.
  *
  * view=tv → a TV do jogo (e, por trás, a TV é o juiz que roda o motor);
@@ -43,7 +43,7 @@ function UnknownGame({ code, slug }: { code: string; slug: string }) {
   const navigate = useNavigate()
   return (
     <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center', p: 3 }}>
-      <CenterMessage icon="🎁" title="Esse presente veio vazio" text={`Não achamos nenhum jogo chamado “${slug}”.`}>
+      <CenterMessage icon="🍾" title="Essa garrafa veio vazia" text={`Não achamos nenhum jogo chamado “${slug}”.`}>
         <Button variant="outlined" color="inherit" onClick={() => navigate(code ? `/game/${code}` : '/')}>
           Voltar
         </Button>
@@ -64,7 +64,7 @@ function GameRunner({ code, view, game }: { code: string; view: HalloweenView; g
   const hostish = room.isHost || view === 'host'
 
   // Música só na TV (jogo sem trilha própria fica no 'lobby'); no fim, a
-  // vitória do jogo (os de Natal tocam 'wish').
+  // vitória do jogo (os da Virada tocam 'festa').
   useMusic(isTv ? (over ? (meta.victoryMusic ?? 'victory') : (meta.music ?? 'lobby')) : null)
   // Os sustos com nome (zoom suspeito, olhos no escuro) usam a mesa do jogo,
   // sem a TV precisar buscar a sala de novo.
@@ -97,7 +97,7 @@ function GameRunner({ code, view, game }: { code: string; view: HalloweenView; g
     navigate(`/host/${code}`)
   }
 
-  // Os avatares de Natal saem da mesa inteira: o crachá de cada jogo (que
+  // Os avatares saem da mesa inteira: o crachá de cada jogo (que
   // só sabe o nome) mostra o mesmo bichinho do lobby e do celular.
   const frame = (children: ReactNode, footer?: ReactNode) => (
     <RoomAvatarsProvider players={room.players}>
@@ -110,13 +110,13 @@ function GameRunner({ code, view, game }: { code: string; view: HalloweenView; g
   if (room.loading) {
     return frame(
       room.error ? (
-        <CenterMessage icon="📡" title="Sem sinal do Polo Norte" text={`Tentando de novo… (${room.error})`} big={isTv}>
+        <CenterMessage icon="📡" title="Sem sinal na areia" text={`Tentando de novo… (${room.error})`} big={isTv}>
           <Button variant="outlined" color="inherit" onClick={() => navigate('/')}>
             Ir para o início
           </Button>
         </CenterMessage>
       ) : (
-        <CenterMessage loading title="Desembrulhando o jogo…" big={isTv} />
+        <CenterMessage loading title="Gelando o jogo…" big={isTv} />
       ),
     )
   }
@@ -235,7 +235,7 @@ function GameView({
     <ViewBoundary
       resetKey={`${state.phase}:${state.round ?? ''}:${state.inputKey}:${state.over}`}
       fallback={(retry) => (
-        <CenterMessage icon="☃️" title="A tela escorregou no gelo" big={isTv} text="O jogo continua — ela tenta de novo na próxima fase.">
+        <CenterMessage icon="🌊" title="Uma onda levou a tela" big={isTv} text="O jogo continua — ela tenta de novo na próxima fase.">
           <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', justifyContent: 'center' }}>
             <Button variant="outlined" color="inherit" onClick={retry}>
               Tentar de novo
@@ -247,12 +247,12 @@ function GameView({
         </CenterMessage>
       )}
     >
-      <Suspense fallback={<CenterMessage loading title="Tirando o laço…" big={isTv} />}>
+      <Suspense fallback={<CenterMessage loading title="Tirando a rolha…" big={isTv} />}>
         <Screen {...props} />
       </Suspense>
     </ViewBoundary>
-    {/* Fita de presente cruzando a TV a cada fase nova (com whoosh e sininho).
-        Fora do ViewBoundary: ele recomeça a cada fase e a fita nunca animaria. */}
+    {/* Rojão cruzando a TV a cada fase nova (com whoosh e brilho).
+        Fora do ViewBoundary: ele recomeça a cada fase e o rojão nunca animaria. */}
     {isTv && <PhaseFlourish moment={`${state.phase}:${state.round ?? ''}:${state.over}`} color={game.meta.accent.main} />}
     </>
   )
@@ -261,9 +261,9 @@ function GameView({
 function Spectator() {
   return (
     <CenterMessage
-      icon="🍪"
+      icon="🌽"
       title="Partida rolando"
-      text="Você entra na próxima! Enquanto isso, pegue um biscoito, assista pela TV e torça (ou zoe) alguém."
+      text="Você entra na próxima! Enquanto isso, pegue um milho, assista pela TV e torça (ou zoe) alguém."
     />
   )
 }

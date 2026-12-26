@@ -1,17 +1,8 @@
 /*
- * Animações do "Espião de Natal" (prefixo ep-): enfeite balançando, presente
- * sacudindo no rufar, o "boing" do acusado, listras de bengala nas barras de
- * voto, brilho dourado nos títulos e a chuva de presentes do fim.
+ * Animações do "Espião da Virada" (prefixo ep-): o caramelo respirando e
+ * desconfiando, a garrafa chacoalhando no rufar, bolhas da taça, o
+ * "boing" do acusado e a chuva de confete. Em loop, só transform e opacity.
  */
-
-.ep-swing {
-  transform-origin: 50% 0;
-  animation: epSwing 2.8s ease-in-out infinite;
-}
-@keyframes epSwing {
-  0%, 100% { transform: rotate(-8deg); }
-  50% { transform: rotate(8deg); }
-}
 
 .ep-bounce {
   transform-origin: 50% 100%;
@@ -32,24 +23,125 @@
   50% { transform: rotate(7deg); }
 }
 
-/* Presente sacudindo (rufar antes da revelação). */
-.ep-gift-shake {
+/* O caramelo espião: corpo respira, cabeça desconfia, orelha treme, rabo entrega. */
+.ep-mascot {
   transform-origin: 50% 100%;
-  animation: epGiftShake 0.42s ease-in-out infinite;
+  animation: epBreathe 2.6s ease-in-out infinite;
 }
-@keyframes epGiftShake {
-  0%, 100% { transform: rotate(0) translateY(0); }
-  25% { transform: rotate(-7deg) translateY(-4%); }
-  75% { transform: rotate(7deg) translateY(-4%); }
+@keyframes epBreathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.02, 0.98); }
 }
-.ep-lid-hop {
+.ep-head {
+  transform-origin: 100px 150px;
+  animation: epHead 5.2s ease-in-out infinite;
+}
+@keyframes epHead {
+  0%, 18%, 100% { transform: rotate(0); }
+  26%, 42% { transform: rotate(-8deg); }
+  54%, 74% { transform: rotate(8deg); }
+  86% { transform: rotate(0) translateY(3px); }
+}
+.ep-ear {
   transform-box: fill-box;
-  transform-origin: 50% 100%;
-  animation: epLidHop 0.42s ease-in-out infinite;
+  transform-origin: 80% 0;
+  animation: epEar 5.2s ease-in-out infinite;
 }
-@keyframes epLidHop {
-  0%, 100% { transform: translateY(0) rotate(0); }
-  50% { transform: translateY(-9px) rotate(-5deg); }
+.ep-ear--r {
+  transform-origin: 20% 0;
+  animation-delay: -2.2s;
+}
+@keyframes epEar {
+  0%, 40%, 52%, 100% { transform: rotate(0); }
+  46% { transform: rotate(9deg); }
+}
+.ep-tail {
+  transform-origin: 146px 196px;
+  animation: epTail 0.7s ease-in-out infinite alternate;
+}
+@keyframes epTail {
+  from { transform: rotate(-10deg); }
+  to { transform: rotate(16deg); }
+}
+.ep-glint {
+  animation: epGlint 3.4s ease-in-out infinite;
+}
+@keyframes epGlint {
+  0%, 30% { transform: translateX(0); }
+  70%, 100% { transform: translateX(150px); }
+}
+
+/* Garrafa chacoalhando (rufar antes da revelação), rolha querendo sair. */
+.ep-shake {
+  transform-origin: 50% 100%;
+  animation: epShake 0.34s ease-in-out infinite;
+}
+@keyframes epShake {
+  0%, 100% { transform: rotate(0) translateY(0); }
+  25% { transform: rotate(-9deg) translateY(-3%); }
+  75% { transform: rotate(9deg) translateY(-3%); }
+}
+.ep-cork {
+  animation: epCork 0.34s ease-in-out infinite;
+}
+@keyframes epCork {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+/* Taça: bolhas subindo e a espuma balançando. */
+.ep-bubble {
+  animation: epRise 2.4s linear infinite;
+}
+@keyframes epRise {
+  0% { transform: translate(0, 0); opacity: 0; }
+  15% { opacity: 0.9; }
+  85% { opacity: 0.9; }
+  100% { transform: translate(3px, var(--ep-rise, -110px)); opacity: 0; }
+}
+.ep-surface {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: epSurface 2.2s ease-in-out infinite;
+}
+@keyframes epSurface {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+.ep-toast-l {
+  transform-origin: 50% 90%;
+  animation: epToastL 2.4s ease-in-out infinite;
+}
+.ep-toast-r {
+  transform-origin: 50% 90%;
+  animation: epToastR 2.4s ease-in-out infinite;
+}
+@keyframes epToastL {
+  0%, 60%, 100% { transform: rotate(-4deg); }
+  30% { transform: rotate(13deg); }
+}
+@keyframes epToastR {
+  0%, 60%, 100% { transform: rotate(4deg); }
+  30% { transform: rotate(-13deg); }
+}
+
+/* Marcas do relógio da meia-noite. */
+.ep-turn {
+  transform-origin: 60px 60px;
+  animation: epTurn 14s linear infinite;
+}
+@keyframes epTurn {
+  to { transform: rotate(360deg); }
+}
+
+.ep-burst {
+  animation: epBurst 2.6s ease-out infinite;
+}
+@keyframes epBurst {
+  0% { transform: scale(0.35); opacity: 0; }
+  35% { transform: scale(1); opacity: 0.95; }
+  70% { transform: scale(1.06); opacity: 0.8; }
+  100% { transform: scale(1.12); opacity: 0; }
 }
 
 /* O "boing" de mola: entra esticado, amassa e sacode até parar. */
@@ -74,31 +166,33 @@
   50% { opacity: 1; transform: scale(1.15) rotate(45deg); }
 }
 
-/* Listras de bengala andando dentro das barras de voto. */
-.ep-candy-bar {
-  background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.32) 0 12px, transparent 12px 24px);
-  background-size: 34px 34px;
-  animation: epStripes 1s linear infinite;
+/* Luz correndo dentro das barras de voto. */
+.ep-bar {
+  position: relative;
+  overflow: hidden;
 }
-@keyframes epStripes {
-  from { background-position: 0 0; }
-  to { background-position: 34px 0; }
+.ep-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 200%;
+  background: repeating-linear-gradient(100deg, transparent 0 70px, rgba(255, 255, 255, 0.34) 70px 100px, transparent 100px 140px);
+  animation: epBar 1.8s linear infinite;
+}
+@keyframes epBar {
+  from { transform: translateX(-142px); }
+  to { transform: translateX(0); }
 }
 
-/* Texto dourado com brilho passando. */
+/* Texto dourado de champanhe. */
 .ep-gold {
-  background: linear-gradient(100deg, #ffd56b 0%, #ffc83d 30%, #fffbe8 48%, #ffc83d 66%, #ffd56b 100%);
-  background-size: 220% auto;
+  background: linear-gradient(180deg, #fff6d6 0%, #ffd23f 48%, #ff9f2e 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: epShine 3.2s linear infinite;
-}
-@keyframes epShine {
-  to { background-position: -220% center; }
 }
 
-/* Chuva de presentes e flocos (fim da partida). */
+/* Chuva de confete (fim da partida). */
 .ep-fall {
   position: absolute;
   top: -12vh;
@@ -112,17 +206,26 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ep-swing,
   .ep-bounce,
   .ep-wiggle,
-  .ep-gift-shake,
-  .ep-lid-hop,
+  .ep-mascot,
+  .ep-head,
+  .ep-ear,
+  .ep-tail,
+  .ep-glint,
+  .ep-shake,
+  .ep-cork,
+  .ep-surface,
+  .ep-toast-l,
+  .ep-toast-r,
+  .ep-turn,
   .ep-boing,
+  .ep-burst,
   .ep-sparkle,
-  .ep-candy-bar,
-  .ep-gold {
+  .ep-bar::after {
     animation: none;
   }
+  .ep-bubble,
   .ep-fall {
     display: none;
   }

@@ -1,5 +1,5 @@
 /**
- * Conteúdo da Cozinha da Ceia: as estações, os pratos da ceia brasileira
+ * Conteúdo da Ceia da Virada: as estações, os pratos da ceia de fim de ano
  * (receitas curtinhas) e os imprevistos entre as rodadas. Tudo original.
  *
  * Uma receita é uma lista de componentes; cada componente é uma fila de
@@ -25,7 +25,7 @@ export const STATION_INFO: Record<Station, StationInfo> = {
   tigela: { name: 'Tigela', emoji: '🥣', hint: 'Toque para temperar e misturar.' },
   fogao: { name: 'Fogão', emoji: '🍳', hint: 'Ponha no fogo e tire na hora certa!' },
   forno: { name: 'Forno', emoji: '🔥', hint: 'Ponha para assar e tire antes de queimar!' },
-  balcao: { name: 'Balcão', emoji: '🎁', hint: 'Prato completo? Monte e entregue!' },
+  balcao: { name: 'Balcão', emoji: '🛎️', hint: 'Prato completo? Monte e entregue!' },
 }
 
 /**
@@ -48,7 +48,7 @@ export type Dish = {
   id: string
   name: string
   emoji: string
-  /** O prêmio de quem mais fez este prato ("Realeza da Rabanada"). */
+  /** O prêmio de quem mais fez este prato ("Realeza da Farofa"). */
   crown: string
   /** Pontos da entrega (a gorjeta vem por cima). */
   points: number
@@ -59,90 +59,90 @@ const s = (st: Station, verb: string, what: string): Step => ({ st, verb, what }
 
 export const DISHES: readonly Dish[] = [
   {
-    id: 'peru',
-    crown: 'Realeza do Peru',
-    name: 'Peru assado',
-    emoji: '🦃',
+    id: 'pernil',
+    crown: 'Realeza do Pernil',
+    name: 'Pernil da sorte',
+    emoji: '🍖',
     points: 40,
-    comps: [[s('tigela', 'Temperar', 'o peru'), s('forno', 'Assar', 'o peru')]],
+    comps: [[s('tigela', 'Temperar', 'o pernil'), s('forno', 'Assar', 'o pernil')]],
   },
   {
-    id: 'rabanada',
-    crown: 'Realeza da Rabanada',
-    name: 'Rabanada',
-    emoji: '🍞',
+    id: 'pao-de-alho',
+    crown: 'Realeza do Pão de Alho',
+    name: 'Pão de alho',
+    emoji: '🥖',
     points: 30,
-    comps: [[s('tabua', 'Cortar', 'o pão'), s('fogao', 'Fritar', 'a rabanada')]],
+    comps: [[s('tabua', 'Cortar', 'o pão'), s('fogao', 'Tostar', 'o pão de alho')]],
   },
   {
     id: 'farofa',
     crown: 'Realeza da Farofa',
-    name: 'Farofa',
+    name: 'Farofa da tia',
     emoji: '🥓',
     points: 30,
     comps: [[s('tabua', 'Picar', 'bacon e cebola'), s('fogao', 'Refogar', 'a farofa')]],
   },
   {
     id: 'salpicao',
-    crown: 'Realeza do Salpicão',
-    name: 'Salpicão',
+    crown: 'Defensor da Uva-passa',
+    name: 'Salpicão polêmico',
     emoji: '🥗',
     points: 35,
-    comps: [[s('tabua', 'Desfiar', 'o frango')], [s('tigela', 'Misturar', 'a maionese')]],
+    comps: [[s('tabua', 'Desfiar', 'o frango')], [s('tigela', 'Esconder', 'as passas')]],
   },
   {
     id: 'arroz',
-    crown: 'Realeza do Arroz com Passas',
-    name: 'Arroz com passas',
+    crown: 'Realeza do Arroz à Grega',
+    name: 'Arroz à grega',
     emoji: '🍚',
     points: 25,
-    comps: [[s('fogao', 'Cozinhar', 'o arroz')], [s('tigela', 'Misturar', 'as passas')]],
+    comps: [[s('fogao', 'Cozinhar', 'o arroz')], [s('tigela', 'Misturar', 'os coloridinhos')]],
   },
   {
     id: 'pave',
-    crown: 'Realeza do Pavê',
-    name: 'Pavê',
+    crown: 'Herdeiro do Tio do Pavê',
+    name: 'Pavê (pra comer)',
     emoji: '🍮',
     points: 30,
     comps: [[s('tigela', 'Bater', 'o creme')], [s('tabua', 'Quebrar', 'as bolachas')]],
   },
   {
-    id: 'panetone',
-    crown: 'Realeza do Panetone',
-    name: 'Panetone recheado',
-    emoji: '🎂',
+    id: 'uva',
+    crown: 'Realeza das Doze Uvas',
+    name: 'Uva no chocolate',
+    emoji: '🍇',
     points: 35,
-    comps: [[s('tabua', 'Cortar', 'o panetone')], [s('fogao', 'Derreter', 'o chocolate')]],
+    comps: [[s('tabua', 'Separar', 'as doze uvas')], [s('fogao', 'Derreter', 'o chocolate')]],
   },
   {
-    id: 'bacalhau',
-    crown: 'Realeza do Bacalhau',
-    name: 'Bacalhau no forno',
+    id: 'peixe',
+    crown: 'Realeza do Peixe',
+    name: 'Peixe do cunhado',
     emoji: '🐟',
     points: 45,
-    comps: [[s('tabua', 'Desfiar', 'o bacalhau'), s('forno', 'Gratinar', 'o bacalhau')]],
+    comps: [[s('tabua', 'Limpar', 'o peixe'), s('forno', 'Assar', 'o peixe')]],
   },
   {
-    id: 'chester',
-    crown: 'Realeza do Chester',
-    name: 'Chester',
-    emoji: '🍗',
+    id: 'churrasco',
+    crown: 'Realeza da Laje',
+    name: 'Churrasco na laje',
+    emoji: '🥩',
     points: 40,
-    comps: [[s('tigela', 'Temperar', 'o chester'), s('forno', 'Assar', 'o chester')]],
+    comps: [[s('tigela', 'Salgar', 'a carne'), s('forno', 'Assar', 'a carne')]],
   },
   {
-    id: 'tender',
-    crown: 'Realeza do Tender',
-    name: 'Tender com abacaxi',
-    emoji: '🍖',
+    id: 'costelinha',
+    crown: 'Realeza da Costelinha',
+    name: 'Costela e abacaxi',
+    emoji: '🍍',
     points: 45,
-    comps: [[s('tabua', 'Fatiar', 'o abacaxi')], [s('tigela', 'Pincelar', 'o mel'), s('forno', 'Assar', 'o tender')]],
+    comps: [[s('tabua', 'Fatiar', 'o abacaxi')], [s('tigela', 'Pincelar', 'o molho'), s('forno', 'Assar', 'a costelinha')]],
   },
   {
     id: 'lentilha',
     crown: 'Realeza da Lentilha',
     name: 'Lentilha da sorte',
-    emoji: '🫘',
+    emoji: '🍲',
     points: 25,
     comps: [[s('fogao', 'Cozinhar', 'a lentilha')]],
   },
@@ -167,11 +167,11 @@ export const EVENTS = ['gas', 'vo', 'lotada', 'turbo', 'gorjeta'] as const
 export type CozinhaEvent = (typeof EVENTS)[number]
 
 export const EVENT_INFO: Record<CozinhaEvent, { emoji: string; title: string; text: string }> = {
-  gas: { emoji: '🧯', title: 'Faltou gás!', text: 'O fogão só tem uma boca nesta rodada.' },
+  gas: { emoji: '🧯', title: 'Acabou o gás!', text: 'Logo hoje. O fogão só tem uma boca nesta rodada.' },
   vo: { emoji: '👵', title: 'A vó chegou e quer pavê JÁ!', text: 'O primeiro pedido é um pavê que vale o dobro.' },
-  lotada: { emoji: '🎅', title: 'Ceia lotada!', text: 'A família inteira veio: mais pedidos ao mesmo tempo.' },
-  turbo: { emoji: '⚡', title: 'Forno turbinado!', text: 'Tudo cozinha mais rápido — e queima mais rápido.' },
-  gorjeta: { emoji: '💰', title: 'Papai Noel com fome!', text: 'Gorjeta em dobro para quem entregar rápido.' },
+  lotada: { emoji: '🚐', title: 'O primo trouxe doze amigos!', text: 'Ninguém avisou: mais pedidos ao mesmo tempo.' },
+  turbo: { emoji: '⚡', title: 'O tio soprou a brasa!', text: 'Tudo cozinha mais rápido, e queima mais rápido.' },
+  gorjeta: { emoji: '📱', title: 'A tia está postando tudo!', text: 'Gorjeta em dobro para quem entregar rápido.' },
 }
 
 // ---------------------------------------------------------------------------
@@ -181,9 +181,9 @@ export const EVENT_INFO: Record<CozinhaEvent, { emoji: string; title: string; te
 export type TeamLook = { name: string; short: string; emoji: string; color: string; light: string }
 
 export const TEAM_LOOKS: readonly TeamLook[] = [
-  { name: 'Duendes Vermelhos', short: 'Vermelhos', emoji: '🔴', color: '#ff4d5e', light: '#ffb3ba' },
-  { name: 'Duendes Verdes', short: 'Verdes', emoji: '🟢', color: '#3fd07a', light: '#b5f2cb' },
+  { name: 'Turma da Laje', short: 'Laje', emoji: '☀️', color: '#ff5f8f', light: '#ffc2d4' },
+  { name: 'Turma da Praia', short: 'Praia', emoji: '🌊', color: '#38d6ff', light: '#bdf1ff' },
 ]
 
 /** O time único (2–3 pessoas): todos juntos contra o relógio. */
-export const SOLO_LOOK: TeamLook = { name: 'Brigada do Noel', short: 'Brigada', emoji: '⭐', color: '#f5c242', light: '#ffe3a1' }
+export const SOLO_LOOK: TeamLook = { name: 'Brigada da Virada', short: 'Brigada', emoji: '⭐', color: '#ffd23f', light: '#ffe9b0' }

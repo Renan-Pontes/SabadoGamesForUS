@@ -59,8 +59,8 @@ function setup(state: () => AmbientCameoState, random = Math.random) {
   return { clock, fired, stop }
 }
 
-describe('visitas de Natal automáticas: quando podem sair', () => {
-  it('ligadas na temporada de Natal', () => {
+describe('visitas automáticas: quando podem sair', () => {
+  it('ligadas na temporada', () => {
     expect(AMBIENT_CAMEOS).toBe(true)
   })
 
@@ -82,7 +82,7 @@ describe('visitas de Natal automáticas: quando podem sair', () => {
   })
 })
 
-describe('visitas de Natal automáticas: o relógio', () => {
+describe('visitas automáticas: o relógio', () => {
   it('tempos: uma a cada 60–150 s, com 30 s de folga no começo', () => {
     expect(AMBIENT_CAMEO_TIMING.minDelayMs).toBe(60_000)
     expect(AMBIENT_CAMEO_TIMING.maxDelayMs).toBe(150_000)

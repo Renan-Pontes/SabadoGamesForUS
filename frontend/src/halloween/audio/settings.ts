@@ -21,7 +21,7 @@ export type SoundSettings = {
   randomScares: boolean
   /** Narração por voz (a voz do navegador). Dá para desligar se soar robótica. */
   voice: boolean
-  /** Visitas de Natal automáticas (um biscoito, o Papai Noel lá no céu...) de tempos em tempos (só na TV). */
+  /** Visitas automáticas (o caramelo, o cruzeiro lá no mar...) de tempos em tempos (só na TV). */
   cameos: boolean
 }
 

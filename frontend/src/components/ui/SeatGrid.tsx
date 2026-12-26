@@ -20,9 +20,8 @@ const ONE_ROW_LIMIT = 8
 /**
  * A mesa se enchendo. As cadeiras vazias são desenhadas de propósito: numa
  * TV de sala, ver quantos lugares faltam é mais útil do que só a lista de
- * quem já entrou. No Natal cada pessoa é uma bola de árvore (com o
- * pendurador dourado) que entra quicando, com o avatar de Natal dela dentro
- * — o mesmo que aparece no celular; a vaga é um presente.
+ * quem já entrou. Cada pessoa entra quicando, com o avatar dela — o mesmo
+ * que aparece no celular; a vaga é uma taça vazia esperando.
  *
  * Os tamanhos vêm de variáveis CSS (`--seat-w`, `--seat-gap`) calculadas pela
  * largura da tela, e a largura máxima força fileiras equilibradas: 15 pessoas
@@ -43,7 +42,12 @@ export default function SeatGrid({
     <Box
       sx={{
         // Pela largura e pela altura: TV de navegador costuma ser baixinha (720 px).
-        '--seat-w': isTv ? 'clamp(84px, min(8.4vw, 12.6vh), 150px)' : '84px',
+        // Com duas fileiras cada lugar encolhe, senão a de baixo sai da tela.
+        '--seat-w': !isTv
+          ? '84px'
+          : total > ONE_ROW_LIMIT
+            ? 'clamp(76px, min(7vw, 10.4vh), 132px)'
+            : 'clamp(84px, min(8.4vw, 12.6vh), 150px)',
         '--seat-gap': isTv ? 'clamp(10px, 1.2vw, 24px)' : '12px',
         display: 'flex',
         flexWrap: 'wrap',
@@ -90,21 +94,8 @@ export default function SeatGrid({
                   ? '0 0 26px var(--slime-glow), 0 10px 24px rgba(0,0,0,0.45)'
                   : '0 10px 24px rgba(0,0,0,0.45)',
                 transition: 'border-color 320ms ease, box-shadow 320ms ease',
-                // Chegou alguém: a bola entra quicando.
+                // Chegou alguém: entra quicando.
                 animation: 'popIn 650ms cubic-bezier(0.2, 1.4, 0.4, 1) both',
-                // Pendurador dourado da bola de Natal.
-                '&::before': {
-                  content: '""',
-                  position: 'absolute',
-                  top: '-13%',
-                  left: '50%',
-                  width: '28%',
-                  height: '14%',
-                  transform: 'translateX(-50%)',
-                  borderRadius: '3px 3px 2px 2px',
-                  background: 'linear-gradient(180deg, #ffd975, #c48a12)',
-                  boxShadow: '0 1px 2px rgba(0,0,0,0.4)',
-                },
               }}
             >
               <ChristmasAvatar
@@ -160,7 +151,7 @@ export default function SeatGrid({
                     : 'var(--status-waiting)',
               }}
             >
-              {!online ? 'SUMIU ❄️' : player.ready ? '✓ PRONTO' : 'CHEGANDO...'}
+              {!online ? 'SUMIU 🏖️' : player.ready ? '✓ PRONTO' : 'CHEGANDO...'}
             </Typography>
           </Box>
         )
@@ -185,7 +176,7 @@ export default function SeatGrid({
               borderRadius: '50%',
               display: 'grid',
               placeItems: 'center',
-              border: '2px dashed rgba(127, 196, 255, 0.35)',
+              border: '2px dashed rgba(155, 107, 255, 0.35)',
               fontSize: 'calc(var(--seat-w) * 0.22)',
               filter: 'grayscale(1)',
               opacity: 0.35,
@@ -193,7 +184,7 @@ export default function SeatGrid({
               animationDelay: `${index * 220}ms`,
             }}
           >
-            🎁
+            🥂
           </Box>
           <Typography
             sx={{
@@ -210,7 +201,7 @@ export default function SeatGrid({
       ))}
 
       {players.length === 0 && emptySeats === 0 && (
-        <Typography sx={{ color: 'var(--text-muted)' }}>Ninguém entrou ainda. Só o boneco de neve. ☃️</Typography>
+        <Typography sx={{ color: 'var(--text-muted)' }}>Ninguém entrou ainda. Só o caramelo. 🐶</Typography>
       )}
     </Box>
   )

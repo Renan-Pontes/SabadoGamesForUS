@@ -8,18 +8,17 @@ type FuseRopeProps = {
   width?: number | string
   /** Grossura da corda em px. */
   height?: number
-  /** Cor da listra do pavio que sobra (a outra listra é creme, de bengala doce). */
+  /** Cor da trança do pavio que sobra (a outra é palha). */
   color?: string
 }
 
 /**
- * Pavio de bengala doce: a parte que sobra é listrada (vermelho e creme), a
- * que queimou vira gelo apagado. Queimando, a ponta solta faíscas de
- * estrelinha de Ano-Novo.
+ * Pavio de rojão: a parte que sobra é uma corda trançada (a cor do jogo e
+ * palha), a que queimou vira cinza. Queimando, a ponta solta faísca.
  *
  *   <FuseRope fraction={0.6} burning width={160} />
  */
-export default function FuseRope({ fraction, burning = false, width = 140, height = 12, color = '#ff4057' }: FuseRopeProps) {
+export default function FuseRope({ fraction, burning = false, width = 140, height = 12, color = '#ff7a59' }: FuseRopeProps) {
   const pct = Math.max(0, Math.min(1, fraction)) * 100
   return (
     <Box
@@ -30,7 +29,7 @@ export default function FuseRope({ fraction, burning = false, width = 140, heigh
         height,
         flexShrink: 0,
         borderRadius: `${height}px`,
-        background: 'repeating-linear-gradient(135deg, rgba(150, 175, 210, 0.35) 0 6px, rgba(90, 110, 140, 0.35) 6px 10px)',
+        background: 'repeating-linear-gradient(135deg, rgba(150, 140, 170, 0.32) 0 6px, rgba(80, 74, 110, 0.4) 6px 10px)',
       }}
     >
       <Box
@@ -41,7 +40,7 @@ export default function FuseRope({ fraction, burning = false, width = 140, heigh
           bottom: 0,
           width: `${pct}%`,
           borderRadius: `${height}px`,
-          background: `repeating-linear-gradient(135deg, ${color} 0 6px, #fff6dc 6px 10px)`,
+          background: `repeating-linear-gradient(135deg, ${color} 0 6px, #ffe9b0 6px 10px)`,
           boxShadow: burning ? '0 0 14px rgba(255, 217, 117, 0.9)' : 'none',
           transition: burning ? 'none' : 'width 400ms ease',
         }}

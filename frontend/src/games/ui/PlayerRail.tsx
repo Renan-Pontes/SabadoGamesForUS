@@ -11,7 +11,7 @@ export type RailInfo = {
   caption?: ReactNode
   eliminated?: boolean
   highlight?: boolean
-  /** Emblema no canto do avatar (☃️, 👑, ✓). */
+  /** Emblema no canto do avatar (👋, 👑, ✓). */
   badge?: string
 }
 
@@ -88,7 +88,7 @@ export default function PlayerRail({ players, accent = 'var(--accent-gold)', des
                     height: 26,
                     borderRadius: '50%',
                     background: 'var(--bg-card)',
-                    border: '1px solid rgba(127, 196, 255, 0.4)',
+                    border: '1px solid rgba(155, 107, 255, 0.4)',
                     display: 'grid',
                     placeItems: 'center',
                     fontSize: '0.85rem',

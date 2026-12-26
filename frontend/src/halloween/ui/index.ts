@@ -1,20 +1,20 @@
 /**
  * Kit visual dos jogos. Nasceu na Noite do Terror (por isso os nomes) e no
- * Natal 2026 veste Noite Feliz: título de cartão com pingentes de gelo, vela
- * listrada de bengala, revelação com estrelinhas, chuva de presentes.
+ * Ano Novo veste a Virada 2027: título com espumante escorrendo, vela
+ * chuveirinho, revelação com estrelinhas, chuva de confete.
  * Os componentes só de Halloween (lápide, abóbora, caldeirão, aranha, porta,
  * SpookyBackdrop) ficam para os jogos Old. Resumo:
  *
  *   <SpookyBackdrop intensity="tv" position="absolute" />   cenário (lua, neblina, morcegos, teias)
- *   <HauntedTitle drip>Cidade Dorme</HauntedTitle>           título de cartão com brilho/pingentes de gelo
- *   <CandleTimer deadline={s.deadline} total={30000} now={now} />  vela de Natal que derrete até o prazo
+ *   <HauntedTitle drip>Cidade Dorme</HauntedTitle>           título com brilho e espumante escorrendo
+ *   <CandleTimer deadline={s.deadline} total={30000} now={now} />  vela de festa que queima até o prazo
  *   <Tombstone name="Pedro" epitaph="Foi ver o barulho" rise />    lápide
- *   <PlayerBadge name="Ana" acted ghost={false} size="lg" />       nome + ✓ + ☃️ (fora da rodada)
+ *   <PlayerBadge name="Ana" acted ghost={false} size="lg" />       nome + ✓ + 👋 (fora da rodada)
  *   <BigReveal open title="ERA A JULIA!" icon="🔪" tone="blood" /> revelação dramática (TV)
  *   <DoorSvg label="2" open={revealed} inside="👹" />              porta que abre (ou botão no celular)
  *   <PumpkinSvg face="scary" fuse={0.6} />                         abóbora com pavio animável
  *   <Cauldron potion="#84cc16">🍬 12</Cauldron>                    caldeirão borbulhando
- *   <CandyRain active={over} kind="mixed" />                       chuva de presentes/flocos (vitória)
+ *   <CandyRain active={over} kind="mixed" />                       chuva de confete (vitória)
  *   <SpiderSvg size={48} thread={120} wiggle />                    aranha no fio
  *   <SoundToggle />                                                botão de som para o cabeçalho do celular
  */

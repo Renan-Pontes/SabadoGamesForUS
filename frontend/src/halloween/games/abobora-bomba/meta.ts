@@ -1,20 +1,20 @@
 import type { HalloweenGameMeta } from '../../engine/types'
 
 /**
- * Presente-Bomba: a batata quente de Natal. O slug continua 'abobora-bomba'
+ * Rojão-Bomba: a batata quente da Virada. O slug continua 'abobora-bomba'
  * (salas e links antigos seguem funcionando); só o nome e a roupa mudaram.
  */
 export const meta: HalloweenGameMeta = {
   slug: 'abobora-bomba',
-  name: 'Presente-Bomba',
-  icon: '🎁',
-  tagline: 'Batata quente de Natal: fala e passa!',
-  pitch: 'Batata quente natalina com pavio individual: quem enrola só queima o próprio tempo — e o presente faz POF!',
+  name: 'Rojão-Bomba',
+  icon: '🧨',
+  tagline: 'Batata quente de rojão aceso: fala e passa!',
+  pitch: 'Batata quente com rojão aceso. Quem enrola queima só o próprio pavio, até estourar na mão.',
   howTo: [
-    'A TV mostra um tema. Com o presente na mão, fale uma palavra dele.',
-    'Segure o botão do celular para passar o presente — é batata quente!',
-    'Seu pavio só queima enquanto o presente está com você.',
-    'Acabou o pavio: POF! Perde uma vida. Vence quem sobrar com mais vidas.',
+    'A TV mostra um tema. Com o rojão na mão, fale algo dele.',
+    'Falou? Segure o botão do celular para passar o rojão.',
+    'Seu pavio só queima enquanto o rojão está com você.',
+    'Acabou o pavio, estourou: perde uma vida. Ganha quem sobrar.',
   ],
   duration: '10-25 min',
   vibe: 'Festa',
@@ -22,7 +22,7 @@ export const meta: HalloweenGameMeta = {
   maxPlayers: 15,
   accent: {
     main: '#ff4057',
-    light: '#ffd166',
+    light: '#ffd23f',
     glow: 'rgba(255, 64, 87, 0.5)',
     contrast: '#2a0509',
     sigil: '✦',
@@ -43,7 +43,7 @@ export const meta: HalloweenGameMeta = {
     {
       key: 'lives',
       label: 'Vidas',
-      help: 'Perdeu todas, vira boneco de neve ☃️ e só assiste (e torce).',
+      help: 'Perdeu todas, vai pular ondinha 🌊 e só assiste (e torce).',
       choices: [
         { value: 1, label: '1' },
         { value: 2, label: '2' },
@@ -62,7 +62,7 @@ export const meta: HalloweenGameMeta = {
       default: 'falar',
     },
   ],
-  music: 'jingle',
-  victoryMusic: 'wish',
+  music: 'virada',
+  victoryMusic: 'festa',
   phonePollMs: 700,
 }

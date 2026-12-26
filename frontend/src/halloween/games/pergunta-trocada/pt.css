@@ -1,39 +1,98 @@
 /*
- * Animações e superfícies da "Pergunta Trocada" (prefixo pt-): a toalha de
- * mesa xadrez de Natal com barrado de renda, as plaquinhas de lugar que
- * viram com a resposta, o cartão da pergunta entrando de mola ("boing"),
- * enfeites balançando, presente sacudindo no rufar e a chuva do fim.
+ * Animações e superfícies da "Pergunta Trocada" (prefixo pt-): a canga com as
+ * ondas do calçadão, as plaquinhas que viram com a resposta, o cartão da
+ * pergunta entrando de mola ("boing"), os cocos trocando de lugar no rufar e
+ * a chuva do fim. Em loop, só transform e opacity.
  */
 
-/* Toalha de mesa: xadrez escocês vermelho e verde com fio dourado. */
-.pt-cloth {
+/* A canga estendida na areia. */
+.pt-canga {
   position: relative;
-  border-radius: 30px;
-  background-color: #a3172a;
-  background-image:
-    repeating-linear-gradient(90deg, rgba(10, 70, 38, 0.55) 0 14px, transparent 14px 58px, rgba(245, 194, 66, 0.45) 58px 61px, transparent 61px 116px),
-    repeating-linear-gradient(0deg, rgba(10, 70, 38, 0.55) 0 14px, transparent 14px 58px, rgba(245, 194, 66, 0.45) 58px 61px, transparent 61px 116px),
-    radial-gradient(ellipse at 50% 30%, rgba(255, 255, 255, 0.14), transparent 65%),
-    linear-gradient(180deg, #b81d31 0%, #8a0f1f 100%);
-  border: 6px solid #f5c242;
-  outline: 3px dashed rgba(255, 246, 220, 0.75);
-  outline-offset: -16px;
-  box-shadow:
-    0 18px 40px rgba(0, 0, 0, 0.55),
-    inset 0 0 60px rgba(0, 0, 0, 0.45);
+  border-radius: 26px;
+  background:
+    radial-gradient(ellipse at 18% 20%, rgba(255, 79, 154, 0.32), transparent 46%),
+    radial-gradient(ellipse at 84% 78%, rgba(255, 210, 63, 0.22), transparent 48%),
+    linear-gradient(160deg, #0d6f7c 0%, #14417a 55%, #3a2380 100%);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
 }
-/* Barrado de renda embaixo da toalha. */
-.pt-cloth::after {
+/* As ondas do calçadão, correndo devagar nas duas barras. */
+.pt-waves {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 26px;
+  overflow: hidden;
+  background: #fffaf0;
+}
+.pt-waves--top { top: 0; border-radius: 26px 26px 0 0; }
+.pt-waves--bottom { bottom: 0; border-radius: 0 0 26px 26px; }
+.pt-waves::before {
   content: '';
   position: absolute;
-  left: 34px;
-  right: 34px;
-  bottom: -20px;
-  height: 18px;
-  background: radial-gradient(circle at 14px 0, #fff6dc 11px, transparent 12px) repeat-x;
-  background-size: 28px 18px;
-  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.4));
+  inset: 0 -120px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='26'%3E%3Cpath d='M0 13 C20 -4 40 -4 60 13 C80 30 100 30 120 13 V26 C100 43 80 43 60 26 C40 9 20 9 0 26 Z' fill='%2312122e'/%3E%3C/svg%3E") 0 0 / 120px 26px repeat-x;
+  animation: ptWaves 9s linear infinite;
+}
+.pt-waves--bottom::before { animation-direction: reverse; }
+@keyframes ptWaves {
+  to { transform: translateX(120px); }
+}
+/* Franja da canga. */
+.pt-fringe {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: -14px;
+  height: 14px;
+  background: repeating-linear-gradient(90deg, #fff0c4 0 4px, transparent 4px 14px);
+  opacity: 0.9;
   pointer-events: none;
+}
+
+/* Cocos no jogo dos copinhos: cada um passeia pelas três posições. */
+.pt-swap {
+  animation: ptSwap0 1.5s ease-in-out infinite;
+}
+.pt-swap--1 { animation-name: ptSwap1; }
+.pt-swap--2 { animation-name: ptSwap2; }
+@keyframes ptSwap0 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(130%, 14%) scale(1.12); }
+  66% { transform: translate(260%, 0) scale(1); }
+  83% { transform: translate(130%, -16%) scale(0.86); }
+}
+@keyframes ptSwap1 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(-130%, -14%) scale(0.88); }
+  66% { transform: translate(0, 12%) scale(1.1); }
+  83% { transform: translate(60%, 0) scale(1); }
+}
+@keyframes ptSwap2 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(0, 6%) scale(1.04); }
+  66% { transform: translate(-260%, 0) scale(1); }
+  83% { transform: translate(-130%, 16%) scale(1.14); }
+}
+
+/* O coco olhando para os lados e o impostor suando. */
+.pt-eyes { animation: ptEyes 3.6s ease-in-out infinite; }
+@keyframes ptEyes {
+  0%, 20%, 100% { transform: translateX(0); }
+  30%, 50% { transform: translateX(-4px); }
+  60%, 85% { transform: translateX(4px); }
+}
+.pt-sweat { animation: ptSweat 1.6s ease-in infinite; }
+@keyframes ptSweat {
+  0% { transform: translateY(-4px); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateY(26px); opacity: 0; }
+}
+.pt-turn {
+  transform-origin: 60px 60px;
+  animation: ptTurn 12s linear infinite;
+}
+@keyframes ptTurn {
+  to { transform: rotate(360deg); }
 }
 
 /* Plaquinha de lugar virando para mostrar a resposta. */
@@ -62,15 +121,6 @@
   100% { transform: scale(1, 1); }
 }
 
-.pt-swing {
-  transform-origin: 50% 0;
-  animation: ptSwing 2.8s ease-in-out infinite;
-}
-@keyframes ptSwing {
-  0%, 100% { transform: rotate(-8deg); }
-  50% { transform: rotate(8deg); }
-}
-
 .pt-bounce {
   display: inline-block;
   transform-origin: 50% 100%;
@@ -92,7 +142,7 @@
   50% { transform: rotate(7deg); }
 }
 
-/* Envelope/cartão flutuando enquanto todo mundo responde. */
+/* Garrafa e coco boiando enquanto todo mundo responde. */
 .pt-float {
   animation: ptFloat 3s ease-in-out infinite;
 }
@@ -101,7 +151,7 @@
   50% { transform: translateY(-12px) rotate(3deg); }
 }
 
-/* Presente sacudindo (rufar antes da revelação). */
+/* Coco sacudindo. */
 .pt-shake {
   transform-origin: 50% 100%;
   animation: ptShake 0.42s ease-in-out infinite;
@@ -112,13 +162,20 @@
   75% { transform: rotate(7deg) translateY(-4%); }
 }
 
-/* O mais votado pulsando na mesa. */
-.pt-spot {
+/* O mais votado pulsando na mesa (só o brilho pisca; a sombra é fixa). */
+.pt-spot::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 20px;
+  border: 6px solid #ffd23f;
+  box-shadow: 0 0 44px rgba(255, 210, 63, 0.9);
   animation: ptSpot 1s ease-in-out infinite;
+  pointer-events: none;
 }
 @keyframes ptSpot {
-  0%, 100% { box-shadow: 0 0 0 4px #f5c242, 0 0 26px rgba(245, 194, 66, 0.6); }
-  50% { box-shadow: 0 0 0 7px #f5c242, 0 0 52px rgba(245, 194, 66, 0.95); }
+  0%, 100% { opacity: 0.45; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.015); }
 }
 
 .pt-sparkle {
@@ -129,20 +186,15 @@
   50% { opacity: 1; transform: scale(1.15) rotate(45deg); }
 }
 
-/* Texto dourado com brilho passando. */
+/* Texto dourado de champanhe. */
 .pt-gold {
-  background: linear-gradient(100deg, #ffd56b 0%, #f5c242 30%, #fffbe8 48%, #f5c242 66%, #ffd56b 100%);
-  background-size: 220% auto;
+  background: linear-gradient(180deg, #fff6d6 0%, #ffd23f 48%, #ff9f2e 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: ptShine 3.2s linear infinite;
-}
-@keyframes ptShine {
-  to { background-position: -220% center; }
 }
 
-/* Chuva de presentes e flocos (fim da partida). */
+/* Chuva de confete (fim da partida). */
 .pt-fall {
   position: absolute;
   top: -12vh;
@@ -158,14 +210,17 @@
 @media (prefers-reduced-motion: reduce) {
   .pt-flip,
   .pt-boing,
-  .pt-swing,
   .pt-bounce,
   .pt-wiggle,
   .pt-float,
   .pt-shake,
-  .pt-spot,
-  .pt-sparkle,
-  .pt-gold {
+  .pt-spot::after,
+  .pt-waves::before,
+  .pt-swap,
+  .pt-eyes,
+  .pt-sweat,
+  .pt-turn,
+  .pt-sparkle {
     animation: none;
   }
   .pt-fall {

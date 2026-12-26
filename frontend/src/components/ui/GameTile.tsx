@@ -3,6 +3,7 @@ import PeopleAltRoundedIcon from '@mui/icons-material/PeopleAltRounded'
 import ScheduleRoundedIcon from '@mui/icons-material/ScheduleRounded'
 import type { Game } from '../../lib/types'
 import { gameName, getGameColor, getGameMeta } from '../../lib/gameCatalog'
+import { seasonTag } from './seasonTag'
 import SnowCap from './SnowCap'
 import { withAlpha } from './surfaces'
 
@@ -20,8 +21,9 @@ type GameTileProps = {
 /**
  * Card do catálogo de jogos, usado no lobby e na sala do host.
  *
- * Natal: todo card tem neve acumulada na borda de cima e um brilho na cor
- * do jogo; o nome vem do meta do jogo (o do servidor pode estar velho).
+ * Virada: todo card tem espuma de champanhe na borda de cima e um brilho na
+ * cor do jogo; os novos da temporada ganham selo (seasonTag.ts); o nome vem
+ * do meta do jogo (o do servidor pode estar velho).
  */
 export default function GameTile({
   game,
@@ -36,6 +38,7 @@ export default function GameTile({
   const interactive = Boolean(onSelect) && !disabledReason
   // Jogo sem ficha no catálogo do front: a descrição do servidor diz mais
   // do que o texto genérico de reserva.
+  const tag = seasonTag(game.slug)
   const pitch = meta.duration === '—' && game.description ? game.description : meta.pitch
 
   return (
@@ -66,8 +69,8 @@ export default function GameTile({
         borderRadius: 'var(--radius-xl)',
         border: `1px solid ${selected ? color : withAlpha(color, 0.38)}`,
         background: selected
-          ? `linear-gradient(155deg, ${withAlpha(color, 0.2)} 0%, rgba(8, 18, 36, 0.94) 70%)`
-          : `radial-gradient(ellipse 90% 70% at 0% 0%, ${withAlpha(color, 0.14)}, transparent 60%), linear-gradient(160deg, rgba(18, 38, 68, 0.92) 0%, rgba(8, 18, 36, 0.94) 100%)`,
+          ? `linear-gradient(155deg, ${withAlpha(color, 0.2)} 0%, rgba(12, 12, 44, 0.94) 70%)`
+          : `radial-gradient(ellipse 90% 70% at 0% 0%, ${withAlpha(color, 0.14)}, transparent 60%), linear-gradient(160deg, rgba(38, 31, 92, 0.92) 0%, rgba(12, 12, 44, 0.94) 100%)`,
         boxShadow: selected
           ? `0 18px 44px rgba(0,0,0,0.5), 0 0 34px ${withAlpha(color, 0.3)}`
           : '0 14px 34px rgba(0,0,0,0.42)',
@@ -148,6 +151,26 @@ export default function GameTile({
             >
               {meta.vibe.toUpperCase()}
             </Typography>
+            {tag && (
+              <Box
+                component="span"
+                sx={{
+                  px: 0.9,
+                  borderRadius: 'var(--radius-full)',
+                  fontSize: '0.66rem',
+                  fontWeight: 900,
+                  letterSpacing: '0.1em',
+                  lineHeight: 1.6,
+                  color: '#1a0a24',
+                  background:
+                    tag === 'NOVO'
+                      ? 'linear-gradient(100deg, #ffd23f, #ff7a59)'
+                      : 'linear-gradient(100deg, #38d6ff, #3ee08f)',
+                }}
+              >
+                {tag}
+              </Box>
+            )}
             {selected ? (
               <Box
                 component="span"
@@ -159,7 +182,7 @@ export default function GameTile({
                   fontWeight: 900,
                   letterSpacing: '0.12em',
                   lineHeight: 1.6,
-                  color: '#06101f',
+                  color: '#080a24',
                   background: color,
                 }}
               >

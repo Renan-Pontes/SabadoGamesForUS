@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { useReducedMotion } from '../ui/motion'
+import { scatter, useReducedMotion } from '../ui/motion'
 import { playCameoSound } from './cameoSound'
-import { CAMEO_INFO, cameoBubble, onCameo, setCameoShowing } from './cameos'
-import type { Cameo, CameoRequest } from './cameos'
+import { CAMEO_INFO, PLANE_BANNERS, SHIP_BANNERS, cameoBubble, cameoLine, onCameo, setCameoShowing } from './cameos'
+import type { CameoRequest, LiveCameo } from './cameos'
 import './cameos.css'
 
 /**
- * Palco das visitas de Natal (prefixo hwc-): uma visita por vez, pequena,
- * num canto ou no fundo do cenário — nunca tela cheia, nunca no meio do texto
- * do jogo. Só transform/opacity (as TVs são fracas), arte original em SVG.
- * Com "reduzir movimento", vira um cartãozinho parado no canto.
+ * Palco das visitas da Virada (prefixo hwc-): uma visita por vez, pequena,
+ * numa beirada ou no céu do cenário — nunca tela cheia, nunca no meio do
+ * texto do jogo. Só transform/opacity (as TVs são fracas), arte original em
+ * SVG. Com "reduzir movimento", vira um cartãozinho parado no canto.
  *
  * Montado uma única vez pela camada global (HalloweenLayer).
  */
@@ -24,238 +24,372 @@ function vars(values: Record<string, string | number>): CSSProperties {
 // Arte
 // ---------------------------------------------------------------------------
 
-/** Biscoito de gengibre: o braço direito (.hwc-cookie-arm) acena, um olho pisca. */
-function Cookie() {
-  const dough = '#c47a3e'
+const INK = '#23203a'
+const GOLD = '#ffd23f'
+const SKIN = '#c98a5a'
+
+/** Vira-lata caramelo de óculos de 2027, trotando para a direita. */
+function Caramelo() {
+  const fur = '#d98c3f'
+  const dark = '#b56e29'
   return (
-    <svg className="hwc-svg" viewBox="0 0 120 150" aria-hidden>
-      <ellipse cx="38" cy="132" rx="14" ry="20" fill={dough} />
-      <ellipse cx="82" cy="132" rx="14" ry="20" fill={dough} />
-      <ellipse cx="26" cy="84" rx="20" ry="11" transform="rotate(-24 26 84)" fill={dough} />
-      <g className="hwc-cookie-arm">
-        <ellipse cx="96" cy="78" rx="20" ry="11" transform="rotate(-30 96 78)" fill={dough} />
-        <path d="M106 62 q4 4 0 8 q-4 4 0 8" stroke="#fff" strokeWidth={3} fill="none" strokeLinecap="round" />
+    <svg className="hwc-svg" viewBox="0 0 190 140" aria-hidden>
+      <g className="hwc-tail">
+        <path d="M34 72 Q10 60 14 32 Q20 26 24 34 Q26 54 46 62 Z" fill={dark} />
       </g>
-      <ellipse cx="60" cy="98" rx="32" ry="36" fill={dough} />
-      <circle cx="60" cy="40" r="28" fill={dough} />
-      <path d="M14 78 q4 4 0 8 q-4 4 0 8" stroke="#fff" strokeWidth={3} fill="none" strokeLinecap="round" />
-      <path d="M28 142 q5 -4 10 0 q5 4 10 0 M72 142 q5 -4 10 0 q5 4 10 0" stroke="#fff" strokeWidth={3} fill="none" strokeLinecap="round" />
-      <circle cx="49" cy="36" r="4" fill="#3b1d12" />
-      <g className="hwc-cookie-wink">
-        <circle cx="71" cy="36" r="4" fill="#3b1d12" />
+      <g stroke={dark} strokeWidth={11} strokeLinecap="round">
+        <path className="hwc-leg hwc-leg--b" d="M50 92 L44 128" />
+        <path className="hwc-leg" d="M106 92 L112 128" />
       </g>
-      <circle cx="42" cy="48" r="5" fill="rgba(240, 100, 110, 0.45)" />
-      <circle cx="78" cy="48" r="5" fill="rgba(240, 100, 110, 0.45)" />
-      <path d="M48 50 Q60 62 72 50" stroke="#fff" strokeWidth={3.5} fill="none" strokeLinecap="round" />
-      <circle cx="60" cy="82" r="5" fill="#e23b4e" />
-      <circle cx="60" cy="100" r="5" fill="#2fa35e" />
-      <circle cx="60" cy="118" r="5" fill="#e23b4e" />
+      <ellipse cx="78" cy="78" rx="48" ry="25" fill={fur} />
+      <ellipse cx="80" cy="92" rx="34" ry="10" fill="#f0c48c" />
+      <g stroke={fur} strokeWidth={12} strokeLinecap="round">
+        <path className="hwc-leg" d="M58 92 L62 129" />
+        <path className="hwc-leg hwc-leg--b" d="M98 92 L94 129" />
+      </g>
+      <path d="M100 76 Q112 40 134 44 L140 72 Q124 92 104 90 Z" fill={fur} />
+      {/* Bandana branca, que é a cor da noite */}
+      <path d="M106 70 Q120 82 138 76 L128 98 Z" fill="#fffaf0" />
+      <path d="M112 22 Q98 14 100 40 Q108 48 116 38 Z" fill={dark} />
+      <path d="M138 18 Q152 2 156 26 Q152 36 142 34 Z" fill={dark} />
+      <ellipse cx="132" cy="42" rx="24" ry="23" fill={fur} />
+      <ellipse cx="152" cy="52" rx="17" ry="12" fill="#f0c48c" />
+      <ellipse cx="166" cy="47" rx="5" ry="4" fill={INK} />
+      <path d="M166 52 Q160 62 146 59" stroke={INK} strokeWidth={2.4} strokeLinecap="round" fill="none" />
+      <path className="hwc-tongue" d="M150 60 Q160 60 158 73 Q150 76 148 61 Z" fill="#ff6f8f" />
+      {/* Óculos: os zeros são as lentes */}
+      <g fontFamily="Fredoka, sans-serif" fontWeight={700} fontSize="26" fill={GOLD} stroke="#8a1a4e" strokeWidth={1.4} paintOrder="stroke">
+        <text x="96" y="42">2</text>
+        <text x="160" y="36">7</text>
+      </g>
+      <circle cx="123" cy="35" r="9" fill={INK} stroke={GOLD} strokeWidth={4} />
+      <circle cx="148" cy="33" r="9" fill={INK} stroke={GOLD} strokeWidth={4} />
+      <path d="M119 32 L123 36 M144 30 L148 34" stroke="#fff" strokeWidth={2.2} strokeLinecap="round" />
     </svg>
   )
 }
 
-/** Papai Noel lá no alto, no trenó, erguendo um presente; uma rena puxa. Voa para a direita. */
-function SantaSleigh() {
+/** Transatlântico cheio de janelinha acesa, apontado para a direita. */
+function CruiseShip() {
   return (
-    <svg className="hwc-svg" viewBox="0 0 240 110" aria-hidden>
-      {[0, 1, 2, 3, 4].map((index) => (
-        <circle key={index} className="hwc-dust" cx={8 + index * 12} cy={86 - (index % 2) * 6} r={3 - index * 0.4} fill="#ffd975" style={vars({ '--hwc-i': index })} />
+    <svg className="hwc-svg" viewBox="0 0 300 140" aria-hidden>
+      <path d="M78 26 h26 l4 26 h-34 Z" fill="#ff4f9a" />
+      <path d="M124 26 h26 l4 26 h-34 Z" fill="#ff4f9a" />
+      <path d="M77 32 h28 l1 7 h-30 Z M123 32 h28 l1 7 h-30 Z" fill="#fffaf0" />
+      <rect x="52" y="50" width="150" height="18" rx="4" fill="#fffaf0" />
+      <rect x="38" y="66" width="190" height="18" rx="4" fill="#f1ecff" />
+      <path d="M8 84 H290 Q276 126 250 132 H44 Q18 126 8 84 Z" fill="#3b2f86" />
+      <path d="M8 84 H290 L286 94 H11 Z" fill={GOLD} />
+      {Array.from({ length: 11 }, (_, index) => (
+        <rect key={`a${index}`} x={60 + index * 12.4} y="55" width="7" height="7" rx="1.6" fill={index % 4 === 1 ? '#ff8fc0' : '#ffb84d'} />
       ))}
-      {/* Rédea */}
-      <path d="M128 78 Q160 66 186 62" stroke="#7a4a2a" strokeWidth={2} fill="none" />
-      {/* Rena */}
-      <g>
-        <ellipse cx="196" cy="66" rx="20" ry="10" fill="#9a5b34" />
-        <path d="M182 72 l-4 18 M190 74 l-2 18 M204 74 l2 18 M210 72 l5 16" stroke="#6b3d22" strokeWidth={4} strokeLinecap="round" />
-        <path d="M210 60 q8 -10 14 -14" stroke="#9a5b34" strokeWidth={8} strokeLinecap="round" fill="none" />
-        <circle cx="226" cy="44" r="8" fill="#9a5b34" />
-        <circle cx="234" cy="46" r="3.5" fill="#ff4d5e" />
-        <circle cx="226" cy="41" r="1.6" fill="#1b1b1b" />
-        <path d="M222 36 l-4 -10 m4 10 l2 -12 M218 26 l-5 -2 M224 24 l4 -4" stroke="#6b3d22" strokeWidth={2.4} strokeLinecap="round" fill="none" />
-      </g>
-      {/* Papai Noel */}
-      <g>
-        <circle cx="96" cy="58" r="17" fill="#d42a3a" />
-        <circle cx="96" cy="34" r="11" fill="#f7c9a3" />
-        <path d="M86 36 Q88 52 96 54 Q104 52 106 36 Q100 42 96 42 Q92 42 86 36 Z" fill="#f4f8ff" />
-        <path d="M85 30 Q88 14 104 16 L110 24 L106 26 Q100 22 107 30 Z" fill="#d42a3a" />
-        <rect x="83" y="27" width="25" height="6" rx="3" fill="#f4f8ff" />
-        <circle cx="110" cy="25" r="3.5" fill="#f4f8ff" />
-        <circle cx="92" cy="34" r="1.4" fill="#3b2a20" />
-        <circle cx="100" cy="34" r="1.4" fill="#3b2a20" />
-        {/* Braço erguendo o presente */}
-        <path d="M106 52 Q118 40 116 26" stroke="#d42a3a" strokeWidth={7} strokeLinecap="round" fill="none" />
-        <g className="hwc-santa-gift">
-          <rect x="106" y="6" width="22" height="18" rx="2" fill="#2fa35e" />
-          <rect x="115" y="6" width="4" height="18" fill="#f5c242" />
-          <ellipse cx="112" cy="4" rx="5" ry="3" fill="#f5c242" transform="rotate(-20 112 4)" />
-          <ellipse cx="122" cy="4" rx="5" ry="3" fill="#f5c242" transform="rotate(20 122 4)" />
-        </g>
-      </g>
-      {/* Trenó */}
-      <path d="M62 56 L130 56 Q138 56 136 66 L132 80 L70 80 Q60 80 60 70 Z" fill="#b3202e" />
-      <path d="M62 60 L134 60" stroke="#f5c242" strokeWidth={3} />
-      <path d="M56 92 L136 92 Q148 92 148 82" stroke="#f5c242" strokeWidth={4} fill="none" strokeLinecap="round" />
-      <path d="M78 80 L74 92 M118 80 L122 92" stroke="#f5c242" strokeWidth={3} />
-      {/* Saco */}
-      <ellipse cx="70" cy="48" rx="13" ry="12" fill="#8a5a3a" />
+      {Array.from({ length: 14 }, (_, index) => (
+        <rect key={`b${index}`} x={46 + index * 12.8} y="71" width="7" height="7" rx="1.6" fill={index % 5 === 2 ? '#38d6ff' : '#ffb84d'} />
+      ))}
+      {Array.from({ length: 13 }, (_, index) => (
+        <circle key={`c${index}`} cx={40 + index * 17} cy="108" r="3.6" fill="#ffe9b0" />
+      ))}
+      {/* Luzinhas da proa ao mastro */}
+      <path d="M12 82 Q50 30 90 22 Q180 6 286 82" stroke="rgba(255,250,240,0.5)" strokeWidth={1.4} fill="none" />
+      {[
+        [32, 56, '#ff4f9a'],
+        [60, 34, '#38d6ff'],
+        [118, 18, GOLD],
+        [172, 24, '#3ee08f'],
+        [222, 44, '#ff4f9a'],
+        [258, 63, '#38d6ff'],
+      ].map(([cx, cy, fill]) => (
+        <circle key={String(cx)} cx={cx} cy={cy} r="3.4" fill={String(fill)} />
+      ))}
+      {/* Espuma na linha d'água */}
+      <path d="M0 132 q12 -8 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 V140 H0 Z" fill="#5cc4f5" />
     </svg>
   )
 }
 
-/** Boneco de neve: o braço (.hwc-snow-arm) acena e o chapéu (.hwc-snow-hat) pula da cabeça. */
-function Snowman() {
-  const snow = '#f4f8ff'
+/** Alguém de branco, de braços para cima, pronto para a próxima onda. */
+function Jumper() {
   return (
-    <svg className="hwc-svg" viewBox="0 0 120 170" aria-hidden>
-      <path d="M30 96 L6 78 M14 84 L8 72" stroke="#6b3d22" strokeWidth={4} strokeLinecap="round" fill="none" />
-      <g className="hwc-snow-arm">
-        <path d="M90 96 L114 74 M106 81 L114 86" stroke="#6b3d22" strokeWidth={4} strokeLinecap="round" fill="none" />
-      </g>
-      <circle cx="60" cy="140" r="32" fill={snow} stroke="#cfdcec" strokeWidth={2} />
-      <circle cx="60" cy="96" r="25" fill={snow} stroke="#cfdcec" strokeWidth={2} />
-      <circle cx="60" cy="58" r="20" fill={snow} stroke="#cfdcec" strokeWidth={2} />
-      <path d="M42 72 Q60 80 78 72 L80 80 Q60 88 40 80 Z" fill="#d42a3a" />
-      <path d="M68 78 l4 20 l8 -2 l-4 -18 Z" fill="#b3202e" />
-      <circle cx="53" cy="54" r="2.6" fill="#1b1b1b" />
-      <circle cx="67" cy="54" r="2.6" fill="#1b1b1b" />
-      <path d="M60 59 L76 62 L60 64 Z" fill="#f08a24" />
-      <path d="M52 66 Q60 71 68 66" stroke="#1b1b1b" strokeWidth={2} strokeDasharray="1 4" strokeLinecap="round" fill="none" />
-      <circle cx="47" cy="61" r="3.5" fill="rgba(240, 100, 110, 0.35)" />
-      <circle cx="73" cy="61" r="3.5" fill="rgba(240, 100, 110, 0.35)" />
-      <circle cx="60" cy="96" r="2.6" fill="#1b1b1b" />
-      <circle cx="60" cy="108" r="2.6" fill="#1b1b1b" />
-      <g className="hwc-snow-hat">
-        <rect x="40" y="34" width="40" height="6" rx="3" fill="#1d2433" />
-        <rect x="46" y="14" width="28" height="22" rx="2" fill="#1d2433" />
-        <rect x="46" y="30" width="28" height="5" fill="#d42a3a" />
-        <circle cx="70" cy="30" r="3" fill="#2fa35e" />
+    <svg className="hwc-svg" viewBox="0 0 90 140" aria-hidden>
+      <path d="M36 60 L12 34 M54 60 L78 34" stroke={SKIN} strokeWidth={9} strokeLinecap="round" />
+      <path d="M36 98 L30 126 M54 98 L62 122" stroke={SKIN} strokeWidth={10} strokeLinecap="round" />
+      <path d="M28 54 Q45 46 62 54 L66 104 Q45 112 24 104 Z" fill="#fffaf0" />
+      <path d="M26 82 H64" stroke={GOLD} strokeWidth={5} />
+      <circle cx="45" cy="30" r="17" fill={SKIN} />
+      <path d="M27 30 Q26 8 46 10 Q66 10 63 32 Q58 20 44 20 Q32 20 27 30 Z" fill="#3a2418" />
+      <circle cx="39" cy="31" r="2.3" fill={INK} />
+      <circle cx="52" cy="31" r="2.3" fill={INK} />
+      <path d="M38 38 Q45 47 53 38 Z" fill="#7a1a3a" />
+    </svg>
+  )
+}
+
+function Wave() {
+  return (
+    <svg className="hwc-svg" viewBox="0 0 120 50" aria-hidden>
+      <path d="M0 50 Q20 48 34 26 Q46 6 66 10 Q80 14 78 24 Q70 18 62 24 Q60 40 84 46 Q100 50 120 50 Z" fill="#2aa3ea" />
+      <path d="M34 26 Q46 6 66 10 Q80 14 78 24 Q74 18 68 19 Q66 13 60 16 Q52 12 48 19 Q41 18 34 26 Z" fill="#fff" />
+    </svg>
+  )
+}
+
+/** Celular indo embora na sétima onda. */
+function Phone() {
+  return (
+    <svg className="hwc-svg" viewBox="0 0 40 60" aria-hidden>
+      <rect x="4" y="2" width="32" height="56" rx="6" fill={INK} />
+      <rect x="7" y="8" width="26" height="42" rx="2" fill="#38d6ff" />
+      <path d="M13 24 h3 M24 24 h3 M14 38 Q20 31 26 38" stroke={INK} strokeWidth={2.6} strokeLinecap="round" fill="none" />
+    </svg>
+  )
+}
+
+function Bottle() {
+  return (
+    <svg className="hwc-svg" viewBox="0 0 70 190" aria-hidden>
+      <path d="M10 180 V92 Q10 70 25 58 V22 H45 V58 Q60 70 60 92 V180 Q60 188 50 188 H20 Q10 188 10 180 Z" fill="#1f7a4d" />
+      <path d="M17 176 V96 Q18 78 27 70" stroke="rgba(255,255,255,0.35)" strokeWidth={5} strokeLinecap="round" fill="none" />
+      <rect x="22" y="18" width="26" height="34" rx="4" fill={GOLD} />
+      <rect x="10" y="104" width="50" height="46" fill="#fffaf0" />
+      <text x="35" y="134" textAnchor="middle" fontFamily="Fredoka, sans-serif" fontWeight={700} fontSize="19" fill="#c2266e">2027</text>
+    </svg>
+  )
+}
+
+function CorkArt() {
+  return (
+    <svg className="hwc-svg" viewBox="0 0 40 50" aria-hidden>
+      <path d="M10 22 H30 L28 46 Q20 50 12 46 Z" fill="#c9965c" />
+      <path d="M4 18 Q4 4 20 4 Q36 4 36 18 Q36 24 30 24 H10 Q4 24 4 18 Z" fill="#e9c08a" />
+      <circle cx="15" cy="14" r="2" fill={INK} />
+      <circle cx="26" cy="14" r="2" fill={INK} />
+      <circle cx="20.5" cy="19.5" r="2.2" fill="#7a1a3a" />
+    </svg>
+  )
+}
+
+/** Pombo de chapéu, óculos escuros e palito no bico. Sério. */
+function MobPigeon() {
+  return (
+    <svg className="hwc-svg" viewBox="0 0 140 160" aria-hidden>
+      <path d="M52 146 V158 M44 158 H60 M78 146 V158 M70 158 H86" stroke="#ff8f5a" strokeWidth={5} strokeLinecap="round" />
+      <path d="M20 128 L2 146 L36 142 Z" fill="#5d678a" />
+      <path d="M18 118 Q18 78 58 74 Q102 72 104 112 Q102 150 62 150 Q24 150 18 118 Z" fill="#7d88a8" />
+      <path d="M22 116 Q40 90 70 104 Q62 136 34 138 Q24 130 22 116 Z" fill="#66718f" />
+      {/* Terno: colarinho e gravata */}
+      <path d="M70 80 L84 108 L98 84 Z" fill="#fffaf0" />
+      <path d="M82 88 L77 118 L84 126 L91 118 L87 88 Z" fill="#c2266e" />
+      <path d="M60 78 Q82 92 104 78 L102 68 H62 Z" fill="#4fb58a" />
+      <g className="hwc-head-bob">
+        <circle cx="84" cy="50" r="24" fill="#97a3c2" />
+        <path d="M104 50 L126 58 L104 62 Z" fill="#ffb43d" />
+        <path d="M100 47 Q106 44 109 49 Q106 54 100 52 Z" fill="#fff" />
+        <path d="M118 60 L136 70" stroke="#e9c08a" strokeWidth={2.6} strokeLinecap="round" />
+        <path d="M66 40 H106 V47 Q104 56 94 55 Q87 54 86 46 Q84 54 76 55 Q67 55 66 47 Z" fill={INK} />
+        <path d="M72 43 L78 49 M94 43 L100 49" stroke="rgba(255,255,255,0.7)" strokeWidth={2.4} strokeLinecap="round" />
+        <path d="M50 34 Q84 20 118 34 Q84 42 50 34 Z" fill="#2b2747" />
+        <path d="M62 32 Q60 6 78 10 Q84 14 90 10 Q108 6 106 32 Q84 24 62 32 Z" fill="#2b2747" />
+        <path d="M62 31 Q84 23 106 31 L106 26 Q84 18 62 26 Z" fill={GOLD} />
       </g>
     </svg>
   )
 }
 
-/** Pinguim deitado de barriga, escorregando para a direita. */
-function Penguin() {
+/** Capivara relaxando na boia, com um passarinho de carona. */
+function Capybara() {
   return (
-    <svg className="hwc-svg" viewBox="0 0 170 80" aria-hidden>
+    <svg className="hwc-svg" viewBox="0 0 200 130" aria-hidden>
+      <path d="M52 78 Q48 46 88 44 L140 46 Q158 50 156 80 Z" fill="#a06a3e" />
+      <path d="M118 62 Q112 20 142 18 L166 20 Q184 24 182 44 Q180 60 160 62 L146 66 Z" fill="#a06a3e" />
+      <path d="M160 26 Q184 24 182 44 Q180 58 164 58 Q156 44 160 26 Z" fill="#7d4f2c" />
+      <circle cx="128" cy="20" r="7" fill="#7d4f2c" />
+      <ellipse cx="178" cy="36" rx="2.4" ry="3.2" fill={INK} />
+      <path d="M168 50 Q174 53 179 48" stroke={INK} strokeWidth={2} strokeLinecap="round" fill="none" />
+      <path d="M132 32 H168 V37 Q165 45 156 44 Q150 43 149 36 Q146 44 139 43 Q132 42 132 36 Z" fill={INK} />
+      <path d="M137 34 L141 39 M155 34 L159 39" stroke="rgba(255,255,255,0.75)" strokeWidth={2} strokeLinecap="round" />
+      {/* Passarinho */}
+      <g className="hwc-head-bob">
+        <ellipse cx="146" cy="8" rx="9" ry="7" fill={GOLD} />
+        <circle cx="154" cy="3" r="5" fill={GOLD} />
+        <path d="M158 2 L164 4 L158 6 Z" fill="#ff7a59" />
+        <circle cx="155" cy="2" r="1.2" fill={INK} />
+      </g>
+      {/* Boia */}
+      <ellipse cx="102" cy="88" rx="80" ry="24" fill="#ff4f9a" />
+      <path d="M40 73 Q52 68 66 66 L70 88 Q56 92 46 104 Q26 98 22 88 Q26 78 40 73 Z M130 65 Q150 67 166 74 L158 102 Q142 108 130 110 L126 90 Z" fill="#fffaf0" />
+      <ellipse cx="102" cy="80" rx="54" ry="11" fill="#c2266e" />
+      <path d="M58 80 Q66 62 102 62 Q140 62 148 80 Q126 86 102 86 Q78 86 58 80 Z" fill="#a06a3e" />
+      {/* Copo com canudo, na pata */}
+      <path d="M128 64 L150 74" stroke="#8a5a34" strokeWidth={10} strokeLinecap="round" />
+      <path d="M150 58 H166 L163 78 H153 Z" fill="#ffe9b0" />
+      <path d="M158 60 L163 46" stroke="#38d6ff" strokeWidth={3} strokeLinecap="round" />
+      <path d="M0 112 q12.5 -9 25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 t25 0 V130 H0 Z" fill="#2aa3ea" opacity={0.92} />
+    </svg>
+  )
+}
+
+/** O tio: bermuda, óculos no peito, e o pavê na mão. */
+function UncleArt() {
+  return (
+    <svg className="hwc-svg" viewBox="0 0 160 190" aria-hidden>
+      <g className="hwc-wave-arm">
+        <path d="M118 104 Q144 92 142 62" stroke={SKIN} strokeWidth={15} strokeLinecap="round" fill="none" />
+        <circle cx="142" cy="54" r="11" fill={SKIN} />
+      </g>
+      <path d="M34 106 Q80 82 126 106 L132 190 H28 Z" fill="#fffaf0" />
+      {/* Camisa florida */}
+      <g>
+        {[
+          [48, 122, '#ff4f9a'],
+          [110, 124, '#38d6ff'],
+          [66, 148, '#38d6ff'],
+          [104, 158, '#ff4f9a'],
+          [44, 168, '#ffb92e'],
+          [84, 176, '#ffb92e'],
+        ].map(([cx, cy, fill]) => (
+          <g key={`${cx}-${cy}`} fill={String(fill)}>
+            <circle cx={Number(cx) - 4} cy={cy} r="4.4" />
+            <circle cx={Number(cx) + 4} cy={cy} r="4.4" />
+            <circle cx={cx} cy={Number(cy) - 4} r="4.4" />
+            <circle cx={cx} cy={Number(cy) + 4} r="4.4" />
+          </g>
+        ))}
+      </g>
+      <path d="M66 100 L80 122 L94 100 Z" fill={SKIN} />
+      <circle cx="80" cy="60" r="34" fill={SKIN} />
+      <circle cx="46" cy="62" r="7" fill={SKIN} />
+      <circle cx="114" cy="62" r="7" fill={SKIN} />
+      <path d="M46 52 Q48 40 56 36 M114 52 Q112 40 104 36" stroke="#8c8aa0" strokeWidth={7} strokeLinecap="round" fill="none" />
+      {/* Chapeuzinho de festa */}
+      <path d="M60 30 L82 -6 L100 30 Q80 38 60 30 Z" fill="#7c4dff" />
+      <path d="M67 20 Q80 26 94 19 M74 8 Q82 12 89 8" stroke={GOLD} strokeWidth={3.4} fill="none" />
+      <circle cx="82" cy="-6" r="6" fill={GOLD} />
+      <circle cx="67" cy="56" r="3.2" fill={INK} />
+      <circle cx="94" cy="56" r="3.2" fill={INK} />
+      <path d="M58 47 Q66 42 74 47 M87 47 Q95 42 103 47" stroke="#6d6a80" strokeWidth={4} strokeLinecap="round" fill="none" />
+      <path d="M62 72 Q80 62 98 72 Q92 80 80 76 Q68 80 62 72 Z" fill="#6d6a80" />
+      <path d="M68 80 Q80 92 92 80 Z" fill="#7a1a3a" />
+      {/* O pavê */}
+      <path d="M40 116 Q18 128 26 146" stroke={SKIN} strokeWidth={15} strokeLinecap="round" fill="none" />
+      <g>
+        <path d="M2 134 H60 L55 162 H7 Z" fill="#ffe9b0" />
+        <path d="M4 143 H58.4 M5.6 152 H56.6" stroke="#8a5a34" strokeWidth={4.6} />
+        <path d="M2 134 Q8 124 16 131 Q22 122 31 130 Q40 122 46 131 Q54 124 60 134 Z" fill="#fff" />
+        <circle cx="31" cy="124" r="5" fill="#ff4d6d" />
+      </g>
+    </svg>
+  )
+}
+
+/** Carrinho de milho com guarda-sol. A plaquinha muda de preço sozinha. */
+function CornStand() {
+  return (
+    <svg className="hwc-svg" viewBox="0 0 190 200" aria-hidden>
+      <path d="M95 40 V120" stroke="#fffaf0" strokeWidth={5} />
+      <path d="M14 58 Q24 10 95 8 Q166 10 176 58 Q162 48 149 58 Q136 48 122 58 Q108 48 95 58 Q82 48 68 58 Q54 48 41 58 Q28 48 14 58 Z" fill="#ff4f9a" />
+      <path d="M41 58 Q46 16 95 8 Q66 22 68 58 Q54 48 41 58 Z M122 58 Q124 22 95 8 Q144 16 149 58 Q136 48 122 58 Z" fill="#fffaf0" />
+      {/* Fumacinha da panela */}
       {[0, 1, 2].map((index) => (
-        <circle key={index} className="hwc-puff" cx={10 + index * 9} cy={66 - index * 3} r={5 - index} fill="#eef6ff" style={vars({ '--hwc-i': index })} />
+        <circle key={index} className="hwc-steam" cx={48 + index * 13} cy={94} r={6} fill="rgba(255,255,255,0.7)" style={vars({ '--hwc-i': index })} />
       ))}
-      <path d="M24 52 L12 44 L14 56 Z M26 58 L12 62 L22 66 Z" fill="#f08a24" />
-      <ellipse cx="82" cy="50" rx="60" ry="22" fill="#1d2433" />
-      <ellipse cx="86" cy="60" rx="48" ry="12" fill="#f4f8ff" />
-      <path d="M70 40 Q56 30 40 36 Q56 44 70 46 Z" fill="#11161f" />
-      <circle cx="140" cy="38" r="20" fill="#1d2433" />
-      <ellipse cx="146" cy="42" rx="12" ry="12" fill="#f4f8ff" />
-      <circle cx="148" cy="38" r="2.6" fill="#1b1b1b" />
-      <circle cx="149" cy="37" r="0.9" fill="#fff" />
-      <path d="M156 42 L168 45 L156 48 Z" fill="#f08a24" />
-      <circle cx="144" cy="47" r="3" fill="rgba(240, 100, 110, 0.45)" />
-      <path d="M120 26 Q132 16 146 20 Q140 12 128 14 Q118 18 120 26 Z" fill="#d42a3a" />
-      <circle cx="118" cy="24" r="4" fill="#f4f8ff" />
-    </svg>
-  )
-}
-
-/** Estrela de 5 pontas dourada (a da estrela cadente). */
-function Star() {
-  return (
-    <svg className="hwc-svg" viewBox="-50 -50 100 100" aria-hidden>
-      <path d="M0 -46 L13 -14 L46 -12 L20 10 L29 44 L0 25 L-29 44 L-20 10 L-46 -12 L-13 -14 Z" fill="#ffd975" />
-      <path d="M0 -26 L7 -8 L26 -7 L11 6 L16 25 L0 14 L-16 25 L-11 6 L-26 -7 L-7 -8 Z" fill="#fff6d6" />
-    </svg>
-  )
-}
-
-/** Presente de paraquedas: o paraquedas (.hwc-canopy) murcha quando pousa. */
-function ParachuteGift() {
-  return (
-    <svg className="hwc-svg" viewBox="0 0 100 150" aria-hidden>
-      <g className="hwc-canopy">
-        <path d="M6 46 Q6 4 50 4 Q94 4 94 46 Q83 38 72 46 Q61 38 50 46 Q39 38 28 46 Q17 38 6 46 Z" fill="#d42a3a" />
-        <path d="M28 46 Q30 10 50 4 Q38 20 39 42 Z M72 46 Q70 10 50 4 Q62 20 61 42 Z" fill="#f4f8ff" />
-        <path d="M8 46 L36 104 M50 46 L50 104 M92 46 L64 104" stroke="#e8eef8" strokeWidth={1.4} />
+      {[0, 1, 2].map((index) => (
+        <g key={index} transform={`translate(${40 + index * 20} 96) rotate(${-12 + index * 12})`}>
+          <path d="M0 -14 Q9 -12 9 4 V22 H-9 V4 Q-9 -12 0 -14 Z" fill="#ffc933" />
+          <path d="M-9 2 H9 M-8 -6 H8 M-9 10 H9 M-3 -13 V20 M4 -13 V20" stroke="#dc9410" strokeWidth={1.3} />
+          <path d="M-10 24 Q-15 4 -8 0 Q-4 14 -2 24 Z M10 24 Q15 4 8 0 Q4 14 2 24 Z" fill="#4caf50" />
+        </g>
+      ))}
+      <rect x="18" y="112" width="154" height="56" rx="8" fill="#ffb92e" />
+      <rect x="18" y="112" width="154" height="12" rx="6" fill="#ff7a59" />
+      <circle cx="54" cy="176" r="18" fill={INK} />
+      <circle cx="54" cy="176" r="7" fill="#c9bff0" />
+      <circle cx="138" cy="176" r="18" fill={INK} />
+      <circle cx="138" cy="176" r="7" fill="#c9bff0" />
+      {/* Plaquinha */}
+      <rect x="100" y="84" width="82" height="58" rx="6" fill="#fffaf0" stroke="#7c4dff" strokeWidth={4} />
+      <g textAnchor="middle" fontFamily="Fredoka, sans-serif" fontWeight={700}>
+        <text x="141" y="105" fontSize="16" fill={INK}>MILHO</text>
+        <text className="hwc-price-old" x="141" y="131" fontSize="24" fill="#1f9e58">R$ 25</text>
+        <text className="hwc-price-new" x="141" y="131" fontSize="24" fill="#d81b52">R$ 40</text>
       </g>
-      <rect x="28" y="104" width="44" height="40" rx="3" fill="#2fa35e" />
-      <rect x="28" y="104" width="44" height="40" rx="3" fill="rgba(0,0,0,0.1)" />
-      <rect x="46" y="104" width="8" height="40" fill="#f5c242" />
-      <rect x="28" y="118" width="44" height="7" fill="#f5c242" />
-      <ellipse cx="42" cy="100" rx="9" ry="5" transform="rotate(-20 42 100)" fill="#f5c242" />
-      <ellipse cx="58" cy="100" rx="9" ry="5" transform="rotate(20 58 100)" fill="#f5c242" />
     </svg>
   )
 }
 
-/** Renazinha de olhar para a esquerda (pula pelos morros da direita para a esquerda). */
-function LittleReindeer() {
+/** Teco-teco puxando a faixa (voa para a direita). */
+function PlaneArt() {
   return (
-    <svg className="hwc-svg" viewBox="0 0 140 120" aria-hidden>
-      <path d="M50 84 l-6 26 M62 86 l-2 26 M96 86 l2 26 M108 82 l8 24" stroke="#6b3d22" strokeWidth={7} strokeLinecap="round" />
-      <ellipse cx="80" cy="72" rx="38" ry="20" fill="#9a5b34" />
-      <ellipse cx="80" cy="80" rx="26" ry="9" fill="#d8a77a" />
-      <ellipse cx="120" cy="62" rx="7" ry="5" fill="#f4f8ff" />
-      <path d="M52 62 Q42 46 40 34" stroke="#9a5b34" strokeWidth={16} strokeLinecap="round" fill="none" />
-      <path d="M46 70 Q54 74 62 70" stroke="#d42a3a" strokeWidth={5} strokeLinecap="round" fill="none" />
-      <circle cx="54" cy="74" r="3.5" fill="#f5c242" />
-      <circle cx="36" cy="30" r="15" fill="#9a5b34" />
-      <ellipse cx="22" cy="36" rx="9" ry="7" fill="#b5764c" />
-      <circle cx="14" cy="36" r="5.5" fill="#ff4d5e" />
-      <circle cx="32" cy="26" r="2.6" fill="#1b1b1b" />
-      <circle cx="33" cy="25" r="0.9" fill="#fff" />
-      <ellipse cx="50" cy="22" rx="8" ry="4" transform="rotate(-30 50 22)" fill="#7a4428" />
-      <path d="M38 16 L34 2 M36 8 L28 4 M44 16 L52 2 M48 8 L56 6" stroke="#6b3d22" strokeWidth={3} strokeLinecap="round" fill="none" />
-    </svg>
-  )
-}
-
-/** Duende da chaminé: braços pra cima (vai jogar confete). */
-function ChimneyElf() {
-  return (
-    <svg className="hwc-svg" viewBox="0 0 80 100" aria-hidden>
-      <g className="hwc-elf-arms">
-        <path d="M22 70 L8 44 M58 70 L72 44" stroke="#2fa35e" strokeWidth={9} strokeLinecap="round" />
-        <circle cx="8" cy="42" r="5" fill="#f7c9a3" />
-        <circle cx="72" cy="42" r="5" fill="#f7c9a3" />
+    <svg className="hwc-svg" viewBox="0 0 150 90" aria-hidden>
+      <path d="M8 26 L22 50 L44 46 L26 22 Z" fill="#ff4f9a" />
+      <path d="M10 48 Q60 26 116 34 Q142 38 142 52 Q142 66 112 68 Q50 68 10 52 Z" fill="#fffaf0" />
+      <path d="M14 53 Q70 58 141 54 Q140 66 112 68 Q50 68 14 53 Z" fill="#ff4f9a" />
+      <path d="M84 36 Q94 18 112 24 Q122 28 122 36 Z" fill="#38d6ff" />
+      <path d="M58 54 L46 84 Q58 88 68 82 L92 54 Z" fill="#7c4dff" />
+      <circle cx="104" cy="30" r="6" fill="#d98c3f" />
+      <path d="M98 27 Q104 22 110 27" stroke={INK} strokeWidth={2.6} fill="none" />
+      <g className="hwc-prop">
+        <ellipse cx="145" cy="50" rx="3" ry="24" fill="rgba(255,255,255,0.75)" />
       </g>
-      <rect x="18" y="64" width="44" height="40" rx="10" fill="#2fa35e" />
-      <path d="M18 66 L26 74 L34 66 L42 74 L50 66 L58 74 L62 66 L62 64 L18 64 Z" fill="#d42a3a" />
-      <path d="M20 46 L10 38 L22 40 Z M60 46 L70 38 L58 40 Z" fill="#f2b88e" />
-      <circle cx="40" cy="48" r="18" fill="#f7c9a3" />
-      <circle cx="34" cy="46" r="2.4" fill="#1b1b1b" />
-      <circle cx="46" cy="46" r="2.4" fill="#1b1b1b" />
-      <circle cx="30" cy="53" r="3.5" fill="rgba(240, 100, 110, 0.45)" />
-      <circle cx="50" cy="53" r="3.5" fill="rgba(240, 100, 110, 0.45)" />
-      <path d="M33 55 Q40 62 47 55" stroke="#7a1020" strokeWidth={2.4} strokeLinecap="round" fill="none" />
-      <path d="M22 36 Q30 6 58 2 Q50 16 58 36 Z" fill="#2fa35e" />
-      <rect x="20" y="32" width="40" height="7" rx="3.5" fill="#f4f8ff" />
-      <circle cx="59" cy="3" r="4.5" fill="#f5c242" />
+      <circle cx="144" cy="50" r="4.6" fill={INK} />
     </svg>
   )
 }
 
-/** Duende desconfiado espiando da borda: uma sobrancelha lá em cima, a outra franzida. */
-function PeekingElf() {
+/** O pombo, sem disfarce, espiando da borda: uma sobrancelha lá em cima, a outra franzida. */
+function PeekingPigeon() {
   return (
     <svg className="hwc-svg" viewBox="0 0 120 140" aria-hidden>
-      <path d="M8 112 Q60 96 112 112 L112 140 L8 140 Z" fill="#2fa35e" />
-      <path d="M8 112 L20 124 L32 112 L44 124 L56 112 L68 124 L80 112 L92 124 L104 112 L112 112 L112 108 Q60 92 8 108 Z" fill="#d42a3a" />
-      <path d="M22 66 L2 54 L20 78 Z M98 66 L118 54 L100 78 Z" fill="#f2b88e" />
-      <circle cx="60" cy="70" r="38" fill="#f7c9a3" />
-      <circle cx="40" cy="82" r="6" fill="rgba(240, 100, 110, 0.4)" />
-      <circle cx="80" cy="82" r="6" fill="rgba(240, 100, 110, 0.4)" />
-      {/* Olho apertado (desconfiado) e olho arregalado */}
-      <path d="M38 68 Q46 64 54 68" stroke="#1b1b1b" strokeWidth={3.5} strokeLinecap="round" fill="none" />
-      <circle cx="76" cy="66" r="5" fill="#1b1b1b" />
-      <circle cx="77.6" cy="64.4" r="1.6" fill="#fff" />
-      <path d="M36 58 L56 60" stroke="#6b3d22" strokeWidth={4} strokeLinecap="round" />
+      <path d="M0 140 Q4 92 52 90 Q100 92 104 140 Z" fill="#7d88a8" />
+      <path d="M16 104 Q54 124 90 104 Q86 88 52 86 Q20 88 16 104 Z" fill="#4fb58a" />
+      <circle cx="56" cy="58" r="40" fill="#97a3c2" />
+      <path d="M84 60 L116 70 L84 80 Z" fill="#ffb43d" />
+      <path d="M84 60 Q94 54 100 64 Q92 70 84 68 Z" fill="#fff" />
+      <circle cx="42" cy="54" r="12" fill="#fff" />
+      <circle cx="74" cy="52" r="14" fill="#fff" />
+      <circle cx="46" cy="55" r="5" fill={INK} />
+      <circle cx="79" cy="53" r="6" fill={INK} />
+      <circle cx="81" cy="51" r="1.8" fill="#fff" />
+      {/* Pálpebra apertada de um lado */}
+      <path d="M29 52 Q42 38 55 52 Z" fill="#7d88a8" />
+      <path d="M28 42 L54 47" stroke={INK} strokeWidth={5} strokeLinecap="round" />
       <g className="hwc-brow">
-        <path d="M66 50 Q76 38 88 48" stroke="#6b3d22" strokeWidth={4} strokeLinecap="round" fill="none" />
+        <path d="M62 32 Q74 20 90 32" stroke={INK} strokeWidth={5} strokeLinecap="round" fill="none" />
       </g>
-      <path d="M50 90 Q58 94 70 88" stroke="#7a1020" strokeWidth={3} strokeLinecap="round" fill="none" />
-      <path d="M22 44 Q36 0 88 4 Q70 22 98 44 Z" fill="#2fa35e" />
-      <rect x="18" y="38" width="84" height="10" rx="5" fill="#f4f8ff" />
-      <circle cx="90" cy="6" r="6" fill="#f4f8ff" />
+    </svg>
+  )
+}
+
+/** 2027 em pontos: 5x7 por algarismo (o "2" repete). */
+const DOT_FONT: Record<string, readonly string[]> = {
+  '2': ['.###.', '#...#', '....#', '..##.', '.#...', '#....', '#####'],
+  '0': ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+  '7': ['#####', '....#', '...#.', '...#.', '..#..', '..#..', '..#..'],
+}
+const DRONE_COLORS = [GOLD, '#ff4f9a', '#38d6ff', '#3ee08f']
+
+const DRONES = [...'2027'].flatMap((digit, position) =>
+  DOT_FONT[digit].flatMap((row, y) =>
+    [...row].flatMap((cell, x) => (cell === '#' ? [{ x: 8 + (position * 6.5 + x) * 8, y: 8 + y * 8, color: DRONE_COLORS[position] }] : [])),
+  ),
+)
+
+function DroneShow() {
+  return (
+    <svg className="hwc-svg" viewBox="0 0 216 64" aria-hidden>
+      {DRONES.map((drone, index) => (
+        <circle
+          key={index}
+          className="hwc-drone"
+          cx={drone.x}
+          cy={drone.y}
+          r={2.9}
+          fill={drone.color}
+          style={vars({
+            '--dx': `${Math.round((scatter(index, 51) - 0.5) * 420)}px`,
+            '--dy': `${Math.round(60 + scatter(index, 52) * 180)}px`,
+          })}
+        />
+      ))}
     </svg>
   )
 }
@@ -264,109 +398,129 @@ function PeekingElf() {
 // Cenas
 // ---------------------------------------------------------------------------
 
-const CONFETTI = [
-  { dx: '-9vmin', dy: '-12vmin', color: '#ff4d5e' },
-  { dx: '-5vmin', dy: '-16vmin', color: '#f5c242' },
-  { dx: '-1vmin', dy: '-18vmin', color: '#4fd67e' },
-  { dx: '3vmin', dy: '-17vmin', color: '#5ab4ff' },
-  { dx: '7vmin', dy: '-14vmin', color: '#ff8fd0' },
-  { dx: '10vmin', dy: '-10vmin', color: '#f5c242' },
-  { dx: '-12vmin', dy: '-7vmin', color: '#4fd67e' },
-  { dx: '12vmin', dy: '-6vmin', color: '#ff4d5e' },
-]
+const NOTES = ['🎵', '🎶', '🎵']
+const FOAM = Array.from({ length: 12 }, (_, index) => ({
+  dx: `${(-22 + index * 2.2).toFixed(1)}vmin`,
+  dy: `${(-16 - scatter(index, 61) * 14).toFixed(1)}vmin`,
+}))
+const WAVES = [1, 2, 3, 4, 5, 6, 7]
 
-const SPARKLES = [
-  { dx: '-5vmin', dy: '-4vmin' },
-  { dx: '5vmin', dy: '-5vmin' },
-  { dx: '0vmin', dy: '-8vmin' },
-]
-
-function animatedScene(kind: Cameo, name?: string): ReactNode {
+function animatedScene(kind: LiveCameo, name: string | undefined, variant: number): ReactNode {
   switch (kind) {
-    case 'cookie':
+    case 'caramelo':
       return (
-        <div className="hwc-cookie">
-          <Cookie />
+        <div className="hwc-dog">
+          <div className="hwc-trot">
+            <Caramelo />
+          </div>
         </div>
       )
-    case 'santaSleigh':
+    case 'cruzeiro':
       return (
-        <div className="hwc-santa">
+        <div className="hwc-ship">
           <div className="hwc-bob">
-            <SantaSleigh />
+            <div className="hwc-ship-banner">{cameoLine(SHIP_BANNERS, variant)}</div>
+            {NOTES.map((note, index) => (
+              <span key={index} className="hwc-note" style={vars({ '--hwc-i': index })}>
+                {note}
+              </span>
+            ))}
+            <CruiseShip />
           </div>
         </div>
       )
-    case 'snowman':
+    case 'seteOndas':
       return (
-        <div className="hwc-snowman">
-          <Snowman />
-        </div>
-      )
-    case 'penguin':
-      return (
-        <div className="hwc-penguin">
-          <div className="hwc-wobble">
-            <Penguin />
+        <div className="hwc-waves">
+          <div className="hwc-jumper">
+            <Jumper />
           </div>
-        </div>
-      )
-    case 'shootingStar':
-      return (
-        <div className="hwc-sky-path">
-          <div className="hwc-shooting">
-            <div className="hwc-star-trail" />
-            <div className="hwc-star">
-              <Star />
+          <div className="hwc-phone">
+            <Phone />
+          </div>
+          {WAVES.map((wave) => (
+            <div key={wave} className={wave === 7 ? 'hwc-wave-roll hwc-wave-roll--big' : 'hwc-wave-roll'} style={vars({ '--hwc-i': wave - 1 })}>
+              <Wave />
             </div>
-          </div>
-        </div>
-      )
-    case 'parachuteGift':
-      return (
-        <div className="hwc-chute">
-          <div className="hwc-sway">
-            <ParachuteGift />
-          </div>
-          {SPARKLES.map((sparkle, index) => (
-            <span key={index} className="hwc-sparkle" style={vars({ '--dx': sparkle.dx, '--dy': sparkle.dy })}>
-              ✦
+          ))}
+          {WAVES.map((wave) => (
+            <span key={wave} className="hwc-count" style={vars({ '--hwc-i': wave - 1 })}>
+              {wave === 7 ? '7… ops' : wave}
             </span>
           ))}
         </div>
       )
-    case 'reindeerHop':
+    case 'rolha':
       return (
-        <div className="hwc-deer">
-          <div className="hwc-hop">
-            <LittleReindeer />
+        <div className="hwc-champagne">
+          <div className="hwc-bottle">
+            <Bottle />
+          </div>
+          {FOAM.map((drop, index) => (
+            <i key={index} className="hwc-foam" style={vars({ '--dx': drop.dx, '--dy': drop.dy, '--hwc-i': index })} />
+          ))}
+          <div className="hwc-cork">
+            <div className="hwc-cork-spin">
+              <CorkArt />
+            </div>
           </div>
         </div>
       )
-    case 'chimneyElf':
+    case 'pombo':
       return (
         <>
-          <div className="hwc-chimney">
-            <div className="hwc-elf">
-              <ChimneyElf />
+          <div className="hwc-pigeon">
+            <MobPigeon />
+          </div>
+          <div className="hwc-bubble hwc-bubble--pigeon">{cameoBubble(kind, name, variant)}</div>
+        </>
+      )
+    case 'capivara':
+      return (
+        <div className="hwc-capy">
+          <div className="hwc-bob">
+            <Capybara />
+          </div>
+        </div>
+      )
+    case 'tioDoPave':
+      return (
+        <>
+          <div className="hwc-uncle">
+            <UncleArt />
+          </div>
+          <div className="hwc-bubble hwc-bubble--right">{cameoBubble(kind, name, variant)}</div>
+        </>
+      )
+    case 'drones':
+      return (
+        <div className="hwc-drones">
+          <DroneShow />
+        </div>
+      )
+    case 'milho':
+      return (
+        <div className="hwc-corn">
+          <CornStand />
+        </div>
+      )
+    case 'aviao':
+      return (
+        <div className="hwc-plane">
+          <div className="hwc-bob hwc-plane-row">
+            <div className="hwc-plane-banner">{cameoLine(PLANE_BANNERS, variant)}</div>
+            <div className="hwc-plane-rope" />
+            <div className="hwc-plane-art">
+              <PlaneArt />
             </div>
           </div>
-          <div className="hwc-confetti-origin">
-            {CONFETTI.map((piece, index) => (
-              <i
-                key={index}
-                className="hwc-confetti"
-                style={vars({ '--dx': piece.dx, '--dy': piece.dy, background: piece.color, '--hwc-i': index })}
-              />
-            ))}
-          </div>
-        </>
+        </div>
       )
     case 'peek':
       return (
         <>
           <div className="hwc-peek">
-            <PeekingElf />
+            <PeekingPigeon />
           </div>
           <div className="hwc-bubble">{cameoBubble(kind, name)}</div>
         </>
@@ -374,42 +528,40 @@ function animatedScene(kind: Cameo, name?: string): ReactNode {
   }
 }
 
-/** Altura da faixa dos morros do cenário (SnowBackdrop: 'tv' 15vh, 'phone' 12vh) — o duende sai da casinha dela. */
-const HILLS_HEIGHT = { tv: '15vh', phone: '12vh' } as const
-
-type SceneProps = { kind: Cameo; name?: string; reduced: boolean; duration: number; tv?: boolean }
+type SceneProps = { kind: LiveCameo; name?: string; reduced: boolean; duration: number; variant?: number }
 
 /**
- * Uma visita. Animada: a arte no seu canto (ou no fundo). Calma (reduzir
+ * Uma visita. Animada: a arte na sua beirada (ou no céu). Calma (reduzir
  * movimento): um cartãozinho parado no canto, com o ícone e uma frase.
+ * `variant` escolhe a piada escrita da vez (faixa, balãozinho).
  */
-export function CameoScene({ kind, name, reduced, duration, tv = true }: SceneProps) {
+export function CameoScene({ kind, name, reduced, duration, variant = 0 }: SceneProps) {
   const info = CAMEO_INFO[kind]
   if (reduced) {
     return (
       <div className="hwc-root hwc-root--front" style={vars({ '--hwc-dur': `${duration}ms` })}>
         <div className="hwc-calm">
           <span className="hwc-calm-icon">{info.icon}</span>
-          <span>{cameoBubble(kind, name) ?? info.caption}</span>
+          <span>{cameoBubble(kind, name, variant) ?? info.caption}</span>
         </div>
       </div>
     )
   }
   return (
-    <div
-      className={`hwc-root hwc-root--${info.layer}`}
-      style={vars({ '--hwc-dur': `${duration}ms`, '--hwc-hills-h': HILLS_HEIGHT[tv ? 'tv' : 'phone'] })}
-    >
-      {animatedScene(kind, name)}
+    <div className={`hwc-root hwc-root--${info.layer}`} style={vars({ '--hwc-dur': `${duration}ms` })}>
+      {animatedScene(kind, name, variant)}
     </div>
   )
 }
+
+/** Cada noite começa numa piada diferente; dali em diante, uma por visita. */
+const FIRST_VARIANT = Math.floor(Math.random() * 12)
 
 /**
  * Escuta o barramento das visitas e mostra uma por vez. Se outra chega no
  * meio, espera a vez (só a mais recente) e entra logo depois.
  */
-export default function CameoOverlay({ tv = true }: { tv?: boolean }) {
+export default function CameoOverlay() {
   const [cameo, setCameo] = useState<CameoRequest | null>(null)
   const pending = useRef<CameoRequest | null>(null)
   const busy = useRef(false)
@@ -457,7 +609,14 @@ export default function CameoOverlay({ tv = true }: { tv?: boolean }) {
   if (!cameo || typeof document === 'undefined') return null
   return createPortal(
     <div aria-hidden>
-      <CameoScene key={cameo.id} kind={cameo.kind} name={cameo.name} reduced={reduced} duration={CAMEO_INFO[cameo.kind].durationMs} tv={tv} />
+      <CameoScene
+        key={cameo.id}
+        kind={cameo.kind}
+        name={cameo.name}
+        reduced={reduced}
+        duration={CAMEO_INFO[cameo.kind].durationMs}
+        variant={FIRST_VARIANT + cameo.id}
+      />
     </div>,
     document.body,
   )

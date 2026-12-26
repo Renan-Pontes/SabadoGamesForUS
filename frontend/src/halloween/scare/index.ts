@@ -5,14 +5,14 @@ import type { ScareKind } from './bus'
 /**
  * Efeitos da TV — a API que os jogos usam.
  *
- * Natal: só VISITAS (cameos.ts) — pequenas, nos cantos e no fundo, som
+ * Virada: só VISITAS (cameos.ts) — pequenas, nas beiradas e no céu, som
  * baixinho, sem fala e sem susto:
  *   triggerScare('cameo')                     // uma visita sorteada
- *   triggerScare('peek', { name: 'Pedro' })   // duende desconfiado: "Hmm… Pedro?"
- *   triggerScare('cookie')                    // biscoito de gengibre acena do canto
- *   triggerScare('snowman')                   // boneco de neve acena (e o chapéu pula)
- *   triggerScare('parachuteGift')             // presente desce de paraquedas
- *   triggerScare('santaSleigh' | 'penguin' | 'shootingStar' | 'reindeerHop' | 'chimneyElf')
+ *   triggerScare('peek', { name: 'Pedro' })   // pombo desconfiado: "Hmm… Pedro?"
+ *   triggerScare('caramelo' | 'cruzeiro' | 'seteOndas' | 'rolha' | 'pombo' | 'capivara')
+ *   triggerScare('tioDoPave' | 'drones' | 'milho' | 'aviao')
+ * Os nomes das visitas de Natal ('cookie', 'penguin'...) ainda valem: cada um
+ * traz a substituta da Virada (RETIRED_CAMEOS em cameos.ts).
  * Os efeitos de tela cheia de Natal ('hohoho', 'blizzard'...) e o zoom 🤨📸
  * continuam no código, mas nenhum jogo da temporada os chama.
  *
@@ -26,7 +26,7 @@ import type { ScareKind } from './bus'
  */
 
 export type { ConcreteScare, FestiveEffect, ScareKind, ScareRequest, XmasEffect } from './bus'
-export type { Cameo, CameoRequest, HostCameoButton } from './cameos'
+export type { Cameo, CameoRequest, HostCameoButton, LiveCameo } from './cameos'
 export {
   CAMEOS,
   CAMEO_INFO,

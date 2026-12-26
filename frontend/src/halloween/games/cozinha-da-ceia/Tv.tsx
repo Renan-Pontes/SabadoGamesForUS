@@ -4,7 +4,9 @@ import { playSfx, speakFestive, useMusic } from '../../audio'
 import { listNames, nameOf } from '../../engine/helpers'
 import type { HPlayer, HalloweenViewProps } from '../../engine/types'
 import { useServerNow } from '../../framework/clockHooks'
-import { CREEPY_FONT, CandyRain, FESTIVE_ROUND_FONT, PlayerBadge, XMAS_COLORS, withAlpha } from '../../ui'
+import { paceDelay } from '../../../lib/spokenLines'
+import { launchFireworks } from '../../../virada/fireworks'
+import { FESTIVE_ROUND_FONT, PlayerBadge, VIRADA_COLORS, withAlpha } from '../../ui'
 import { EVENT_INFO, STATION_INFO, type Station } from './content'
 import {
   PREP_SECONDS,
@@ -29,7 +31,6 @@ import {
   clockText,
   cookFraction,
   dishOf,
-  finalLine,
   firstName,
   heatStatus,
   holdersOf,
@@ -37,15 +38,14 @@ import {
   patienceColor,
   patienceFraction,
   plural,
-  prepLine,
   signed,
   starsText,
-  tallyLine,
   type HeatStatus,
 } from './view'
+import { finalLine, prepLine, tallyLine } from './voice'
 
 /**
- * TV da Cozinha da Ceia: as duas cozinhas lado a lado (ou uma só, no time
+ * TV da Ceia da Virada: as duas cozinhas lado a lado (ou uma só, no time
  * único), cada uma com a fila de tickets de pedido, as cinco estações, as
  * panelas chiando e a fumacinha quando algo está queimando. Só desenha o
  * estado — quem decide é o motor. Letras para 3 metros.
@@ -53,24 +53,29 @@ import {
 
 type Props = HalloweenViewProps<CozinhaState>
 
+/** Daqui para o fim da rodada a música acelera. */
+const RUSH_MS = 30_000
+
 export default function Tv({ state, players, now }: Props) {
-  useMusic(state.over ? 'wish' : 'jingle')
   const t = useServerNow(now, 250)
+  // Fim da rodada chegando: a música vira contagem.
+  const rush = !state.over && state.phase === 'cook' && state.deadline !== null && state.deadline - t <= RUSH_MS
+  useMusic(state.over ? 'festa' : rush ? 'contagem' : 'virada')
   useTvSounds(state, t, now)
   // Estado de outro formato (partida velha): o motor encerra no próximo passo.
   const ours = Array.isArray(state.teams) && Array.isArray(state.kitchens) && Array.isArray(state.history)
-  if (!ours) return <Notice text={state.over ? '🎄 Fim de jogo!' : '🎄 Preparando a cozinha…'} />
+  if (!ours) return <Notice text={state.over ? '(m)=>m!' : '(m)=>m a cozinha…'} />
   if (state.over) return <FinalBoard state={state} players={players} />
   if (state.phase === 'prep') return <PrepBoard state={state} players={players} t={t} />
   if (state.phase === 'tally') return <TallyBoard state={state} t={t} />
   if (state.phase === 'cook') return <KitchenBoard state={state} players={players} t={t} />
-  return <Notice text="🎄 Preparando a cozinha…" />
+  return <Notice text="(m)=>m a cozinha…" />
 }
 
 function Notice({ text }: { text: string }) {
   return (
     <Box sx={{ flex: 1, display: 'grid', placeItems: 'center' }}>
-      <Typography sx={{ fontFamily: CREEPY_FONT, fontWeight: 700, fontSize: 'clamp(3rem, 5vw, 5rem)', color: XMAS_COLORS.gold }}>{text}</Typography>
+      <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(3rem, 5vw, 5rem)', color: VIRADA_COLORS.gold }}>{text}</Typography>
     </Box>
   )
 }
@@ -87,27 +92,37 @@ function useTvSounds(state: CozinhaState, t: number, now: () => number) {
   const prepText = phase === 'prep' ? prepLine(state) : ''
   const tallyText = phase === 'tally' ? tallyLine(state) : ''
   const finalText = phase === 'final' ? finalLine(state) : ''
+  const lastSpoke = useRef(0)
   const tallyWinner = phase === 'tally' ? (state.history[state.history.length - 1]?.winner ?? null) : null
 
   useEffect(() => {
     const timers: ReturnType<typeof setTimeout>[] = []
     let stopVoice: (() => void) | null = null
     const later = (ms: number, run: () => void) => timers.push(setTimeout(run, ms))
+    const say = (ms: number, line: string) => {
+      if (!line) return
+      later(paceDelay(ms, lastSpoke.current, Date.now()), () => {
+        lastSpoke.current = Date.now()
+        stopVoice = speakFestive(line)
+      })
+    }
     if (phase === 'prep') {
-      playSfx('sleigh', { volume: 0.8 })
+      playSfx('horn', { volume: 0.5 })
       if (hasEvent) playSfx('boing', { delay: 0.7 })
-      later(1100, () => (stopVoice = speakFestive(prepText)))
+      say(1100, prepText)
     } else if (phase === 'cook') {
       playSfx('ding')
       playSfx('whoosh', { delay: 0.15 })
     } else if (phase === 'tally') {
       const roll = playSfx('drumroll', { volume: 0.8 })
       playSfx(tallyWinner === null ? 'chime' : 'win', { delay: roll })
-      later(Math.round(roll * 1000) + 700, () => (stopVoice = speakFestive(tallyText)))
+      if (tallyWinner !== null) later(Math.round(roll * 1000), () => launchFireworks({ size: 'big', x: tallyWinner === 0 ? 0.25 : 0.75, y: 0.25 }))
+      say(Math.round(roll * 1000) + 700, tallyText)
     } else if (phase === 'final') {
       playSfx('win')
-      playSfx('hohoho', { delay: 1 })
-      later(2600, () => (stopVoice = speakFestive(finalText)))
+      playSfx('cheer', { delay: 0.8 })
+      launchFireworks({ size: 'finale' })
+      say(2600, finalText)
     }
     return () => {
       timers.forEach(clearTimeout)
@@ -128,6 +143,8 @@ function useTvSounds(state: CozinhaState, t: number, now: () => number) {
       if (kind === 'serve') {
         playSfx('ding', { volume: 0.9 })
         playSfx('chime', { volume: 0.7, delay: 0.15 })
+        // Um fogo pequenininho em cima da cozinha que entregou.
+        launchFireworks({ size: 'small', x: popKey.includes('|') ? (index === 0 ? 0.25 : 0.75) : 0.5, y: 0.16, sound: false })
       } else if (kind === 'miss') {
         playSfx('fail', { volume: 0.45 })
       } else if (kind === 'burn') {
@@ -197,7 +214,7 @@ function Bar({ fraction, color, height = 10 }: { fraction: number; color: string
   )
 }
 
-function Pips({ done, total, color = XMAS_COLORS.gold }: { done: number; total: number; color?: string }) {
+function Pips({ done, total, color = VIRADA_COLORS.gold }: { done: number; total: number; color?: string }) {
   return (
     <Box component="span" sx={{ display: 'inline-flex', gap: '4px', alignItems: 'center' }}>
       {Array.from({ length: total }, (_, index) => (
@@ -232,7 +249,7 @@ function PrepBoard({ state, players, t }: { state: CozinhaState; players: HPlaye
   return (
     <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2, minHeight: 0 }}>
       <Box sx={{ textAlign: 'center' }}>
-        <Typography sx={{ fontFamily: CREEPY_FONT, fontWeight: 700, fontSize: 'clamp(3rem, 5vw, 5.2rem)', lineHeight: 1, color: XMAS_COLORS.gold, textShadow: '0 0 24px rgba(245, 194, 66, 0.5)' }}>
+        <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(3rem, 5vw, 5.2rem)', lineHeight: 1, color: VIRADA_COLORS.gold, textShadow: '0 0 24px rgba(255, 210, 63, 0.5)' }}>
           <span className="cz-wobble">🧑‍🍳</span> {`Rodada ${state.round} de ${state.totalRounds}`}
         </Typography>
         <Typography sx={{ fontSize: 'clamp(1.6rem, 2vw, 2.2rem)', color: 'var(--text-secondary)', mt: 0.5 }}>
@@ -242,12 +259,12 @@ function PrepBoard({ state, players, t }: { state: CozinhaState; players: HPlaye
       {event && (
         <Box
           className="cz-boing"
-          sx={{ alignSelf: 'center', display: 'flex', alignItems: 'center', gap: 2.5, px: 4, py: 1.5, borderRadius: 4, background: 'linear-gradient(135deg, #c21f33, #7a1020)', border: `4px solid ${XMAS_COLORS.gold}`, boxShadow: '0 0 40px rgba(232, 57, 74, 0.55)' }}
+          sx={{ alignSelf: 'center', display: 'flex', alignItems: 'center', gap: 2.5, px: 4, py: 1.5, borderRadius: 4, background: 'linear-gradient(135deg, #c2255c, #5a189a)', border: `4px solid ${VIRADA_COLORS.gold}`, boxShadow: '0 0 40px rgba(255, 79, 154, 0.5)' }}
         >
           <Box sx={{ fontSize: 'clamp(3.5rem, 5vw, 5rem)', lineHeight: 1 }}>{event.emoji}</Box>
           <Box>
-            <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(2.2rem, 3vw, 3.2rem)', lineHeight: 1.05, color: '#fff6dc' }}>{event.title}</Typography>
-            <Typography sx={{ fontSize: 'clamp(1.5rem, 1.9vw, 2rem)', color: '#ffe3a1' }}>{event.text}</Typography>
+            <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(2.2rem, 3vw, 3.2rem)', lineHeight: 1.05, color: '#fffaf0' }}>{event.title}</Typography>
+            <Typography sx={{ fontSize: 'clamp(1.5rem, 1.9vw, 2rem)', color: '#ffe9b0' }}>{event.text}</Typography>
           </Box>
         </Box>
       )}
@@ -256,7 +273,7 @@ function PrepBoard({ state, players, t }: { state: CozinhaState; players: HPlaye
           <Box key={index} className="cz-kitchen" style={{ ['--cz-team' as string]: team.color }} sx={{ p: 2.5, display: 'flex', flexDirection: 'column', gap: 1.5, minHeight: 0 }}>
             <TeamTitle team={team} size="clamp(2.2rem, 3vw, 3rem)" />
             {team.wins > 0 && (
-              <Typography sx={{ fontSize: '1.8rem', color: XMAS_COLORS.gold }}>{'🏆'.repeat(team.wins)} {team.wins === 1 ? 'rodada ganha' : 'rodadas ganhas'}</Typography>
+              <Typography sx={{ fontSize: '1.8rem', color: VIRADA_COLORS.gold }}>{'🏆'.repeat(team.wins)} {team.wins === 1 ? 'rodada ganha' : 'rodadas ganhas'}</Typography>
             )}
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.1 }}>
               {team.players.map((id) => {
@@ -278,9 +295,9 @@ function PrepBoard({ state, players, t }: { state: CozinhaState; players: HPlaye
       <HowItFlows />
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, justifyContent: 'center' }}>
         <Typography sx={{ fontSize: 'clamp(1.6rem, 2vw, 2.2rem)', color: 'var(--text-muted)' }}>Todo mundo apertou “Pronto”? Começa já. Senão, em</Typography>
-        <Typography sx={{ fontFamily: 'var(--font-numeric)', fontSize: '3rem', color: XMAS_COLORS.gold, lineHeight: 1 }}>{Math.ceil(left / 1000)}</Typography>
+        <Typography sx={{ fontFamily: 'var(--font-numeric)', fontSize: '3rem', color: VIRADA_COLORS.gold, lineHeight: 1 }}>{Math.ceil(left / 1000)}</Typography>
         <Box sx={{ width: 220 }}>
-          <Bar fraction={Math.min(1, left / total)} color={XMAS_COLORS.gold} height={14} />
+          <Bar fraction={Math.min(1, left / total)} color={VIRADA_COLORS.gold} height={14} />
         </Box>
       </Box>
     </Box>
@@ -292,18 +309,18 @@ function HowItFlows() {
   const steps = [
     { icon: '🔪🥣', title: 'Prepare', text: 'toques rápidos na tábua e na tigela' },
     { icon: '🍳🔥', title: 'Cozinhe', text: 'ponha no fogo e TIRE antes de queimar' },
-    { icon: '🎁', title: 'Monte e entregue', text: 'no balcão, antes do pedido esgotar' },
+    { icon: '🛎️', title: 'Monte e entregue', text: 'no balcão, antes do pedido esgotar' },
   ]
   return (
     <Box sx={{ display: 'flex', alignItems: 'stretch', justifyContent: 'center', gap: 1.5 }}>
       {steps.map((step, index) => (
         <Box key={step.title} sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-          {index > 0 && <Typography sx={{ fontSize: '2.6rem', color: XMAS_COLORS.gold }}>➜</Typography>}
-          <Box className="animate-deal-in" style={{ animationDelay: `${300 + index * 300}ms` }} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2.5, py: 1.25, borderRadius: 4, background: 'rgba(255, 249, 234, 0.08)', border: '2px solid rgba(245, 194, 66, 0.5)' }}>
+          {index > 0 && <Typography sx={{ fontSize: '2.6rem', color: VIRADA_COLORS.gold }}>➜</Typography>}
+          <Box className="animate-deal-in" style={{ animationDelay: `${300 + index * 300}ms` }} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 2.5, py: 1.25, borderRadius: 4, background: 'rgba(255, 249, 234, 0.08)', border: '2px solid rgba(255, 210, 63, 0.5)' }}>
             <Box sx={{ fontSize: '2.8rem', lineHeight: 1 }}>{step.icon}</Box>
             <Box>
-              <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(1.6rem, 2vw, 2.1rem)', lineHeight: 1.05, color: XMAS_COLORS.gold }}>{step.title}</Typography>
-              <Typography sx={{ fontSize: 'clamp(1.2rem, 1.45vw, 1.5rem)', color: 'var(--text-secondary)', lineHeight: 1.15 }}>{step.text}</Typography>
+              <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(1.6rem, 2vw, 2.1rem)', lineHeight: 1.05, color: VIRADA_COLORS.gold }}>{step.title}</Typography>
+              <Typography sx={{ fontSize: 'clamp(1.2rem, 1.5vw, 1.75rem)', color: 'var(--text-secondary)', lineHeight: 1.15 }}>{step.text}</Typography>
             </Box>
           </Box>
         </Box>
@@ -324,16 +341,16 @@ function KitchenBoard({ state, players, t }: { state: CozinhaState; players: HPl
     <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1.25, minHeight: 0 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
         <Typography sx={{ fontFamily: 'var(--font-numeric)', fontSize: 'clamp(1.8rem, 2.3vw, 2.6rem)', color: 'var(--text-secondary)', letterSpacing: '0.1em', lineHeight: 1 }}>
-          🎄 RODADA {state.round}/{state.totalRounds}
+          🍲 RODADA {state.round}/{state.totalRounds}
         </Typography>
         {event && (
-          <Typography noWrap sx={{ px: 2, py: 0.5, borderRadius: 999, background: 'rgba(194, 31, 51, 0.85)', border: `2px solid ${XMAS_COLORS.gold}`, fontWeight: 800, fontSize: 'clamp(1.4rem, 1.8vw, 2rem)', color: '#fff6dc', minWidth: 0 }}>
+          <Typography noWrap sx={{ px: 2, py: 0.5, borderRadius: 999, background: 'rgba(150, 30, 110, 0.9)', border: `2px solid ${VIRADA_COLORS.gold}`, fontWeight: 800, fontSize: 'clamp(1.4rem, 1.8vw, 2rem)', color: '#fffaf0', minWidth: 0 }}>
             {event.emoji} {event.title}
           </Typography>
         )}
         <Typography
           className={urgent ? 'animate-urgent' : undefined}
-          sx={{ fontFamily: 'var(--font-numeric)', fontSize: 'clamp(3rem, 4.4vw, 4.6rem)', lineHeight: 1, color: urgent ? '#ff4d5e' : XMAS_COLORS.gold, textShadow: `0 0 20px ${urgent ? 'rgba(255, 77, 94, 0.7)' : 'rgba(245, 194, 66, 0.5)'}` }}
+          sx={{ fontFamily: 'var(--font-numeric)', fontSize: 'clamp(3rem, 4.4vw, 4.6rem)', lineHeight: 1, color: urgent ? '#ff4d5e' : VIRADA_COLORS.gold, textShadow: `0 0 20px ${urgent ? 'rgba(255, 77, 94, 0.7)' : 'rgba(255, 210, 63, 0.5)'}` }}
         >
           ⏱ {clockText(left)}
         </Typography>
@@ -358,7 +375,7 @@ function KitchenPanel({ state, team, players, t }: { state: CozinhaState; team: 
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, minWidth: 0 }}>
         <Box sx={{ minWidth: 0 }}>
           <TeamTitle team={info} size="clamp(1.8rem, 2.3vw, 2.6rem)" />
-          <Typography noWrap sx={{ fontSize: 'clamp(1.2rem, 1.4vw, 1.5rem)', color: 'var(--text-muted)' }}>
+          <Typography noWrap sx={{ fontSize: 'clamp(1.2rem, 1.5vw, 1.75rem)', color: 'var(--text-secondary)' }}>
             {`🍽️ ${plural(kitchen.delivered, 'entregue')} · ⌛ ${plural(kitchen.missed, 'esgotado')} · 🔥 ${plural(kitchen.burnt, 'queimado')}`}
             {info.wins > 0 ? ` · ${'🏆'.repeat(info.wins)}` : ''}
           </Typography>
@@ -417,7 +434,7 @@ function OrderTicket({ kitchen, order, t }: { kitchen: Kitchen; order: Order; t:
         {dish.emoji}
         {order.vip && <Box component="span" sx={{ position: 'absolute', top: -14, right: -22, fontSize: '1.7rem' }}>👵</Box>}
       </Box>
-      <Typography noWrap sx={{ fontWeight: 800, fontSize: 'clamp(1.05rem, 1.25vw, 1.35rem)', lineHeight: 1.1, color: '#2a1a06', maxWidth: '100%' }}>
+      <Typography sx={{ fontWeight: 800, fontSize: 'clamp(1.05rem, 1.4vw, 1.6rem)', lineHeight: 1, color: '#2a1a06', textAlign: 'center', maxWidth: '100%', minHeight: '2em', display: 'grid', placeItems: 'center' }}>
         {dish.name}
       </Typography>
       <Box sx={{ display: 'flex', gap: 0.5, fontSize: '1.35rem', lineHeight: 1 }}>
@@ -428,11 +445,11 @@ function OrderTicket({ kitchen, order, t }: { kitchen: Kitchen; order: Order; t:
         ))}
       </Box>
       {ready ? (
-        <Typography sx={{ fontWeight: 900, fontSize: '1.15rem', color: '#a3172a', lineHeight: 1 }}>🎁 MONTAR!</Typography>
+        <Typography sx={{ fontWeight: 900, fontSize: 'clamp(1.15rem, 1.4vw, 1.6rem)', color: '#a3172a', lineHeight: 1 }}>🛎️ MONTAR!</Typography>
       ) : (
         <Bar fraction={fraction} color={patienceColor(fraction)} height={9} />
       )}
-      {order.vip && <Typography sx={{ fontWeight: 900, fontSize: '0.95rem', color: '#a3172a', lineHeight: 1 }}>DA VÓ · ×2</Typography>}
+      {order.vip && <Typography sx={{ fontWeight: 900, fontSize: 'clamp(1.05rem, 1.3vw, 1.5rem)', color: '#a3172a', lineHeight: 1 }}>DA VÓ · ×2</Typography>}
     </Box>
   )
 }
@@ -447,6 +464,7 @@ function StationTile({ state, team, st, players, t, sx }: { state: CozinhaState;
     <Box
       sx={{
         ...sx,
+        position: 'relative',
         minWidth: 0,
         minHeight: 0,
         overflow: 'hidden',
@@ -455,15 +473,19 @@ function StationTile({ state, team, st, players, t, sx }: { state: CozinhaState;
         display: 'flex',
         flexDirection: 'column',
         gap: 0.75,
-        background: 'rgba(6, 16, 31, 0.72)',
+        background: 'rgba(8, 10, 36, 0.72)',
         border: `2px solid ${nobody ? '#ff4d5e' : 'var(--border-medium)'}`,
       }}
     >
+      {/* A estação de fundo, balançando devagar: a cozinha nunca fica parada. */}
+      <Box className="cz-idle" aria-hidden sx={{ position: 'absolute', right: '6%', bottom: '4%', fontSize: 'clamp(4rem, 7vw, 8rem)', lineHeight: 1, opacity: 0.16, pointerEvents: 'none' }}>
+        {info.emoji}
+      </Box>
       <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, minWidth: 0 }}>
-        <Typography sx={{ fontWeight: 800, fontSize: 'clamp(1.3rem, 1.6vw, 1.7rem)', lineHeight: 1, flexShrink: 0 }}>
+        <Typography sx={{ fontWeight: 800, fontSize: 'clamp(1.4rem, 1.9vw, 2.1rem)', lineHeight: 1, flexShrink: 0 }}>
           {info.emoji} {info.name}
         </Typography>
-        <Typography noWrap sx={{ fontSize: 'clamp(1rem, 1.2vw, 1.3rem)', color: nobody ? '#ff8c95' : 'var(--text-muted)', minWidth: 0 }}>
+        <Typography noWrap sx={{ fontSize: 'clamp(1.1rem, 1.5vw, 1.75rem)', color: nobody ? '#ff8c95' : 'var(--text-muted)', minWidth: 0 }}>
           {nobody ? 'sem ninguém! 🆘' : listNames(holders.map((id) => firstName(players, id)))}
         </Typography>
       </Box>
@@ -480,7 +502,7 @@ function StationTile({ state, team, st, players, t, sx }: { state: CozinhaState;
 
 function PrepContent({ kitchen, st }: { kitchen: Kitchen; st: Station }) {
   const items = kitchen.items.filter((item) => item.st === st && item.ph === 'prep')
-  if (!items.length) return <Typography sx={{ fontSize: '1.2rem', color: 'var(--text-muted)' }}>— livre —</Typography>
+  if (!items.length) return <Typography sx={{ fontSize: 'clamp(1.1rem, 1.5vw, 1.75rem)', color: 'var(--text-muted)' }}>livre</Typography>
   return (
     <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, alignContent: 'flex-start' }}>
       {items.slice(0, 6).map((item) => (
@@ -517,8 +539,8 @@ function HeatContent({ state, team, st, t }: { state: CozinhaState; team: number
         ))}
       </Box>
       {waiting.length > 0 && (
-        <Typography noWrap sx={{ fontSize: 'clamp(1.1rem, 1.3vw, 1.4rem)', color: 'var(--text-secondary)' }}>
-          esperando: {waiting.map((item) => dishOf(item.d).emoji).join(' ')}
+        <Typography noWrap sx={{ fontSize: 'clamp(1.1rem, 1.5vw, 1.75rem)', color: 'var(--text-secondary)' }}>
+          espera: {waiting.map((item) => dishOf(item.d).emoji).join(' ')}
         </Typography>
       )}
     </Box>
@@ -543,7 +565,7 @@ function HeatSlot({ item, st, t, burnMs, size }: { item: Item | null; st: 'fogao
   const burnt = status === 'burnt'
   const hot = status === 'smoking' || status === 'burning'
   const fraction = status === 'cooking' || status === 'almost' ? cookFraction(item, t) : status === 'burnt' ? 0 : burnFraction(item, t, burnMs)
-  const barColor = status === 'cooking' || status === 'almost' ? XMAS_COLORS.gold : status === 'ready' ? '#4fd67e' : '#ff4d5e'
+  const barColor = status === 'cooking' || status === 'almost' ? VIRADA_COLORS.gold : status === 'ready' ? '#3ee08f' : '#ff4d5e'
   const className = burnt ? '' : hot ? 'cz-burning' : status === 'ready' ? 'cz-ready' : 'cz-sizzle'
   return (
     <Box sx={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.5 }}>
@@ -574,7 +596,7 @@ function HeatSlot({ item, st, t, burnMs, size }: { item: Item | null; st: 'fogao
         <Bar fraction={fraction} color={barColor} height={8} />
       </Box>
       {STATUS_LABEL[status] && (
-        <Typography sx={{ fontWeight: 900, fontSize: 'clamp(1rem, 1.2vw, 1.3rem)', lineHeight: 1, color: burnt ? '#9ca3af' : hot ? '#ff4d5e' : status === 'ready' ? '#4fd67e' : XMAS_COLORS.gold }}>
+        <Typography sx={{ fontWeight: 900, fontSize: 'clamp(1.1rem, 1.5vw, 1.75rem)', lineHeight: 1, color: burnt ? '#9ca3af' : hot ? '#ff4d5e' : status === 'ready' ? '#3ee08f' : VIRADA_COLORS.gold }}>
           {item.pick ? 'saindo!' : STATUS_LABEL[status]}
         </Typography>
       )}
@@ -590,19 +612,19 @@ function CounterContent({ kitchen }: { kitchen: Kitchen }) {
       {ready.length ? (
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
           {ready.map((order) => (
-            <Box key={order.id} className="cz-glow" sx={{ px: 1, py: 0.25, borderRadius: 2, display: 'flex', alignItems: 'center', gap: 0.75, background: 'rgba(245, 194, 66, 0.15)' }}>
+            <Box key={order.id} className="cz-glow" sx={{ px: 1, py: 0.25, borderRadius: 2, display: 'flex', alignItems: 'center', gap: 0.75, background: 'rgba(255, 210, 63, 0.15)' }}>
               <Box component="span" sx={{ fontSize: 'clamp(2.2rem, 2.8vw, 3rem)', lineHeight: 1 }}>{dishOf(order.d).emoji}</Box>
               <Pips done={order.taps} total={tapsNeeded('balcao')} />
             </Box>
           ))}
-          <Typography sx={{ fontWeight: 900, fontSize: '1.4rem', color: XMAS_COLORS.gold }}>MONTA!</Typography>
+          <Typography sx={{ fontWeight: 900, fontSize: '1.4rem', color: VIRADA_COLORS.gold }}>MONTA!</Typography>
         </Box>
       ) : (
-        <Typography sx={{ fontSize: '1.2rem', color: 'var(--text-muted)' }}>— nada pronto —</Typography>
+        <Typography sx={{ fontSize: 'clamp(1.1rem, 1.5vw, 1.75rem)', color: 'var(--text-muted)' }}>nada pronto</Typography>
       )}
       {done.length > 0 && (
-        <Typography noWrap sx={{ fontSize: '1.2rem', color: 'var(--text-secondary)' }}>
-          pedaços prontos: {done.map((item) => dishOf(item.d).emoji).join(' ')}
+        <Typography sx={{ fontSize: 'clamp(1.1rem, 1.5vw, 1.75rem)', lineHeight: 1.15, color: 'var(--text-secondary)' }}>
+          já prontos: {done.map((item) => dishOf(item.d).emoji).join(' ')}
         </Typography>
       )}
     </Box>
@@ -615,7 +637,7 @@ function PopBurst({ kitchen, t }: { kitchen: Kitchen; t: number }) {
   const dish = dishOf(pop.d)
   const look =
     pop.kind === 'serve'
-      ? { text: `${signed(pop.pts)} ${dish.emoji}`, sub: pop.tip > 0 ? `entregue! gorjeta +${pop.tip}` : 'entregue!', color: '#4fd67e' }
+      ? { text: `${signed(pop.pts)} ${dish.emoji}`, sub: pop.tip > 0 ? `entregue! gorjeta +${pop.tip}` : 'entregue!', color: '#3ee08f' }
       : pop.kind === 'miss'
         ? { text: `${signed(pop.pts)} ⌛`, sub: `${dish.name} esfriou…`, color: '#ff8c95' }
         : { text: `🔥 ${dish.emoji}`, sub: 'QUEIMOU! joga fora!', color: '#ffb347' }
@@ -623,10 +645,10 @@ function PopBurst({ kitchen, t }: { kitchen: Kitchen; t: number }) {
     <Box
       key={pop.n}
       className="cz-pop"
-      sx={{ position: 'absolute', left: '50%', top: '38%', zIndex: 5, textAlign: 'center', px: 3, py: 1.5, borderRadius: 4, background: 'rgba(6, 16, 31, 0.88)', border: `3px solid ${look.color}`, boxShadow: `0 0 30px ${withAlpha(look.color, 0.6)}` }}
+      sx={{ position: 'absolute', left: '50%', top: '38%', zIndex: 5, textAlign: 'center', px: 3, py: 1.5, borderRadius: 4, background: 'rgba(8, 10, 36, 0.9)', border: `3px solid ${look.color}`, boxShadow: `0 0 30px ${withAlpha(look.color, 0.6)}` }}
     >
       <Typography sx={{ fontFamily: 'var(--font-numeric)', fontSize: 'clamp(3rem, 4.5vw, 4.8rem)', lineHeight: 1, color: look.color }}>{look.text}</Typography>
-      <Typography sx={{ fontWeight: 800, fontSize: 'clamp(1.3rem, 1.6vw, 1.7rem)', color: '#fff6dc' }}>{look.sub}</Typography>
+      <Typography sx={{ fontWeight: 800, fontSize: 'clamp(1.3rem, 1.6vw, 1.7rem)', color: '#fffaf0' }}>{look.sub}</Typography>
     </Box>
   )
 }
@@ -642,7 +664,7 @@ function TallyBoard({ state, t }: { state: CozinhaState; t: number }) {
   if (!last) return null
   return (
     <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2.5, alignItems: 'center', justifyContent: 'center', minHeight: 0 }}>
-      <Typography sx={{ fontFamily: CREEPY_FONT, fontWeight: 700, fontSize: 'clamp(3rem, 5vw, 5rem)', lineHeight: 1, color: XMAS_COLORS.gold }}>
+      <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(3rem, 5vw, 5rem)', lineHeight: 1, color: VIRADA_COLORS.gold }}>
         🔔 Fim da rodada {last.round}!
       </Typography>
       <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${state.teams.length}, minmax(0, 1fr))`, gap: 4, width: '100%', maxWidth: 1500 }}>
@@ -652,7 +674,7 @@ function TallyBoard({ state, t }: { state: CozinhaState; t: number }) {
             <Box
               key={index}
               className={won ? 'cz-boing' : undefined}
-              sx={{ position: 'relative', p: 3, borderRadius: 5, textAlign: 'center', background: withAlpha(team.color, won ? 0.22 : 0.1), border: `4px solid ${won ? XMAS_COLORS.gold : withAlpha(team.color, 0.6)}`, boxShadow: won ? '0 0 50px rgba(245, 194, 66, 0.5)' : 'none' }}
+              sx={{ position: 'relative', p: 3, borderRadius: 5, textAlign: 'center', background: withAlpha(team.color, won ? 0.22 : 0.1), border: `4px solid ${won ? VIRADA_COLORS.gold : withAlpha(team.color, 0.6)}`, boxShadow: won ? '0 0 50px rgba(255, 210, 63, 0.5)' : 'none' }}
             >
               {won && <Box sx={{ position: 'absolute', top: -46, left: '50%', transform: 'translateX(-50%)', fontSize: '4.4rem' }}>👑</Box>}
               <TeamTitle team={team} size="clamp(2.2rem, 3vw, 3.2rem)" />
@@ -663,7 +685,7 @@ function TallyBoard({ state, t }: { state: CozinhaState; t: number }) {
               {state.solo ? (
                 <Typography className="cz-boing" sx={{ fontSize: 'clamp(3rem, 5vw, 4.6rem)', mt: 1 }}>{starsText(last.stars)}</Typography>
               ) : (
-                <Typography sx={{ fontSize: 'clamp(1.8rem, 2.3vw, 2.4rem)', color: XMAS_COLORS.gold, mt: 1, fontWeight: 800 }}>
+                <Typography sx={{ fontSize: 'clamp(1.8rem, 2.3vw, 2.4rem)', color: VIRADA_COLORS.gold, mt: 1, fontWeight: 800 }}>
                   {won ? 'VENCEU A RODADA!' : ' '} {team.wins > 0 ? '🏆'.repeat(team.wins) : ''}
                 </Typography>
               )}
@@ -672,7 +694,7 @@ function TallyBoard({ state, t }: { state: CozinhaState; t: number }) {
         })}
       </Box>
       {!state.solo && last.winner === null && (
-        <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontSize: '3rem', color: XMAS_COLORS.gold }}>🤝 EMPATE!</Typography>
+        <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontSize: '3rem', color: VIRADA_COLORS.gold }}>🤝 EMPATE!</Typography>
       )}
       <Typography sx={{ fontSize: 'clamp(1.6rem, 2vw, 2.2rem)', color: 'var(--text-muted)' }}>
         {decided ? 'Resultado final' : `Rodada ${state.round + 1}`} em {Math.ceil(left / 1000)} s…
@@ -694,14 +716,13 @@ function FinalBoard({ state, players }: { state: CozinhaState; players: HPlayer[
   ) : champ === null ? (
     <>🤝 Empate na cozinha!</>
   ) : (
-    <>🏆 {state.teams[champ]?.name} venceram!</>
+    <>🏆 {state.teams[champ]?.name} venceu!</>
   )
   return (
     <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2.5, minHeight: 0, position: 'relative' }}>
-      <CandyRain kind="mixed" count={36} />
       <Typography
         className="cz-boing"
-        sx={{ fontFamily: CREEPY_FONT, fontWeight: 700, fontSize: 'clamp(3.4rem, 5.6vw, 6rem)', lineHeight: 1, textAlign: 'center', color: champ !== null ? state.teams[champ].color : XMAS_COLORS.gold, textShadow: '0 0 30px rgba(245, 194, 66, 0.5)' }}
+        sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(3.4rem, 5.6vw, 6rem)', lineHeight: 1, textAlign: 'center', color: champ !== null ? state.teams[champ].color : VIRADA_COLORS.gold, textShadow: '0 0 30px rgba(255, 210, 63, 0.5)' }}
       >
         {headline}
       </Typography>
@@ -734,15 +755,15 @@ function FinalBoard({ state, players }: { state: CozinhaState; players: HPlayer[
             key={award.key}
             className="animate-deal-in"
             style={{ animationDelay: `${400 + index * 250}ms` }}
-            sx={{ p: 2, borderRadius: 4, textAlign: 'center', background: award.key === 'burnt' ? 'rgba(255, 122, 69, 0.14)' : 'rgba(245, 194, 66, 0.1)', border: `3px solid ${award.key === 'burnt' ? '#ff7a45' : XMAS_COLORS.gold}` }}
+            sx={{ p: 2, borderRadius: 4, textAlign: 'center', background: award.key === 'burnt' ? 'rgba(255, 122, 69, 0.14)' : 'rgba(255, 210, 63, 0.1)', border: `3px solid ${award.key === 'burnt' ? '#ff7a45' : VIRADA_COLORS.gold}` }}
           >
             <Typography sx={{ fontSize: '3.2rem', lineHeight: 1 }}>{award.emoji}</Typography>
-            <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(1.7rem, 2.1vw, 2.2rem)', color: XMAS_COLORS.gold, lineHeight: 1.1 }}>{award.title}</Typography>
+            <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(1.7rem, 2.1vw, 2.2rem)', color: VIRADA_COLORS.gold, lineHeight: 1.1 }}>{award.title}</Typography>
             <Typography sx={{ fontWeight: 800, fontSize: 'clamp(1.5rem, 1.9vw, 2rem)', lineHeight: 1.15, mt: 0.5 }}>
               {listNames(award.ids.slice(0, 3).map((id) => nameOf(players, id)))}
               {award.ids.length > 3 ? ' e mais' : ''}
             </Typography>
-            <Typography sx={{ fontSize: 'clamp(1.1rem, 1.4vw, 1.4rem)', color: 'var(--text-muted)' }}>{award.text}</Typography>
+            <Typography sx={{ fontSize: 'clamp(1.2rem, 1.5vw, 1.75rem)', lineHeight: 1.15, color: 'var(--text-secondary)' }}>{award.text}</Typography>
           </Box>
         ))}
       </Box>
