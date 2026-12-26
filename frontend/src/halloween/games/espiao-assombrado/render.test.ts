@@ -38,11 +38,11 @@ function draw(state: EspiaoState, viewer: number | null = null, myInput: Record<
 }
 
 describe('telas do Espião da Virada em todas as fases', () => {
-  // Semente 14: com 3, 8 e 15 jogadores a partida passa por acusação e última chance.
+  // Semente 9: com 3, 8 e 15 jogadores a partida passa por acusação e última chance.
   it.each([3, 8, 15])(
     'desenha TV e celulares com %i jogadores',
     (players) => {
-      const result = renderAllPhases({ engine, Tv, Phone }, { players, seed: 14, options: { rounds: 3, talkMinutes: 5 } })
+      const result = renderAllPhases({ engine, Tv, Phone }, { players, seed: 9, options: { rounds: 3, talkMinutes: 5 } })
       expect(result.phases).toEqual(
         expect.arrayContaining(['reveal', 'talk', 'accuse', 'final_vote', 'last_chance', 'result', 'scores', 'final']),
       )

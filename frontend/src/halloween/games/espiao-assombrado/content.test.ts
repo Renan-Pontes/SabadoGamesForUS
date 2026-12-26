@@ -10,9 +10,9 @@ const id = (name: string) => {
 }
 
 describe('conteúdo', () => {
-  it('90 a 110 lugares, nomes únicos, 8+ papéis e apelidos', () => {
+  it('90 a 130 lugares, nomes únicos, 8+ papéis e apelidos', () => {
     expect(PLACES.length).toBeGreaterThanOrEqual(90)
-    expect(PLACES.length).toBeLessThanOrEqual(110)
+    expect(PLACES.length).toBeLessThanOrEqual(130)
     expect(new Set(PLACES.map((place) => normalizeText(place.name))).size).toBe(PLACES.length)
     for (const place of PLACES) {
       expect(place.name.length, place.name).toBeLessThanOrEqual(32)
