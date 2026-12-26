@@ -28,6 +28,9 @@ const SEASON_FOLDERS = [
   './games/intruso-no-grupo/',
   './games/finge-que-sabe/',
   './games/estoura-no-zero/',
+  './games/duvido-top-10/',
+  './games/nem-a-pau/',
+  './games/quem-e-mais-provavel/',
   '../games/ReadMyMind/',
 ]
 
