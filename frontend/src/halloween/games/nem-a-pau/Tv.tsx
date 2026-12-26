@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { Box, Typography } from '@mui/material'
 import { paceDelay } from '../../../lib/spokenLines'
 import { launchFireworks } from '../../../virada/fireworks'
-import { playSfx, speakFestive, useMusic } from '../../audio'
+import { playMeme, playSfx, speakFestive, useMusic } from '../../audio'
 import { GRACE_MS, listNames, nameOf } from '../../engine/helpers'
 import type { HPlayer, HalloweenViewProps } from '../../engine/types'
 import { useCountdown } from '../../framework/clockHooks'
@@ -338,6 +338,7 @@ function Swing({ state, players, now, result }: Props & { result: Result }) {
     if (stage === 3) playSfx('whoosh', { volume: 0.9, delay: (late > 100 ? 0 : hits[0] - 220) / 1000 })
     if (hitCount > 0 && !landed) {
       const last = hitCount === hits.length
+      if (last) playMeme(move === 'capacete' ? 'cano' : 'bonk')
       playSfx(move === 'capacete' ? 'clang' : 'boom', { volume: last ? 1 : 0.7 })
       playSfx(move === 'pinhata' ? 'pop' : 'boing', { volume: 0.7, delay: 0.12 })
       if (last && move === 'sino') playSfx('bell', { volume: 0.9, delay: 0.72 })
@@ -347,7 +348,9 @@ function Swing({ state, players, now, result }: Props & { result: Result }) {
       }
       if (last) playSfx('cheer', { volume: 0.6, delay: 0.5 })
     }
-    if (landed) playSfx('boing', { volume: 0.5 })
+    // Errou por dez vezes (para mais ou para menos) e apanhou: pobre Carlitos.
+    const massacre = !result.saved && Math.max(result.bid, result.answer) >= 10 * Math.max(1, Math.min(result.bid, result.answer))
+    if (landed && !(massacre && playMeme('carlitos'))) playSfx('boing', { volume: 0.5 })
     // Um som por pedaço da cena.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage])
