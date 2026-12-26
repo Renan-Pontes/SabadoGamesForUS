@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Box, Typography } from '@mui/material'
-import { playSfx, speakFestive, useMusic } from '../../audio'
+import { hushMusic, playMeme, playSfx, speakFestive, useMusic } from '../../audio'
 import { GRACE_MS, nameOf } from '../../engine/helpers'
 import type { HPlayer, HalloweenViewProps } from '../../engine/types'
 import { useCountdown, useServerNow } from '../../framework/clockHooks'
@@ -74,6 +74,9 @@ function usePhaseSounds(state: EspiaoState, players: HPlayer[], now: () => numbe
   const narration = spokenLine(state, phase)
   const meme = state.result ? revealMeme(state.result.outcome) : null
   const tableWon = state.result?.winner === 'table'
+  // Condenaram um inocente: a mesa entregou a rodada. Espião acertou o lugar: mentalista.
+  const outcome = state.result?.outcome
+  const song = outcome === 'innocent' ? 'loveme' : outcome === 'guess-right' || outcome === 'escaped' ? 'lista' : null
   const resumed = state.seg > 0
   const newMatch = state.round === 1 && phase === 'reveal'
   const firstAccusation = useRef(true)
@@ -142,6 +145,7 @@ function usePhaseSounds(state: EspiaoState, players: HPlayer[], now: () => numbe
             DRUM_MS + 150,
           ),
         )
+        if (song) timers.push(window.setTimeout(() => hushMusic(playMeme(song)), DRUM_MS + 300))
         // Visita da revelação (cada uma só uma vez por partida): alguém passa para
         // rir do inocente condenado ou do chute torto; em "TODO MUNDO", o desconfiado.
         if (meme && !memesUsed.current.has(meme)) {
@@ -168,7 +172,7 @@ function usePhaseSounds(state: EspiaoState, players: HPlayer[], now: () => numbe
       for (const timer of timers) window.clearTimeout(timer)
       stopVoice?.()
     }
-  }, [moment, phase, narration, targetName, meme, tableWon, resumed, newMatch])
+  }, [moment, phase, narration, targetName, meme, tableWon, song, resumed, newMatch])
 
   // Último minuto da conversa e tique-taque no fim de cada prazo.
   const answering = phase === 'accuse' || phase === 'final_vote' || phase === 'last_chance'

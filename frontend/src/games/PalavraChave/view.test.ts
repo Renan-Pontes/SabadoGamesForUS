@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Room } from '../../lib/types'
 import { CLUE_LOG, KEY, WORDS, board, guess, makeRoom, rooms } from './fixtures'
-import { agentsOf, clueHistory, clueProblem, countLabel, fingersOn, funnyStats, guessesLabel, membersOf, momentOf, nailedClue, nextDue, readKey, readTable, roleOf, undoLabel, wordSize } from './view'
+import { agentsOf, clueHistory, clueProblem, countLabel, fingersOn, funnyStats, guessesLabel, handedWin, membersOf, momentOf, nailedClue, nextDue, readKey, readTable, roleOf, undoLabel, wordSize } from './view'
 
 const log = (...entries: object[]) => readTable(makeRoom({ phase: 'guess', board: board(), log: entries }))
 
@@ -26,6 +26,17 @@ describe('mentalista: a dica inteira acertada', () => {
     expect(nailed(clue(0), guess(2, mine[0]))).toBe(false)
     expect(nailed(clue(2), guess(2, mine[0]), guess(3, mine[1]), { id: 9, type: 'pass', team: CLUE_LOG.team })).toBe(false)
     expect(nailed()).toBe(false)
+  })
+})
+
+describe('vitória entregue', () => {
+  const ended = (winner: string, ...entries: object[]) => handedWin(readTable(makeRoom({ phase: 'ended', board: board(), winner, log: entries })))
+
+  it('só quando a última carta foi virada por quem perdeu', () => {
+    expect(ended('vermelho', CLUE_LOG, guess(2, 0, 3, 'azul'))).toBe(true)
+    expect(ended('azul', CLUE_LOG, guess(2, 0, 3, 'azul'))).toBe(false)
+    expect(ended('azul')).toBe(false)
+    expect(handedWin(log(CLUE_LOG, guess(2, 0)))).toBe(false)
   })
 })
 

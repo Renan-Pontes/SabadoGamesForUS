@@ -12,7 +12,7 @@ import { FESTIVE_ROUND_FONT, VIRADA_COLORS, withAlpha } from '../../ui'
 import { lembraLista } from './baralho'
 import './duvido.css'
 import type { State } from './engine'
-import { lastSpeaker, livesOf } from './regras'
+import { aliveIds, lastSpeaker, livesOf } from './regras'
 import { CATEGORY, HEADLINE, NOTE_MS, awards, finalRanking, lostText, noteText, seatAt, whyText } from './view'
 import { spokenFor } from './voice'
 
@@ -61,6 +61,8 @@ function Sounds({ state }: { state: State }) {
   const doubled = state.verdict?.item ?? null
   /** Perdeu a última vida: está fora. */
   const out = state.verdict?.loser != null && livesOf(state, state.verdict.loser) <= 0
+  /** Duvidou errado, caiu e deixou só um na roda: entregou a vitória. */
+  const handed = kind === 'in' && out && aliveIds(state).length === 1
   /** Acusado na última vida, e estava certo: virada. */
   const comeback = kind === 'in' && state.verdict?.winner != null && livesOf(state, state.verdict.winner) === 1
   useEffect(() => {
@@ -76,6 +78,7 @@ function Sounds({ state }: { state: State }) {
     if (phase !== 'result') {
       fadeMeme('memoria')
       fadeMeme('giorno')
+      fadeMeme('loveme')
     }
     if (phase === 'intro') {
       lembraLista(listId)
@@ -97,7 +100,7 @@ function Sounds({ state }: { state: State }) {
       if (kind === 'in') {
         playSfx('ding')
         playSfx('cheer', { volume: 0.7, delay: 0.3 })
-        if (comeback) hushMusic(playMeme('giorno', { delay: 0.2 }))
+        if (handed || comeback) hushMusic(playMeme(handed ? 'loveme' : 'giorno', { delay: 0.2 }))
         launchFireworks({ size: 'small', x: 0.75, y: 0.35 })
       } else if (kind === 'all') {
         playSfx('cheer')

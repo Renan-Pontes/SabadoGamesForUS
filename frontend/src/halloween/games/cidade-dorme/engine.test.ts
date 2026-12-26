@@ -24,6 +24,7 @@ import {
   type State,
 } from './engine'
 import { meta } from './meta'
+import { tvCue } from './narration'
 
 const NOW = 1_000_000
 type Fields = Record<string, unknown>
@@ -242,6 +243,8 @@ describe('fim', () => {
     const first = round(table(), {}, { 3: 5, 4: 5 })
     const second = close(round(first, {}, { 3: 6, 4: 6 }))
     expect(second.final).toMatchObject({ winner: 'crashers', reason: 'relegated' })
+    // Expulsaram um inocente e acabou: a TV toca o "entregou".
+    expect(tvCue(second).stinger).toBe('handed')
   })
 
   it('deu meia-noite com penetra na festa', () => {

@@ -42,16 +42,21 @@ export function recordWin(
   return { night: { ...night, [slug]: { at: now, match, wins } }, repeat }
 }
 
-/** Guarda a vitória nesta TV e diz se alguém repetiu. */
-export function noteChampions(slug: string, match: string, ids: readonly number[], state: BaseState, players: readonly HPlayer[]): boolean {
+/**
+ * Guarda a vitória nesta TV: 'repeat' se alguém repetiu, 'first' se não, null
+ * se ninguém venceu ou se a partida já estava anotada (TV recarregada no fim).
+ */
+export function noteChampions(slug: string, match: string, ids: readonly number[], state: BaseState, players: readonly HPlayer[]): 'first' | 'repeat' | null {
   const winners = clearWinners(ids, state.roster)
-  if (!winners.length) return false
+  if (!winners.length) return null
   const names = players.filter((player) => winners.includes(player.id)).map((player) => player.name)
   try {
-    const { night, repeat } = recordWin(JSON.parse(localStorage.getItem(KEY) ?? '{}') as NightWins, slug, match, names, Date.now())
+    const before = JSON.parse(localStorage.getItem(KEY) ?? '{}') as NightWins
+    const { night, repeat } = recordWin(before, slug, match, names, Date.now())
+    if (night === before) return null
     localStorage.setItem(KEY, JSON.stringify(night))
-    return repeat
+    return repeat ? 'repeat' : 'first'
   } catch {
-    return false
+    return null
   }
 }

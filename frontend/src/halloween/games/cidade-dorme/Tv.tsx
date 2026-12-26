@@ -185,11 +185,15 @@ function playStinger(stinger: Stinger, later: (ms: number, run: () => void) => v
       launchFireworks({ size: 'finale' })
       later(7000, () => launchFireworks({ size: 'finale' }))
       break
-    case 'crashers':
-      playSfx('laugh', { volume: 0.7 })
+    case 'handed':
+    case 'crashers': {
+      const song = stinger === 'handed' ? playMeme('loveme', { delay: 0.6 }) : 0
+      if (song > 0) hushMusic(song + 0.6)
+      playSfx('laugh', { volume: song > 0 ? 0.35 : 0.7 })
       playSfx('cork', { delay: 0.9 })
       later(1200, () => launchFireworks({ size: 'big', count: 6 }))
       break
+    }
     case 'stopped':
       playSfx('chime')
       break
