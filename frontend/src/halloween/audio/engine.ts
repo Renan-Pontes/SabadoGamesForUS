@@ -2,6 +2,8 @@ import { narrationWorthIt, speak } from '../../lib/narrator'
 import { hasRecordedVoice, playRecordedVoice } from '../../virada/voice'
 import { MUSIC_LEVEL, applyVolumes, buildGraph as buildAudioGraph, hushMusicOn, playSfxOn } from './graph'
 import { isLoudSfx } from './loud'
+import { MEMES, createMemePicker, memeUrl } from './memes'
+import type { MemeName } from './memes'
 import type { AudioGraph } from './graph'
 import { createMusicStack } from './musicStack'
 import type { StackId } from './musicStack'
@@ -45,6 +47,10 @@ const lastSfxAt = new Map<SfxName, number>()
 
 const musicStack = createMusicStack<MusicTrack>()
 
+const memePicker = createMemePicker()
+const memeBuffers = new Map<MemeName, AudioBuffer>()
+let memesAsked = false
+
 function audioConstructor(): typeof AudioContext | null {
   if (typeof window === 'undefined') return null
   const legacy = (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
@@ -61,6 +67,7 @@ function isRunning() {
 
 function onStateChange() {
   setAudioUnlocked(isRunning())
+  void loadMemes()
 }
 
 /**
@@ -216,6 +223,48 @@ export function currentTrack(): MusicTrack | null {
 // Efeitos e voz
 // ---------------------------------------------------------------------------
 
+/** Baixa os memes quando o som da TV destrava, um por vez. Os que falharem ficam no som sintetizado. */
+async function loadMemes() {
+  if (memesAsked || !graph || !isRunning() || getSoundState().role !== 'tv') return
+  memesAsked = true
+  const { ctx } = graph
+  for (const name of MEMES) {
+    try {
+      const response = await fetch(memeUrl(name))
+      if (response.ok) memeBuffers.set(name, await ctx.decodeAudioData(await response.arrayBuffer()))
+    } catch {
+      // Sem rede ou formato sem suporte: o efeito de sempre dá conta.
+    }
+  }
+}
+
+/**
+ * Toca um meme gravado (só na TV). Devolve a duração, ou 0 se não tocou: aí
+ * quem chamou toca o efeito sintetizado.
+ */
+export function playMeme(name: MemeName, options: Pick<SfxOptions, 'volume' | 'delay'> = {}): number {
+  const s = getSoundState()
+  const g = graph
+  const buffer = memeBuffers.get(name)
+  const volume = Math.min(2, Math.max(0, options.volume ?? 1))
+  if (s.muted || s.role !== 'tv' || !g || !isRunning() || !buffer || volume <= 0) return 0
+  const now = g.ctx.currentTime
+  const at = now + 0.012 + Math.min(10, Math.max(0, options.delay ?? 0))
+  const source = g.ctx.createBufferSource()
+  source.buffer = buffer
+  const gain = g.ctx.createGain()
+  gain.gain.value = volume
+  source.connect(gain).connect(g.sfxVoice.out.dry)
+  source.addEventListener('ended', () => {
+    source.disconnect()
+    gain.disconnect()
+  }, { once: true })
+  source.start(at)
+  memePicker.played(at)
+  sfxEnds.push(at + buffer.duration)
+  return buffer.duration
+}
+
 export type SfxOptions = {
   /** Multiplicador de volume (1 = normal, até 2). */
   volume?: number
@@ -250,6 +299,11 @@ export function playSfx(name: SfxName, options: SfxOptions = {}): number {
   sfxEnds = sfxEnds.filter((end) => end > now)
   if (sfxEnds.length >= MAX_ACTIVE_SFX) return 0
   lastSfxAt.set(name, at)
+
+  // Alguns efeitos viram meme de vez em quando (memes.ts); os de susto, nunca.
+  const meme = s.role === 'tv' && !options.loud ? memePicker.pick(name, at) : null
+  const memeSeconds = meme ? playMeme(meme, options) : 0
+  if (memeSeconds > 0) return memeSeconds
 
   try {
     // Os de susto ('screech', 'shriek', 'jumpscare', ou qualquer um com `loud: true`) vão pelo caminho alto.

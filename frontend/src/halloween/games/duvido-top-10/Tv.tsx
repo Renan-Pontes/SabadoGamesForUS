@@ -3,7 +3,7 @@ import { Box, Typography } from '@mui/material'
 import { paceDelay } from '../../../lib/spokenLines'
 import { ChristmasAvatar, useAvatar } from '../../../natal/avatars'
 import { launchFireworks } from '../../../virada/fireworks'
-import { playSfx, speakFestive, useMusic } from '../../audio'
+import { playMeme, playSfx, speakFestive, useMusic } from '../../audio'
 import { GRACE_MS, listNames, nameOf } from '../../engine/helpers'
 import type { HPlayer, HalloweenViewProps } from '../../engine/types'
 import { useCountdown, useServerNow } from '../../framework/clockHooks'
@@ -59,6 +59,8 @@ function Sounds({ state }: { state: State }) {
   const kind = state.verdict?.kind ?? null
   const listId = state.list.id
   const doubled = state.verdict?.item ?? null
+  /** Perdeu a última vida: está fora. */
+  const out = state.verdict?.loser != null && livesOf(state, state.verdict.loser) <= 0
   useEffect(() => {
     const [phase, over] = moment.split('-')
     if (over === 'true') {
@@ -88,7 +90,7 @@ function Sounds({ state }: { state: State }) {
         launchFireworks({ size: 'big' })
       } else if (kind !== 'cancel') {
         playSfx('buzzer', { volume: 0.8 })
-        playSfx('fail', { volume: 0.6, delay: 0.5 })
+        if (!out || !playMeme('carlitos', { delay: 0.5 })) playSfx('fail', { volume: 0.6, delay: 0.5 })
       }
     } else if (phase === 'reveal') {
       for (let index = 9; index >= 0; index -= 1) {

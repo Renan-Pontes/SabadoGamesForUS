@@ -2,7 +2,7 @@ import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { Box, Typography } from '@mui/material'
 import { ChristmasAvatar, useAvatar } from '../../../natal/avatars'
 import { launchFireworks } from '../../../virada/fireworks'
-import { playSfx, speakFestive } from '../../audio'
+import { playMeme, playSfx, speakFestive } from '../../audio'
 import { GRACE_MS, listNames, nameOf } from '../../engine/helpers'
 import type { HPlayer, HalloweenViewProps } from '../../engine/types'
 import { useCountdown } from '../../framework/clockHooks'
@@ -92,7 +92,7 @@ function useMoments(state: FsqState, now: () => number) {
         say(500)
         break
       case 'result':
-        playSfx(hasWinner ? 'drumroll' : 'fail', { volume: 0.8 })
+        if (hasWinner || !playMeme('grilo')) playSfx(hasWinner ? 'drumroll' : 'fail', { volume: 0.8 })
         if (hasWinner) {
           later(900, () => {
             playSfx('cork')

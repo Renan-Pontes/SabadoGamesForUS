@@ -17,13 +17,13 @@ import type { MusicTrack } from './types'
  * parcimônia nos jogos. 'scream' e 'static' tocam no nível normal; só as
  * cenas de susto (triggerScare) os pedem com `{ loud: true }`.
  *
- * Tudo é sintetizado na hora (Web Audio). Na TV o som nasce ligado; nos
+ * Quase tudo é sintetizado na hora (Web Audio); os memes de memes.ts são gravados. Na TV o som nasce ligado; nos
  * celulares, mudo (dá para ligar no botão flutuante). Música só toca na TV.
  */
 
 export type { MusicTrack, SfxName } from './types'
 export { MUSIC_TRACKS, SFX_NAMES, isMusicTrack, isSfxName } from './types'
-export { playSfx, speakSpooky, speakFestive, unlockAudio, initAudio, currentTrack, hushMusic } from './engine'
+export { playMeme, playSfx, speakSpooky, speakFestive, unlockAudio, initAudio, currentTrack, hushMusic } from './engine'
 export { LOUD_SFX, isLoudSfx } from './loud'
 export type { SfxOptions, SpookyVoiceOptions } from './engine'
 export {
