@@ -16,6 +16,8 @@ export const MEMES = [
   'dexter',
   // O Mentalista: o time matou a dica inteira no Palavra-Chave.
   'mentalista',
+  // "Men-ta-lis-ta": reveza no Palavra-Chave; espião que adivinha o lugar; nível sem erro na Mente da Virada.
+  'lista',
   // Homem-Aranha: a lista do Duvido! abrindo uma por uma.
   'aranha',
   // Rizz: a carta vencedora do Foi Sem Querer. De novo: o mesmo campeão repetiu o jogo (framework/champions.ts).
@@ -30,6 +32,10 @@ export const MEMES = [
   'giorno', 'continua',
   // Toguro triste: alguém caiu durante a noite na Cidade Dorme.
   'toguro',
+  // Love me: alguém entregou a vitória para o outro lado.
+  'loveme',
+  // Aura: o campeão farmando aura no fim da partida (framework/AuraMoment.tsx).
+  'aura',
   // Vitória do Happy Wheels.
   'wheels',
 ] as const

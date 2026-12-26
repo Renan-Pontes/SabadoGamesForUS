@@ -358,6 +358,12 @@ export function nailedClue(table: Table): boolean {
   return guesses.length === clue.count && guesses.every((entry) => entry.owner === clue.team)
 }
 
+/** Quem perdeu entregou: virou a palavra morta ou a última palavra do rival. */
+export function handedWin(table: Table): boolean {
+  const last = table.log[table.log.length - 1]
+  return table.winner !== null && last?.type === 'guess' && last.team !== table.winner
+}
+
 /** A frase grande da TV para a última linha do histórico. */
 export function momentOf(table: Table, entry: LogEntry | undefined): Moment | null {
   if (!entry) return null

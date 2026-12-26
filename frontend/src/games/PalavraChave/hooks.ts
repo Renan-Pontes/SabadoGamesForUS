@@ -6,7 +6,7 @@ import type { Room } from '../../lib/types'
 import { haptic, useNow } from '../utils'
 import { OWNER_TONE } from './look'
 import type { Table } from './types'
-import { momentOf, nailedClue, nextDue, teamOf, type Moment } from './view'
+import { handedWin, momentOf, nailedClue, nextDue, teamOf, type Moment } from './view'
 
 /**
  * Hora do servidor, em segundos. A diferença entre os relógios é medida uma
@@ -97,7 +97,7 @@ export function useTableSounds(table: Table) {
       else if (moment.kind === 'hit') {
         playSfx('whoosh', { volume: 0.4 })
         playSfx('chime', { delay: 0.25 })
-        if (nailedClue(now)) hushMusic(playMeme('mentalista', { delay: 0.5 }))
+        if (nailedClue(now)) hushMusic(playMeme(moment.id % 2 ? 'mentalista' : 'lista', { delay: 0.5 }))
         launchFireworks({ size: 'small', count: 2, colors: [tone.main, tone.light, '#fffaf0'], ...at })
       } else if (moment.kind === 'rival') {
         playSfx('whoosh', { volume: 0.4 })
@@ -120,11 +120,14 @@ export function useTableSounds(table: Table) {
     if (phase === 'ended' && before[0] !== 'ended' && now.winner) {
       const tone = OWNER_TONE[now.winner]
       // Depois da palavra morta, a festa espera a tela dramática passar.
-      const wait = now.lossReason === 'assassino' ? 6500 : 1200
+      const handed = handedWin(now)
+      const wait = now.lossReason === 'assassino' ? 6500 : handed ? 2200 : 1200
       const timer = window.setTimeout(() => {
-        playSfx('win')
-        playSfx('cheer', { delay: 0.6 })
-        if (now.winner && now.wins[now.winner] > 1) hushMusic(playMeme('denovo', { delay: 2.2 }))
+        const song = handed ? playMeme('loveme') : 0
+        if (song > 0) hushMusic(song)
+        else playSfx('win')
+        playSfx('cheer', { delay: 0.6, volume: song > 0 ? 0.4 : 1 })
+        if (song === 0 && now.winner && now.wins[now.winner] > 1) hushMusic(playMeme('denovo', { delay: 2.2 }))
         launchFireworks({ size: 'finale', colors: [tone.main, tone.light, '#fffaf0', '#ff4f9a'] })
       }, wait)
       return () => window.clearTimeout(timer)

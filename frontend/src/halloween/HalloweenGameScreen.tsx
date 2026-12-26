@@ -1,11 +1,12 @@
-import { Suspense, useEffect, type ReactNode } from 'react'
+import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Box, Button, Typography } from '@mui/material'
 import { restartRoom } from '../lib/api'
 import { RoomAvatarsProvider } from '../natal/avatars'
 import { hushMusic, playMeme, useMusic } from './audio'
-import type { BaseState, HalloweenGameModule, HalloweenView, HalloweenViewProps } from './engine/types'
-import { noteChampions, topScorers } from './framework/champions'
+import type { BaseState, HalloweenGameModule, HPlayer, HalloweenView, HalloweenViewProps } from './engine/types'
+import AuraMoment from './framework/AuraMoment'
+import { clearWinners, noteChampions, topScorers } from './framework/champions'
 import { CenterMessage, HalloweenFrame } from './framework/Frame'
 import { EndBar, HostBar } from './framework/HostControls'
 import PhaseFlourish from './framework/PhaseFlourish'
@@ -53,6 +54,9 @@ function UnknownGame({ code, slug }: { code: string; slug: string }) {
   )
 }
 
+/** De cada três campeões, um farma aura na TV. */
+const AURA_CHANCE = 1 / 3
+
 function GameRunner({ code, view, game }: { code: string; view: HalloweenView; game: HalloweenGameModule }) {
   const navigate = useNavigate()
   const room = useHalloweenRoom(code, view, game)
@@ -74,14 +78,25 @@ function GameRunner({ code, view, game }: { code: string; view: HalloweenView; g
   // vez; notebook ligado na TV apaga no descanso de tela.
   useWakeLock(status === 'live')
 
-  // O mesmo campeão de novo no mesmo jogo: depois da fanfarra, a TV avisa.
+  // Depois da fanfarra: "ele fez de novo" para quem repetiu o jogo; senão, de
+  // vez em quando, o campeão farma aura.
+  const [auraOf, setAuraOf] = useState<HPlayer | null>(null)
   const matchId = room.roomState._m ?? null
   useEffect(() => {
     if (!isTv || !over || !state || matchId === null) return
     const ids = game.champions?.(state) ?? topScorers(state)
-    if (!noteChampions(meta.slug, `${code}:${matchId}`, ids, state, room.players)) return
-    const timer = setTimeout(() => hushMusic(playMeme('denovo')), 2200)
-    return () => clearTimeout(timer)
+    const win = noteChampions(meta.slug, `${code}:${matchId}`, ids, state, room.players)
+    const [champion, ...tied] = clearWinners(ids, state.roster)
+    const hero = tied.length === 0 && Math.random() < AURA_CHANCE ? room.players.find((player) => player.id === champion) : undefined
+    if (win === null || (win === 'first' && !hero)) return
+    const timer = setTimeout(() => {
+      if (win === 'repeat') hushMusic(playMeme('denovo'))
+      else if (hero) setAuraOf(hero)
+    }, 2600)
+    return () => {
+      clearTimeout(timer)
+      setAuraOf(null)
+    }
     // Uma vez por partida: o estado muda, o campeão não.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isTv, over, matchId])
@@ -195,6 +210,7 @@ function GameRunner({ code, view, game }: { code: string; view: HalloweenView; g
   return frame(
     <>
       {networkWarning}
+      {auraOf && <AuraMoment player={auraOf} onDone={() => setAuraOf(null)} />}
       {!isTv && room.isHost && room.isJudge && (
         <Typography sx={{ textAlign: 'center', fontSize: '0.85rem', color: 'var(--status-waiting)', mb: 1 }}>
           📺 A TV sumiu: seu celular está segurando a partida. Não feche esta tela!

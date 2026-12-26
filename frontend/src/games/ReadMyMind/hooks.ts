@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { playSfx, speakFestive } from '../../halloween/audio'
+import { hushMusic, playMeme, playSfx, speakFestive } from '../../halloween/audio'
 import { triggerScare } from '../../halloween/scare'
 import { paceDelay } from '../../lib/spokenLines'
 import { launchFireworks } from '../../virada/fireworks'
@@ -30,6 +30,8 @@ export function useFreshFor(key: string | null, ms: number, now: number): boolea
 export function useTableSounds(state: GameState) {
   const key = JSON.stringify({ ...snapOf(state), maxRounds: state.maxRounds })
   const previous = useRef<TableSnap | null>(null)
+  /** Ninguém errou neste nível, até agora (TV aberta no meio não sabe). */
+  const clean = useRef(false)
   /** A fala sobrevive aos polls (a próxima carta não corta o aviso do erro). */
   const voice = useRef<{ timer: number | null; stop: (() => void) | null; lastAt: number | null }>({ timer: null, stop: null, lastAt: null })
 
@@ -55,6 +57,8 @@ export function useTableSounds(state: GameState) {
     const later = (ms: number, run: () => void) => timers.push(window.setTimeout(run, ms))
 
     for (const event of events) {
+      if (event === 'start' || event === 'newLevel') clean.current = true
+      else if (event === 'cut' || event === 'timeout') clean.current = false
       if (event === 'start') {
         playSfx('horn', { volume: 0.5 })
       } else if (event === 'card') {
@@ -71,6 +75,8 @@ export function useTableSounds(state: GameState) {
       } else if (event === 'levelDone') {
         playSfx('chime')
         playSfx('ding', { delay: 0.3 })
+        // Do nível 3 em diante, passar sem erro é coisa de mentalista.
+        if (clean.current && after.round >= 3) hushMusic(playMeme('lista', { delay: 0.6 }))
         launchFireworks({ size: 'big', count: 3 })
       } else if (event === 'newLevel') {
         playSfx('drumroll', { volume: 0.6 })

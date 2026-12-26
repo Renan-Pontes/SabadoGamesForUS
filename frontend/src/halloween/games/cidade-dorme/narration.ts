@@ -21,6 +21,8 @@ export type Stinger =
   | 'nobody'
   | 'party'
   | 'crashers'
+  /** Penetras venceram porque a votação expulsou um inocente. */
+  | 'handed'
   | 'stopped'
 
 export type TvCue = {
@@ -76,6 +78,10 @@ export function tvCue(state: State): TvCue {
     }
     default:
       if (!state.final) return cue('stopped', VOICE.stopped[0], 500)
-      return cue(state.final.winner === 'party' ? 'party' : 'crashers', VOICE.end[state.final.reason], 900)
+      return cue(
+        state.final.winner === 'party' ? 'party' : state.verdict && state.verdict.out !== null && state.verdict.role !== 'crasher' ? 'handed' : 'crashers',
+        VOICE.end[state.final.reason],
+        900,
+      )
   }
 }
