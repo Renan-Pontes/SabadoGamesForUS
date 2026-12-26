@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { Box, Typography, Button } from '@mui/material'
-import { HangingOrnaments, MIST, Snowman, pageBackdrop } from '../components/ui'
+import { HangingLanterns, MIST, Snowman, pageBackdrop } from '../components/ui'
 
 export default function NotFound() {
   const navigate = useNavigate()
@@ -18,9 +18,9 @@ export default function NotFound() {
         overflow: 'hidden',
       }}
     >
-      <HangingOrnaments />
+      <HangingLanterns />
       <Box className="animate-pop-in" sx={{ position: 'relative' }}>
-        {/* Um boneco de neve no lugar do zero do 404 */}
+        {/* O caramelo no lugar do zero do 404 */}
         <Box
           sx={{
             display: 'flex',
@@ -45,20 +45,20 @@ export default function NotFound() {
             lineHeight: 1.1,
             letterSpacing: '0.05em',
             color: 'var(--pumpkin)',
-            textShadow: '0 0 26px rgba(255, 90, 102, 0.45)',
+            textShadow: '0 0 26px rgba(255, 79, 154, 0.45)',
             mb: 1.5,
           }}
         >
-          VOCÊ SE PERDEU NA NEVE ❄️
+          VOCÊ SE PERDEU NA ORLA 🏖️
         </Typography>
 
         <Typography sx={{ color: 'var(--text-secondary)', mb: 4, maxWidth: 440, mx: 'auto' }}>
-          Esse presente veio vazio. Ou o endereço está errado, ou o Papai Noel entregou na casa do vizinho.
+          Esta página foi buscar gelo e não voltou. Ou o endereço está errado, ou ela pegou um Uber a R$ 300.
         </Typography>
 
         <Box sx={{ display: 'flex', gap: 1.5, justifyContent: 'center', flexWrap: 'wrap' }}>
           <Button variant="contained" color="primary" onClick={() => navigate('/')}>
-            🛷 Voltar ao início
+            🏖️ Voltar ao início
           </Button>
           <Button variant="outlined" color="secondary" onClick={() => navigate('/lobby')}>
             Ir ao lobby

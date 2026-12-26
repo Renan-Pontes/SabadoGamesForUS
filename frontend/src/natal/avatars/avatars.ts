@@ -1,5 +1,5 @@
 /**
- * Avatares de Natal: cada pessoa da mesa vira um bichinho/enfeite com uma
+ * Avatares da Virada: cada pessoa da mesa vira um personagem do réveillon com uma
  * cor própria, e é o MESMO na TV e no celular. Nada fica guardado no
  * backend: tudo sai do id do jogador (e da mesa, para não repetir).
  *
@@ -10,27 +10,27 @@
  */
 
 export type AvatarId =
-  | 'noel'
-  | 'mamae-noel'
-  | 'rena'
-  | 'duende'
-  | 'boneco'
-  | 'pinguim'
-  | 'urso'
-  | 'biscoito'
-  | 'anjo'
-  | 'estrela'
-  | 'presente'
-  | 'panetone'
-  | 'sino'
-  | 'pisca'
-  | 'arvore'
+  | 'caramelo'
+  | 'capivara'
+  | 'taca'
+  | 'uva'
+  | 'abacaxi'
+  | 'chinelo'
+  | 'caixa'
+  | 'onda'
+  | 'fogo'
+  | 'pombo'
+  | 'coco'
+  | 'rolha'
+  | 'milho'
+  | 'isopor'
+  | 'relogio'
 
 export type AvatarInfo = {
   id: AvatarId
   /** Nome em português, para leitores de tela e legendas. */
   label: string
-  /** Artigo do nome ("Você é a Rena", "Você é o Sino"). */
+  /** Artigo do nome ("Você é a Capivara", "Você é o Milho"). */
   article: 'o' | 'a'
   /** Cor da pessoa (fundo do avatar, bordas, brilho). */
   color: string
@@ -40,26 +40,26 @@ export type AvatarInfo = {
 
 /**
  * 15 avatares (a mesa vai até 15), cada um com uma cor bem diferente das
- * outras. A cor anda junto com o personagem: "a rena laranja" é fácil de
+ * outras. A cor anda junto com o personagem: "o caramelo laranja" é fácil de
  * achar na TV.
  */
 export const AVATARS: readonly AvatarInfo[] = (
   [
-    ['noel', 'Papai Noel', '#ff5a66', 'o'],
-    ['mamae-noel', 'Mamãe Noel', '#e879f9', 'a'],
-    ['rena', 'Rena', '#ff9f43', 'a'],
-    ['duende', 'Duende', '#4fd67e', 'o'],
-    ['boneco', 'Boneco de neve', '#7fd8ff', 'o'],
-    ['pinguim', 'Pinguim', '#5aa9ff', 'o'],
-    ['urso', 'Urso polar', '#9ff0d0', 'o'],
-    ['biscoito', 'Biscoito de gengibre', '#ffb38a', 'o'],
-    ['anjo', 'Anjo', '#b49cff', 'o'],
-    ['estrela', 'Estrela', '#8b8cff', 'a'],
-    ['presente', 'Presente', '#b5e35a', 'o'],
-    ['panetone', 'Panetone', '#f5c242', 'o'],
-    ['sino', 'Sino', '#2ec4b6', 'o'],
-    ['pisca', 'Pisca-pisca', '#d6e2f0', 'o'],
-    ['arvore', 'Árvore', '#ff8fd0', 'a'],
+    ['caramelo', 'Caramelo', '#ff9f43', 'o'],
+    ['capivara', 'Capivara', '#b5e35a', 'a'],
+    ['taca', 'Taça', '#ff8fd0', 'a'],
+    ['uva', 'Uva', '#ffe9b0', 'a'],
+    ['abacaxi', 'Abacaxi', '#4fd67e', 'o'],
+    ['chinelo', 'Chinelo', '#5aa9ff', 'o'],
+    ['caixa', 'Caixa de som', '#ff5a66', 'a'],
+    ['onda', 'Onda', '#ffc9a3', 'a'],
+    ['fogo', 'Fogo de artifício', '#7468ff', 'o'],
+    ['pombo', 'Pombo', '#2ec4b6', 'o'],
+    ['coco', 'Coco gelado', '#f5c242', 'o'],
+    ['rolha', 'Rolha', '#e879f9', 'a'],
+    ['milho', 'Milho', '#7fd8ff', 'o'],
+    ['isopor', 'Isopor', '#d98c7a', 'o'],
+    ['relogio', 'Relógio', '#9ff0d0', 'o'],
   ] as const
 ).map(([id, label, color, article], index) => ({ id, label, color, article, index }))
 

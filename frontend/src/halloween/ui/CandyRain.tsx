@@ -6,9 +6,9 @@ import './spooky.css'
 type CandyRainProps = {
   active?: boolean
   /**
-   * 'mixed' (a festa de Natal: presentes, estrelas, flocos, sinos), 'candy'
-   * (doces de Natal), 'snow' (só flocos e estrelinhas) ou 'bats' (morcegos,
-   * para os jogos Old de Halloween).
+   * 'mixed' (a festa da virada: confete, taças, estrelas), 'candy' (a mesa de
+   * doces), 'snow' (só brilhos dourados; o nome ficou do Natal) ou 'bats'
+   * (morcegos, para os jogos Old de Halloween).
    */
   kind?: 'candy' | 'bats' | 'mixed' | 'snow'
   /** Quantas peças caindo ao mesmo tempo (padrão 40). */
@@ -17,14 +17,14 @@ type CandyRainProps = {
 }
 
 const PIECES: Record<NonNullable<CandyRainProps['kind']>, string[]> = {
-  candy: ['🍬', '🍭', '🍪', '🧁', '🍫', '🥧'],
+  candy: ['🍬', '🍭', '🍇', '🧁', '🍫', '🍍'],
   bats: ['🦇'],
-  mixed: ['🎁', '⭐', '❄️', '🔔', '🍪', '🎄', '🍬', '🦌'],
-  snow: ['❄️', '✨', '❄️', '⭐'],
+  mixed: ['🎉', '⭐', '🥂', '✨', '🍾', '🎊', '🍇', '🎆'],
+  snow: ['✨', '⭐', '✨', '💫'],
 }
 
 /**
- * Chuva de presentes e flocos (ou doces) para a vitória. Tela cheia, por cima de tudo,
+ * Chuva de confete e taças (ou doces) para a vitória. Tela cheia, por cima de tudo,
  * sem receber clique. Some com "reduzir movimento".
  *
  *   <CandyRain active={state.over} kind="mixed" />

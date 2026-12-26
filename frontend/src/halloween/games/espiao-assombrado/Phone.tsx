@@ -3,30 +3,30 @@ import { Box, Button, TextField, Typography } from '@mui/material'
 import { GRACE_MS, nameOf } from '../../engine/helpers'
 import type { HPlayer, HalloweenViewProps } from '../../engine/types'
 import { useCountdown } from '../../framework/clockHooks'
-import { FESTIVE_ROUND_FONT, XMAS_COLORS, withAlpha } from '../../ui'
-import { SpyMascot } from './Decor'
+import { FESTIVE_ROUND_FONT, VIRADA_COLORS, withAlpha } from '../../ui'
+import { Burst, SpyMascot } from './Decor'
 import { finalAwards, type EspiaoState } from './engine'
 import { meta } from './meta'
 import { GUESS_MAX, asCard, cleanGuess, type SpyCard } from './rules'
 import { buzz, clock, gainOf, myOutcome, namesOf, spiesLabel } from './view'
 
 /**
- * Celular do "Espião de Natal" — a mão do jogador: uma ação clara por
+ * Celular do "Espião da Virada" — a mão do jogador: uma ação clara por
  * tela, 360 px, botões grandes para o dedão.
  *
- * A carta vem embrulhada para presente até a pessoa tocar (o vizinho não
- * espia); aberta, é uma etiqueta de presente com o lugar e o papel.
- * Na conversa, todo mundo vê a mesma tela — "Ver minha carta" e "Acusar
- * alguém" —; o "Chutar o lugar" do espião mora DENTRO da carta aberta, então
- * nem de relance dá para saber quem é espião pelo celular dos outros.
+ * A carta vem num envelope de céu com fogos até a pessoa tocar (o vizinho não
+ * espia); aberta, é um cartão-postal com o lugar e o papel. Na conversa, todo
+ * mundo vê a mesma tela — "Ver minha carta" e "Acusar alguém" —; o "Chutar o
+ * lugar" do espião mora DENTRO da carta aberta, então nem de relance dá para
+ * saber quem é espião pelo celular dos outros.
  */
 
 const ACCENT = meta.accent
-const RED = XMAS_COLORS.red
-const GREEN = XMAS_COLORS.pine
-/** Papel da etiqueta de presente e a tinta escura que vai nele. */
-const PAPER = '#fff8ea'
-const INK = '#2b1608'
+const RED = '#ff5c72'
+const GREEN = VIRADA_COLORS.green
+/** Papel do cartão-postal e a tinta escura que vai nele. */
+const PAPER = '#fff8e6'
+const INK = '#2a1840'
 
 type Props = HalloweenViewProps<EspiaoState>
 /** O rascunho do chute, guardado na raiz: sobrevive a uma acusação no meio e chega pronto na última chance. */
@@ -70,7 +70,7 @@ function Header({ state, now, grace = false, minutes = false }: { state: EspiaoS
   return (
     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, mb: 1.5 }}>
       <Typography sx={{ color: 'var(--text-muted)', fontWeight: 700, letterSpacing: '0.06em', fontSize: '0.9rem' }}>
-        🎄 RODADA {state.round}/{state.totalRounds} · 🕵️ {spiesLabel(state.spyCount)}
+        🥂 RODADA {state.round}/{state.totalRounds} · 🕵️ {spiesLabel(state.spyCount)}
       </Typography>
       {seconds !== null && (
         <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: '1.7rem', lineHeight: 1, color: urgent ? RED : ACCENT.main, flexShrink: 0 }}>
@@ -135,9 +135,9 @@ function BigButton({
   )
 }
 
-/** Tinta legível em cima de um botão cheio (branco no vermelho, escuro no dourado/verde). */
+/** Tinta legível em cima de um botão cheio (sempre escura: as cores da virada são claras). */
 function inkOn(color: string): string {
-  return color === RED ? '#ffffff' : '#1a1000'
+  return color === RED ? '#2a0008' : '#1a1000'
 }
 
 /** Uma pessoa por botão, em duas colunas. */
@@ -173,7 +173,7 @@ function PeopleGrid({ ids, players, selected, onPick }: { ids: number[]; players
   )
 }
 
-/** A carta secreta: embrulhada para presente até tocar; aberta, uma etiqueta de presente. */
+/** A carta secreta: um envelope de céu com fogos até tocar; aberta, um cartão-postal. */
 function SecretCard({
   card,
   spyCount,
@@ -190,7 +190,6 @@ function SecretCard({
   children?: ReactNode
 }) {
   if (!open) {
-    const ribbon = XMAS_COLORS.gold
     return (
       <Box
         component="button"
@@ -203,13 +202,12 @@ function SecretCard({
           p: 2,
           borderRadius: 'var(--radius-xl)',
           border: `3px solid ${withAlpha('#ffffff', 0.3)}`,
-          // Papel de presente listrado + fita dourada em cruz.
+          // Noite de virada: estouros de fogos no céu e o mar embaixo.
           background: [
-            `linear-gradient(90deg, transparent calc(50% - 13px), ${ribbon} calc(50% - 13px), ${ribbon} calc(50% + 13px), transparent calc(50% + 13px))`,
-            `linear-gradient(0deg, transparent calc(50% - 13px), ${ribbon} calc(50% - 13px), ${ribbon} calc(50% + 13px), transparent calc(50% + 13px))`,
-            'repeating-linear-gradient(45deg, #c21f33 0 16px, #e8394a 16px 32px)',
+            `linear-gradient(0deg, ${VIRADA_COLORS.sea} 0 24%, transparent 24%)`,
+            'linear-gradient(180deg, #1a1050 0%, #4a1f7a 60%, #b03a86 100%)',
           ].join(', '),
-          boxShadow: `0 6px 0 rgba(0, 0, 0, 0.35), 0 0 26px ${withAlpha(RED, 0.4)}`,
+          boxShadow: `0 6px 0 rgba(0, 0, 0, 0.35), 0 0 26px ${withAlpha(VIRADA_COLORS.violet, 0.5)}`,
           color: INK,
           font: 'inherit',
           cursor: 'pointer',
@@ -218,6 +216,9 @@ function SecretCard({
           overflow: 'hidden',
         }}
       >
+        <Burst color={VIRADA_COLORS.gold} size={big ? 130 : 84} style={{ left: -22, top: -22 }} />
+        <Burst color={VIRADA_COLORS.cyan} size={big ? 110 : 70} delay={-1.2} style={{ right: -14, top: -10 }} />
+        <Burst color={VIRADA_COLORS.pink} size={big ? 90 : 0} delay={-0.6} style={{ right: 12, bottom: 8 }} />
         <Box
           sx={{
             position: 'relative',
@@ -225,15 +226,15 @@ function SecretCard({
             py: big ? 1.75 : 1,
             borderRadius: '14px',
             background: PAPER,
-            border: `2px dashed ${withAlpha(XMAS_COLORS.green, 0.8)}`,
+            border: `3px solid ${VIRADA_COLORS.gold}`,
             boxShadow: '0 4px 14px rgba(0, 0, 0, 0.35)',
           }}
         >
           <Typography aria-hidden className={big ? 'ep-bounce' : undefined} sx={{ fontSize: big ? '3.4rem' : '1.9rem', lineHeight: 1 }}>
-            🎁
+            💌
           </Typography>
           <Typography sx={{ fontWeight: 800, fontSize: big ? '1.35rem' : '1.1rem', mt: 0.5, color: INK }}>Toque para ver sua carta</Typography>
-          <Typography sx={{ color: '#8a5a3a', fontSize: '0.95rem', fontWeight: 600 }}>escondido de quem está do lado 🤫</Typography>
+          <Typography sx={{ color: '#6b4b86', fontSize: '0.95rem', fontWeight: 600 }}>escondido de quem está do lado 🤫</Typography>
         </Box>
       </Box>
     )
@@ -246,44 +247,41 @@ function SecretCard({
       sx={{
         position: 'relative',
         p: 2.25,
-        pt: 4,
+        pt: 1.75,
         borderRadius: '22px',
         textAlign: 'center',
         color: spy ? '#ffffff' : INK,
         background: spy
-          ? 'radial-gradient(ellipse at top, #ff5a66 0%, #b3182c 55%, #6e0b19 100%)'
-          : `linear-gradient(170deg, #fffdf6 0%, ${PAPER} 60%, #f4e2c0 100%)`,
-        border: `4px solid ${spy ? XMAS_COLORS.gold : RED}`,
-        outline: `2px dashed ${spy ? withAlpha('#ffffff', 0.7) : withAlpha(XMAS_COLORS.green, 0.85)}`,
-        outlineOffset: '-11px',
-        boxShadow: `0 6px 0 rgba(0, 0, 0, 0.35), 0 0 30px ${withAlpha(spy ? RED : ACCENT.main, 0.4)}`,
+          ? 'radial-gradient(ellipse at top, #8d3bff 0%, #4a1a9c 50%, #160b45 100%)'
+          : `linear-gradient(170deg, #fffdf6 0%, ${PAPER} 60%, ${VIRADA_COLORS.champagne} 100%)`,
+        border: `4px solid ${spy ? VIRADA_COLORS.pink : VIRADA_COLORS.gold}`,
+        boxShadow: `0 6px 0 rgba(0, 0, 0, 0.35), 0 0 30px ${withAlpha(spy ? VIRADA_COLORS.pink : ACCENT.main, 0.4)}`,
       }}
     >
-      {/* Furo da etiqueta e os raminhos dos cantos */}
-      <Box aria-hidden sx={{ position: 'absolute', top: 12, left: '50%', width: 16, height: 16, ml: '-8px', borderRadius: '50%', background: '#06101f', border: `3px solid ${XMAS_COLORS.gold}` }} />
-      <Typography aria-hidden sx={{ position: 'absolute', top: 10, left: 16, fontSize: '1.3rem', lineHeight: 1 }}>
-        🎄
+      {/* Fogos nos cantos do postal */}
+      <Typography aria-hidden className="ep-sparkle" sx={{ position: 'absolute', top: 10, left: 14, fontSize: '1.3rem', lineHeight: 1 }}>
+        🎆
       </Typography>
-      <Typography aria-hidden sx={{ position: 'absolute', top: 10, right: 16, fontSize: '1.3rem', lineHeight: 1 }}>
-        ⭐
+      <Typography aria-hidden className="ep-sparkle" sx={{ position: 'absolute', top: 10, right: 14, fontSize: '1.3rem', lineHeight: 1, animationDelay: '-0.9s' }}>
+        🎇
       </Typography>
-      <Typography sx={{ fontSize: '0.72rem', letterSpacing: '0.24em', fontWeight: 800, color: spy ? 'rgba(255, 255, 255, 0.75)' : '#9a6a4a' }}>SÓ VOCÊ VÊ ISTO</Typography>
+      <Typography sx={{ fontSize: '0.78rem', letterSpacing: '0.16em', fontWeight: 800, color: spy ? 'rgba(255, 255, 255, 0.75)' : '#8a5a1c' }}>SÓ VOCÊ VÊ ISTO</Typography>
       {card === null ? (
         <Note color={INK}>Sua carta está chegando…</Note>
       ) : card.spy ? (
         <>
-          <Box sx={{ mt: 2.5, mb: 0.5 }}>
-            <SpyMascot size="3.4rem" />
+          <Box sx={{ mt: 1.5, mb: 0.5 }}>
+            <SpyMascot size="7rem" />
           </Box>
           <Title color="#ffffff">VOCÊ É O ESPIÃO</Title>
           <Typography sx={{ color: 'rgba(255, 255, 255, 0.92)', mt: 1, lineHeight: 1.35, fontWeight: 600 }}>
-            Você é o penetra da festa: não sabe o lugar. Descubra pelas perguntas — e não se entregue!
+            Você entrou de penetra e não sabe o lugar. Descubra pelas perguntas e não se entregue!
           </Typography>
           <Typography sx={{ color: 'rgba(255, 255, 255, 0.75)', mt: 0.75, fontSize: '0.95rem', lineHeight: 1.3 }}>
-            Na conversa, o botão ✨ Chutar o lugar fica aqui na carta. Só uma chance!
+            Na conversa, o botão 🎯 Chutar o lugar fica aqui na carta. Só uma chance!
           </Typography>
           {spyCount > 1 && (
-            <Typography sx={{ color: 'rgba(255, 255, 255, 0.75)', mt: 0.75, fontSize: '0.95rem' }}>Tem outro espião na mesa — vocês não sabem quem é.</Typography>
+            <Typography sx={{ color: 'rgba(255, 255, 255, 0.75)', mt: 0.75, fontSize: '0.95rem' }}>Tem outro espião na mesa, e vocês não sabem quem é.</Typography>
           )}
         </>
       ) : (
@@ -291,15 +289,15 @@ function SecretCard({
           <Typography aria-hidden sx={{ fontSize: '3.2rem', lineHeight: 1.15, mt: 0.5 }}>
             {card.icon}
           </Typography>
-          <Typography sx={{ fontSize: '0.8rem', letterSpacing: '0.18em', color: '#9a6a4a', fontWeight: 800 }}>O LUGAR</Typography>
+          <Typography sx={{ fontSize: '0.8rem', letterSpacing: '0.18em', color: '#8a5a1c', fontWeight: 800 }}>O LUGAR</Typography>
           <Title color="#b0182c">{card.place}</Title>
           <Typography sx={{ mt: 1, fontSize: '1.15rem', color: INK }}>
-            Seu papel: <b style={{ color: '#17703c' }}>{card.role}</b>
+            Seu papel: <b style={{ color: '#5b2aa8' }}>{card.role}</b>
           </Typography>
         </>
       )}
       {children}
-      <Button onClick={onToggle} sx={{ mt: 1, minHeight: 48, color: spy ? 'rgba(255, 255, 255, 0.85)' : '#7a4a2a', textTransform: 'none', fontWeight: 700 }}>
+      <Button onClick={onToggle} sx={{ mt: 1, minHeight: 48, color: spy ? 'rgba(255, 255, 255, 0.85)' : '#6b4b86', textTransform: 'none', fontWeight: 700 }}>
         🙈 Esconder a carta
       </Button>
     </Box>
@@ -333,7 +331,7 @@ function RevealPanel({ state, now, mine }: Props) {
     <Box>
       <Header state={state} now={now} />
       <Box sx={{ mb: 1.5 }}>
-        <Title>Abra seu presente 🤫</Title>
+        <Title>Chegou carta pra você 🤫</Title>
       </Box>
       <SecretCard
         card={asCard(mine)}
@@ -345,7 +343,7 @@ function RevealPanel({ state, now, mine }: Props) {
           setOpen(!open)
         }}
       />
-      <Note>Guarde o lugar e o papel. Dá para olhar de novo durante a conversa. 🎄</Note>
+      <Note>Guarde o lugar e o papel. Dá para olhar de novo durante a conversa. 👀</Note>
     </Box>
   )
 }
@@ -367,9 +365,9 @@ function TalkPanel({ state, players, me, mine, myInput, send, now, draft, setDra
     return (
       <Box sx={{ textAlign: 'center' }}>
         {header}
-        <Typography className="ep-bounce" sx={{ fontSize: '3.5rem', lineHeight: 1 }}>✨</Typography>
+        <Typography className="ep-bounce" sx={{ fontSize: '3.5rem', lineHeight: 1 }}>🎯</Typography>
         <Title>Chute enviado!</Title>
-        <Note>“{sentGuess}” — dedos cruzados 🤞 e olhe a TV…</Note>
+        <Note>“{sentGuess}”. Dedos cruzados 🤞 e olhe a TV…</Note>
       </Box>
     )
   }
@@ -403,7 +401,7 @@ function TalkPanel({ state, players, me, mine, myInput, send, now, draft, setDra
         {header}
         <Typography sx={{ fontSize: '3.5rem', lineHeight: 1 }}>🫵</Typography>
         <Title color={ACCENT.main}>Acusar {nameOf(players, mode.target)}?</Title>
-        <Note>Todo mundo vota SIM ou NÃO. Você só acusa uma vez por rodada — escolha bem! 🤨</Note>
+        <Note>Todo mundo vota SIM ou NÃO. Você só acusa uma vez por rodada: escolha bem! 🤨</Note>
         <BigButton
           filled
           color={RED}
@@ -427,7 +425,7 @@ function TalkPanel({ state, players, me, mine, myInput, send, now, draft, setDra
     return (
       <Box>
         {header}
-        <Title>Onde é a festa? 🎄</Title>
+        <Title>Que lugar é esse? 🎯</Title>
         <Note>Digite o lugar. Vale sem acento e com erro pequeno.</Note>
         <GuessField value={draft} onChange={setDraft} onSubmit={next} />
         <BigButton filled disabled={!ready} onClick={next}>
@@ -474,7 +472,7 @@ function TalkPanel({ state, players, me, mine, myInput, send, now, draft, setDra
       >
         {card?.spy && (
           <BigButton filled color={ACCENT.main} onClick={() => setMode({ kind: 'type' })}>
-            ✨ Chutar o lugar
+            🎯 Chutar o lugar
           </BigButton>
         )}
       </SecretCard>
@@ -482,7 +480,7 @@ function TalkPanel({ state, players, me, mine, myInput, send, now, draft, setDra
         {used ? 'Você já acusou nesta rodada' : '🫵 Acusar alguém'}
       </BigButton>
       <Note>
-        🎤 {nameOf(players, state.starter, 'Qualquer um')} começa perguntando. Pergunte sobre o lugar sem entregar o presente!
+        🎤 {nameOf(players, state.starter, 'Qualquer um')} começa perguntando. Pergunte sobre o lugar sem entregar o ouro!
       </Note>
     </Box>
   )
@@ -510,7 +508,7 @@ function AccusePanel({ state, players, me, myInput, send, now }: Props) {
           🤨
         </Typography>
         <Title color={RED}>{accuser} acusou você!</Title>
-        <Note>Defenda-se em voz alta! Jure pelo panetone da vó. A mesa está votando ({progress}).</Note>
+        <Note>Defenda-se em voz alta! Jure pela lentilha da vó. A mesa está votando ({progress}).</Note>
         <Note color={ACCENT.light}>{tally}</Note>
       </Box>
     )
@@ -541,7 +539,7 @@ function AccusePanel({ state, players, me, myInput, send, now }: Props) {
         <VoteButton label="👎 NÃO" on={vote === false} color={RED} onClick={() => send({ yes: false })} />
       </Box>
       <Note color={vote === null ? undefined : ACCENT.light}>
-        {vote === null ? 'A maioria decide. Quem não vota não conta.' : `✓ Você votou ${vote ? 'SIM' : 'NÃO'} — dá pra trocar. Esperando os outros (${progress})`}
+        {vote === null ? 'A maioria decide. Quem não vota não conta.' : `✓ Você votou ${vote ? 'SIM' : 'NÃO'} (dá pra trocar). Esperando os outros (${progress})`}
       </Note>
     </Box>
   )
@@ -575,7 +573,7 @@ function FinalVotePanel({ state, players, me, myInput, send, now }: Props) {
     <Box>
       <Header state={state} now={now} grace />
       <Box sx={{ mb: 1.5 }}>
-        <Title color={RED}>🔔 Acabou o tempo!</Title>
+        <Title color={RED}>⏰ Acabou o tempo!</Title>
         <Note>Quem é o penetra da festa? O mais votado é condenado.</Note>
       </Box>
       <PeopleGrid
@@ -589,7 +587,7 @@ function FinalVotePanel({ state, players, me, myInput, send, now }: Props) {
       />
       <Note color={chosen !== null ? ACCENT.main : undefined}>
         {chosen !== null
-          ? `✓ Voto em ${nameOf(players, chosen)} — dá pra trocar. Esperando os outros (${state.acted.length}/${state.roster.length})`
+          ? `✓ Voto em ${nameOf(players, chosen)} (dá pra trocar). Esperando os outros (${state.acted.length}/${state.roster.length})`
           : 'Toque em quem você acha que é o espião.'}
       </Note>
     </Box>
@@ -611,7 +609,7 @@ function LastChancePanel({ state, players, me, myInput, send, now, draft, setDra
         <Header state={state} now={now} grace />
         <Typography sx={{ fontSize: '3.5rem', lineHeight: 1 }}>🎯</Typography>
         <Title color={RED}>{caught} é espião!</Title>
-        <Note>Pego com a mão no panetone! Se adivinhar o lugar, os espiões vencem. Nada de soprar! 🤐</Note>
+        <Note>Pego com a mão na lentilha! Se adivinhar o lugar, os espiões vencem. Nada de soprar! 🤐</Note>
       </Box>
     )
   }
@@ -621,9 +619,9 @@ function LastChancePanel({ state, players, me, myInput, send, now, draft, setDra
     return (
       <Box sx={{ textAlign: 'center' }}>
         <Header state={state} now={now} grace />
-        <Typography className="ep-bounce" sx={{ fontSize: '3.5rem', lineHeight: 1 }}>✨</Typography>
+        <Typography className="ep-bounce" sx={{ fontSize: '3.5rem', lineHeight: 1 }}>🎯</Typography>
         <Title>Chute enviado!</Title>
-        <Note>“{sent}” — dedos cruzados 🤞 e olhe a TV…</Note>
+        <Note>“{sent}”. Dedos cruzados 🤞 e olhe a TV…</Note>
       </Box>
     )
   }
@@ -661,7 +659,7 @@ function LastChancePanel({ state, players, me, myInput, send, now, draft, setDra
           📸
         </Typography>
         <Title color={RED}>Você foi pego!</Title>
-        <Note>Última chance: onde é a festa? Acertou, os espiões vencem!</Note>
+        <Note>Última chance: que lugar é esse? Acertou, os espiões vencem!</Note>
       </Box>
       <GuessField value={draft} onChange={setDraft} onSubmit={next} />
       <BigButton filled disabled={!ready} onClick={next}>
@@ -689,19 +687,19 @@ function ResultPanel({ state, players, me, mine, now }: Props) {
       {gain > 0 && (
         <Typography sx={{ fontFamily: 'var(--font-numeric)', fontSize: '2.6rem', lineHeight: 1.1, color: ACCENT.main }}>+{gain}</Typography>
       )}
-      <Box sx={{ mt: 2, p: 2, borderRadius: 'var(--radius-lg)', border: `3px solid ${RED}`, outline: `2px dashed ${withAlpha(XMAS_COLORS.green, 0.85)}`, outlineOffset: '-9px', background: PAPER, color: INK }}>
-        <Typography sx={{ color: '#9a6a4a', fontWeight: 700 }}>O lugar era</Typography>
-        <Typography sx={{ fontWeight: 800, fontSize: '1.4rem' }}>
+      <Box sx={{ mt: 2, p: 2, borderRadius: 'var(--radius-lg)', border: `3px solid ${VIRADA_COLORS.gold}`, background: PAPER, color: INK }}>
+        <Typography sx={{ color: '#8a5a1c', fontWeight: 700 }}>O lugar era</Typography>
+        <Typography sx={{ fontWeight: 800, fontSize: '1.4rem', color: '#c2185b' }}>
           {result.place.icon} {result.place.name}
         </Typography>
-        <Typography sx={{ mt: 1, fontWeight: 700 }}>{spies}</Typography>
+        <Typography sx={{ mt: 1, fontWeight: 700, color: INK }}>{spies}</Typography>
         {card && (
-          <Typography sx={{ mt: 0.5, color: '#5a3a22' }}>
+          <Typography sx={{ mt: 0.5, color: '#4b3560' }}>
             {card.spy ? 'Você era espião 🕵️' : `Você era: ${card.role}`}
           </Typography>
         )}
       </Box>
-      <Note>Olhe a TV 📺🎄</Note>
+      <Note>Olhe a TV 📺🎆</Note>
     </Box>
   )
 }
@@ -717,7 +715,7 @@ function ScorePanel({ state, players, me, now }: Props) {
       <Typography className="ep-bounce" sx={{ fontSize: '4rem', fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, lineHeight: 1, color: ACCENT.main }}>{mine?.score ?? 0}</Typography>
       <Typography sx={{ color: 'var(--text-secondary)', fontSize: '1.15rem' }}>{mine ? `${mine.place}º lugar` : 'fora do placar'}</Typography>
       <Note>
-        {state.round + 1 >= state.totalRounds ? 'Agora vem a última rodada! 🎁' : 'Próxima rodada já vem — prepare a cara de paisagem 😐'}{' '}
+        {state.round + 1 >= state.totalRounds ? 'Agora vem a última rodada! 🎆' : 'Próxima rodada já vem. Prepare a cara de paisagem 😐'}{' '}
         {nameOf(players, ranking[0]?.id)} lidera.
       </Note>
     </Box>
@@ -729,20 +727,20 @@ function FinalPanel({ state, players, me }: Props) {
   const awards = finalAwards(state)
   const mine = awards.ranking.find((entry) => entry.id === me.id)
   const rows: { icon: string; label: string; value: string }[] = [
-    { icon: '🏆', label: 'Campeão da noite', value: awards.champions.length ? namesOf(players, awards.champions) : 'Ninguém' },
+    { icon: '🏆', label: 'Campeão da virada', value: awards.champions.length ? namesOf(players, awards.champions) : 'Ninguém' },
     {
       icon: '🕵️',
       label: 'Mestre do disfarce',
       value: awards.masterSpies.length ? `${namesOf(players, awards.masterSpies)} (${awards.maxSpyWins})` : 'Ninguém',
     },
-    { icon: '🦌', label: 'Nariz de Rena', value: awards.detectives.length ? `${namesOf(players, awards.detectives)} (${awards.maxSharp})` : 'Ninguém' },
+    { icon: '🐕', label: 'Faro de caramelo', value: awards.detectives.length ? `${namesOf(players, awards.detectives)} (${awards.maxSharp})` : 'Ninguém' },
   ]
   return (
     <Box sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-      <Typography aria-hidden className="ep-bounce" sx={{ fontSize: '3.4rem', lineHeight: 1 }}>
-        🎅
-      </Typography>
-      <Title>Fim da noite 🎄</Title>
+      <Box>
+        <SpyMascot size="8rem" />
+      </Box>
+      <Title>Fim da festa 🎆</Title>
       {mine && (
         <Typography sx={{ fontSize: '1.3rem', fontWeight: 700 }}>
           Você ficou em {mine.place}º com {mine.score} {mine.score === 1 ? 'ponto' : 'pontos'}

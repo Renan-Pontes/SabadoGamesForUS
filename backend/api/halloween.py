@@ -23,6 +23,17 @@ HALLOWEEN_SLUGS = (
     # Natal 2026
     "pergunta-trocada",
     "duas-verdades",
+    "cozinha-da-ceia",
+    "fabrica-de-presentes",
+    # Virada 2027
+    "fabrica-de-memes",
+    "intruso-no-grupo",
+    "finge-que-sabe",
+    "estoura-no-zero",
+    "quem-e-mais-provavel",
+    "foi-sem-querer",
+    "duvido-top-10",
+    "nem-a-pau",
 )
 
 _HALLOWEEN_SET = frozenset(HALLOWEEN_SLUGS)

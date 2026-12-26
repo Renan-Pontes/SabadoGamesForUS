@@ -16,7 +16,7 @@ type PanelProps = {
   index?: number
   /** Torna o painel clicável (cards de catálogo). */
   onClick?: () => void
-  /** Neve acumulada na borda de cima — para os painéis de destaque. */
+  /** Espuma de champanhe na borda de cima — para os painéis de destaque. */
   snow?: boolean
   children: ReactNode
   sx?: SxProps<Theme>

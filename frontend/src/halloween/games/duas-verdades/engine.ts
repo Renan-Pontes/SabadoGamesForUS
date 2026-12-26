@@ -18,7 +18,7 @@ import type { BaseState, EngineCtx, HInput, HalloweenEngine } from '../../engine
 import { BOT_FACTS } from './content'
 
 /**
- * 🤞 Duas Verdades, Uma Mentira — o clássico de roda de lareira.
+ * 🤞 Duas Verdades, Uma Mentira — o clássico de roda de fogueira.
  *
  *   write (3 min) ──► vote (vez 1) ──► reveal ──► vote (vez 2) ──► … ──► final (over)
  *      └── ninguém escreveu ──► final direto
@@ -38,7 +38,7 @@ import { BOT_FACTS } from './content'
  */
 
 export const WRITE_SECONDS = 180
-/** Mesmo com todo mundo já votado, a mesa conversa pelo menos isto (o narrador lê as frases). */
+/** Mesmo com todo mundo já votado, a mesa conversa pelo menos isto (dá tempo de ler as três frases e perguntar). */
 export const MIN_TALK_SECONDS = 22
 export const REVEAL_SECONDS = 12
 /** "Enganou todo mundo!" tem o zoom suspeito: um tiquinho a mais de tela. */

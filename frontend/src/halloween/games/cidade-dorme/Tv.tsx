@@ -1,169 +1,167 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { Box, Typography } from '@mui/material'
+import { Box } from '@mui/material'
+import { paceDelay } from '../../../lib/spokenLines'
+import { launchFireworks } from '../../../virada/fireworks'
+import { ChristmasAvatar, useAvatar } from '../../../natal/avatars'
 import { playSfx, speakFestive, useMusic } from '../../audio'
-import { GRACE_MS, nameOf, type TallyEntry } from '../../engine/helpers'
+import { nameOf } from '../../engine/helpers'
 import type { HPlayer, HalloweenViewProps } from '../../engine/types'
 import { useCountdown, useServerNow } from '../../framework/clockHooks'
 import { triggerScare, useSuppressScares } from '../../scare'
+import { VIRADA_COLORS, withAlpha } from '../../ui'
+import type { Clue } from './clues'
 import {
-  BigReveal,
-  CREEPY_FONT,
-  CandleTimer,
-  HauntedTitle,
-  PlayerBadge,
-  SPOOKY_COLORS,
-  XMAS_COLORS,
-  withAlpha,
-} from '../../ui'
-import { SleighTicket, SnowmanPlaque, VillageScene } from './art'
-import { NOBODY_OUT, ROLE_INFO } from './content'
-import {
-  MAX_ROUNDS,
-  MIN_VOTES,
-  NIGHT_SECONDS,
-  roleCounts,
-  voteOutcome,
-  type EndReason,
-  type Final,
-  type NightRecap,
-  type Phase,
-  type Role,
-  type State,
-} from './engine'
+  AWARD_INFO,
+  END_INFO,
+  KICKED_CRASHER,
+  KICKED_GUEST,
+  NEWS_TEXT,
+  NEWS_TITLE,
+  ROLE_INFO,
+  ROLE_ORDER,
+  SCARE_HOW,
+  SLEEP_HOW,
+  SLEEP_PRANK,
+  VERDICT_HOW,
+} from './content'
+import { caughtOf, clueOf, lineOf, roleCounts, votersOf, type Role, type RoundLog, type State, type VoteEntry } from './engine'
 import { meta } from './meta'
 import { SUSPENSE_MS, tvCue, type Stinger } from './narration'
-import { aliveActed, graceFor, killersAtLarge, musicFor, namesOf, phaseLabel, plural, revealedRoles, snowmenOf } from './screens'
+import { Backdrop, GateBars, Guest, Sofa } from './Scene'
+import { clockText, clueRule, clueStory, graceFor, hourOf, minutesToMidnight, musicFor, namesOf, phaseLabel, revealedRoles, votesText } from './screens'
 
 /**
- * TV do "Vila Dorme" (o Cidade Dorme de Natal). Só desenha o estado — quem
- * decide fase, bonecos de neve e vencedor é o motor. Letras para 3 metros (texto ≥ 28 px, títulos ≥ 64 px),
- * vela sempre à vista, ✓ de quem já agiu sem nunca dizer o papel de ninguém.
+ * TV da "Cidade Dorme": a casa de praia está sempre na tela, com todo mundo
+ * nela — dançando, capotado no sofá ou do lado de fora do portão. Em cima, o
+ * recado da fase, em letra para três metros. Só desenha: quem decide é o motor.
  */
 
-const ACCENT = meta.accent
-/** Corpo de texto e títulos legíveis do sofá. */
-const TEXT = 'clamp(1.8rem, 2.3vw, 2.5rem)'
-const SMALL = 'clamp(1.75rem, 2vw, 2.1rem)'
-const TITLE = 'clamp(4rem, 6.2vw, 7rem)'
-/** A revelação do boneco de neve novo cobre a TV no começo da manhã. */
-const DEATH_REVEAL_MS = 4500
-/** Cada página do fim fica este tempo na tela. */
-const END_PAGE_MS = 10_000
-const END_PAGES = ['Quem era quem', 'Linha do tempo', 'Melhor faro'] as const
-const ROLE_ORDER: Role[] = ['killer', 'detective', 'angel', 'citizen']
-const END_SUBTITLE: Record<EndReason, string> = {
-  caught: 'Todos os duendes travessos foram pegos',
-  outnumbered: 'Os duendes tomaram a vila',
-  escaped: `Depois de ${MAX_ROUNDS} noites, os duendes fugiram com os presentes`,
-}
+const TEXT = 'clamp(1.7rem, 2.1vw, 2.5rem)'
+const BIG = 'clamp(2.4rem, 3.6vw, 4.4rem)'
+const HUGE = 'clamp(3.6rem, 6.2vw, 7.4rem)'
+const PANEL = 'rgba(8, 10, 36, 0.9)'
 
 type Board = { state: State; players: HPlayer[] }
-type Slots = HalloweenViewProps<State>['slots']
 
 export default function Tv({ state, players, now, slots }: HalloweenViewProps<State>) {
-  const clock = useServerNow(now)
-  // Manhã, votação e veredito: susto aleatório atropelaria o momento.
-  useSuppressScares(state.over || state.phase === 'morning' || state.phase === 'vote' || state.phase === 'verdict')
-  useTvCue(state, players)
+  const clock = useServerNow(now, 500)
+  useSuppressScares(state.over || ['morning', 'clue', 'vote', 'runoff', 'verdict'].includes(state.phase))
+  useTvCue(state)
   useLastSecondsTick(state, now)
 
+  const toMidnight = minutesToMidnight(state, clock)
+  const dark = !state.over && state.phase === 'night'
+  const revealed = state.phase !== 'verdict' || clock >= state.since + SUSPENSE_MS
   return (
-    // Apelido gigante sem espaço quebra a linha em vez de estourar a TV.
-    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 3 }, minWidth: 0, overflowWrap: 'anywhere' }}>
-      {/* Trilha por fase; no fim ela sai de cena e a moldura toca a vitória. */}
-      {!state.over && <PhaseMusic phase={state.phase} />}
-      <TopBar state={state} now={now} />
-
-      {/* "Encerrar" do host põe over = true em qualquer fase: o fim vence tudo. */}
-      {state.over ? (
-        <EndBoard state={state} players={players} clock={clock} slots={slots} />
-      ) : (
-        <>
-          {state.phase === 'roles' && <RolesBoard state={state} players={players} />}
-          {state.phase === 'night' && <NightBoard state={state} players={players} now={now} />}
-          {state.phase === 'morning' && <MorningBoard state={state} players={players} clock={clock} />}
-          {state.phase === 'day' && <DayBoard state={state} players={players} now={now} />}
-          {state.phase === 'vote' && <VoteBoard state={state} players={players} />}
-          {state.phase === 'verdict' && <VerdictBoard state={state} players={players} />}
-        </>
-      )}
+    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1.5, minWidth: 0 }}>
+      {!state.over && <PhaseMusic state={state} />}
+      <TopBar state={state} toMidnight={toMidnight} revealed={revealed} />
+      <Box
+        sx={{
+          flex: 1,
+          minHeight: 760,
+          position: 'relative',
+          overflow: 'hidden',
+          borderRadius: 'var(--radius-xl)',
+          border: `3px solid ${withAlpha(VIRADA_COLORS.gold, 0.45)}`,
+          display: 'flex',
+          flexDirection: 'column',
+          textShadow: '0 2px 8px rgba(0, 0, 0, 0.7)',
+        }}
+      >
+        <Backdrop progress={1 - Math.min(1, toMidnight / (state.totalRounds * 60))} dark={dark} />
+        {!state.over && state.phase === 'morning' && <Box key={state.round} className="cd-relight" sx={{ position: 'absolute', inset: 0, background: 'rgba(3, 4, 20, 0.9)', zIndex: 5 }} />}
+        <Box sx={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0, p: 2.5 }}>
+          {state.over ? (
+            <EndBoard state={state} players={players} slots={slots} />
+          ) : (
+            <>
+              <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                {state.phase === 'roles' && <RolesPanel state={state} now={now} />}
+                {state.phase === 'night' && <NightPanel state={state} now={now} />}
+                {state.phase === 'morning' && <MorningPanel state={state} players={players} />}
+                {state.phase === 'clue' && <CluePanel state={state} players={players} />}
+                {state.phase === 'day' && <DayPanel state={state} players={players} now={now} />}
+                {(state.phase === 'vote' || state.phase === 'runoff') && <VotePanel state={state} players={players} now={now} />}
+                {state.phase === 'verdict' && <VerdictPanel key={state.round} state={state} players={players} revealed={revealed} />}
+              </Box>
+              <Party state={state} players={players} revealed={revealed} />
+            </>
+          )}
+        </Box>
+      </Box>
     </Box>
   )
 }
 
 // ---------------------------------------------------------------------------
-// Som, voz, susto e música
+// Som, voz e fogos
 // ---------------------------------------------------------------------------
 
-function PhaseMusic({ phase }: { phase: Phase }) {
-  useMusic(musicFor(phase))
+function PhaseMusic({ state }: { state: State }) {
+  useMusic(musicFor(state.phase))
   return null
 }
 
-/** Efeito, narração e meme de cada momento — uma vez só por rodada + fase. */
-function useTvCue(state: State, players: HPlayer[]) {
-  const cue = tvCue(state, players)
-  const { moment, stinger, speech, voice: tone, speechDelayMs } = cue
-  const scareKind = cue.scare?.kind ?? null
-  const scareName = cue.scare?.name ?? ''
-  const scareDelay = cue.scare?.delayMs ?? 0
+/** Efeito e fala de cada momento — uma vez só por rodada + fase. */
+function useTvCue(state: State) {
+  const { moment, stinger, speech, speechDelayMs } = tvCue(state)
+  /** Quando a última fala começou: duas falas nunca saem coladas. */
+  const lastSpoke = useRef<number | null>(null)
   useEffect(() => {
     const timers: number[] = []
     const later = (ms: number, run: () => void) => {
       timers.push(window.setTimeout(run, ms))
     }
-    const voice = { stop: () => {} }
+    let stop = () => {}
     playStinger(stinger, later)
     if (speech) {
-      later(speechDelayMs, () => {
-        // Noite: contador de histórias aconchegante (mais devagar); resto: animado.
-        voice.stop = speakFestive(speech, tone === 'cozy' ? { rate: 0.9, pitch: 1 } : { rate: 1.05, pitch: 1.08 })
+      later(paceDelay(speechDelayMs, lastSpoke.current, Date.now()), () => {
+        lastSpoke.current = Date.now()
+        stop = speakFestive(speech)
       })
     }
-    if (scareKind) later(scareDelay, () => triggerScare(scareKind, scareName ? { name: scareName } : undefined))
     return () => {
       for (const timer of timers) window.clearTimeout(timer)
-      voice.stop()
+      stop()
     }
-  }, [moment, stinger, speech, tone, speechDelayMs, scareKind, scareName, scareDelay])
+  }, [moment, stinger, speech, speechDelayMs])
 }
 
-function playStinger(stinger: Stinger | null, later: (ms: number, run: () => void) => void) {
+function playStinger(stinger: Stinger, later: (ms: number, run: () => void) => void) {
   switch (stinger) {
     case 'roles':
-      playSfx('sleigh', { volume: 0.8 })
-      playSfx('chime', { delay: 0.7 })
+      playSfx('cork')
+      launchFireworks({ size: 'small', count: 2 })
       break
-    case 'night':
-      // As luzinhas da vila se apagam: brilho mágico e o vento lá fora.
-      playSfx('chime', { volume: 0.7 })
-      playSfx('whoosh', { delay: 1.4, volume: 0.5 })
+    case 'dark':
+      playSfx('buzzer', { volume: 0.35 })
+      playSfx('whoosh', { delay: 0.3, volume: 0.5 })
       break
-    case 'death':
-      // Nevasca, BOING e pop: nasceu um boneco de neve.
-      playSfx('whoosh')
-      playSfx('boing', { delay: 0.55 })
-      playSfx('pop', { delay: 1.1 })
+    case 'slept':
+      playSfx('ding', { volume: 0.6 })
+      playSfx('boing', { delay: 0.5 })
+      playSfx('pop', { delay: 1 })
       break
-    case 'saved':
-      playSfx('chime')
-      playSfx('ding', { delay: 0.6 })
+    case 'awake':
+      playSfx('ding', { volume: 0.6 })
+      playSfx('cheer', { delay: 0.4, volume: 0.5 })
       break
-    case 'quiet':
-      playSfx('sleigh', { volume: 0.6 })
+    case 'clue':
+      playSfx('reveal', { volume: 0.7 })
       break
     case 'day':
-      playSfx('ding', { volume: 0.7 })
-      playSfx('sleigh', { delay: 0.4, volume: 0.5 })
+      playSfx('horn', { volume: 0.4 })
       break
     case 'vote':
+    case 'runoff':
       playSfx('gong')
       break
     case 'caught':
       playSfx('drumroll')
       later(SUSPENSE_MS, () => {
-        playSfx('reveal', { volume: 0.8 })
-        playSfx('boing', { delay: 0.3 })
+        playSfx('cheer')
+        launchFireworks({ size: 'big' })
       })
       break
     case 'innocent':
@@ -171,31 +169,31 @@ function playStinger(stinger: Stinger | null, later: (ms: number, run: () => voi
       later(SUSPENSE_MS, () => playSfx('fail'))
       break
     case 'nobody':
-      playSfx('drumroll')
-      later(SUSPENSE_MS, () => playSfx('boing'))
+      playSfx('boing')
+      later(1500, () => triggerScare('cameo'))
       break
-    case 'city':
+    case 'party':
       playSfx('win')
-      playSfx('sleigh', { delay: 1.2 })
+      playSfx('cheer', { delay: 0.8 })
+      launchFireworks({ size: 'finale' })
+      later(7000, () => launchFireworks({ size: 'finale' }))
       break
-    case 'killers':
-      // A risada de vilão dos duendes, com mola de desenho animado.
-      playSfx('giggle')
-      playSfx('boing', { delay: 1.1 })
+    case 'crashers':
+      playSfx('laugh', { volume: 0.7 })
+      playSfx('cork', { delay: 0.9 })
+      later(1200, () => launchFireworks({ size: 'big', count: 6 }))
       break
-    case 'ended':
+    case 'stopped':
       playSfx('chime')
-      break
-    default:
       break
   }
 }
 
-/** Tique-taque nos últimos 5 segundos da noite e da votação. */
+/** Tique-taque nos últimos 5 segundos do apagão e das votações. */
 function useLastSecondsTick(state: State, now: () => number) {
-  const racing = !state.over && (state.phase === 'night' || state.phase === 'vote')
-  const { seconds } = useCountdown(racing ? state.deadline : null, now, GRACE_MS)
-  const key = `${state.round}-${state.phase}-${seconds}`
+  const racing = !state.over && ['night', 'vote', 'runoff'].includes(state.phase)
+  const { seconds } = useCountdown(racing ? state.deadline : null, now, graceFor(state))
+  const key = `${state.inputKey}-${seconds}`
   const last = useRef('')
   useEffect(() => {
     if (seconds === null || seconds > 5 || seconds <= 0 || last.current === key) return
@@ -205,648 +203,470 @@ function useLastSecondsTick(state: State, now: () => number) {
 }
 
 // ---------------------------------------------------------------------------
-// Cabeçalho
+// Cabeçalho: o relógio da festa
 // ---------------------------------------------------------------------------
 
-function TopBar({ state, now }: { state: State; now: () => number }) {
-  // Noite e dia têm a vela gigante no quadro; nas outras fases, o relógio fica aqui.
-  const candle = !state.over && (state.phase === 'night' || state.phase === 'day')
+function TopBar({ state, toMidnight, revealed }: { state: State; toMidnight: number; revealed: boolean }) {
+  const last = !state.over && state.round >= state.totalRounds
+  const votesLeft = state.totalRounds - state.round + (state.phase === 'verdict' ? 0 : 1)
+  // No rufar, o placar ainda não pode contar o resultado.
+  const left = state.crashersLeft + (!revealed && state.verdict?.role === 'crasher' ? 1 : 0)
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 3, flexWrap: 'wrap' }}>
-      <Typography
-        sx={{ fontFamily: 'var(--font-numeric)', fontSize: 'clamp(1.8rem, 2.4vw, 2.6rem)', color: 'var(--text-secondary)', letterSpacing: '0.12em' }}
-      >
-        {phaseLabel(state)}
-      </Typography>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-        {state.phase !== 'roles' && <TownCount state={state} />}
-        {!state.over && !candle && (
-          <Countdown deadline={state.deadline} now={now} graceMs={graceFor(state)} urgent={state.phase === 'vote'} />
-        )}
+    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2.5 }}>
+        <Box
+          sx={{
+            px: 2,
+            borderRadius: 2,
+            background: '#0a0c24',
+            border: `3px solid ${last ? VIRADA_COLORS.coral : VIRADA_COLORS.gold}`,
+            fontFamily: 'var(--font-numeric)',
+            fontSize: 'clamp(3rem, 4.2vw, 5rem)',
+            lineHeight: 1.05,
+            letterSpacing: '0.05em',
+            color: last ? VIRADA_COLORS.coral : VIRADA_COLORS.gold,
+            textShadow: `0 0 20px ${withAlpha(last ? VIRADA_COLORS.coral : VIRADA_COLORS.gold, 0.7)}`,
+            fontVariantNumeric: 'tabular-nums',
+          }}
+        >
+          {clockText(toMidnight)}
+        </Box>
+        <Box sx={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: BIG, lineHeight: 1 }}>{phaseLabel(state)}</Box>
       </Box>
+      <Hours state={state} revealed={revealed} />
+      {!state.over && (
+        <Box sx={{ px: 2, py: 0.5, borderRadius: 3, background: PANEL, textAlign: 'right', fontSize: TEXT, fontWeight: 800, lineHeight: 1.2, whiteSpace: 'nowrap' }}>
+          <Box sx={{ color: ROLE_INFO.crasher.color }}>
+            🕶️ {left} {left === 1 ? 'penetra' : 'penetras'}
+          </Box>
+          <Box sx={{ color: VIRADA_COLORS.champagne }}>
+            {votesLeft === 0 ? '🗳️ acabou o tempo' : votesLeft === 1 ? '🗳️ última votação' : `🗳️ ${votesLeft} votações`}
+          </Box>
+        </Box>
+      )}
     </Box>
   )
 }
 
-function TownCount({ state }: { state: State }) {
-  const snowmen = state.roster.length - state.alive.length
-  const atLarge = killersAtLarge(state)
-  const killers = atLarge === null ? `🧝 ${roleCounts(state.roster.length).killer} no começo` : `🧝 ${atLarge} à solta`
+/** A trilha das horas: o que deu em cada uma, até os fogos da meia-noite. */
+function Hours({ state, revealed }: { state: State; revealed: boolean }) {
   return (
-    <Typography sx={{ fontSize: TEXT, fontWeight: 700, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
-      🏡 {state.alive.length} na vila
-      {snowmen > 0 ? ` · ⛄ ${snowmen}` : ''}
-      {!state.over ? ` · ${killers}` : ''}
-    </Typography>
-  )
-}
-
-function Countdown({ deadline, now, graceMs, urgent }: { deadline: number | null; now: () => number; graceMs: number; urgent: boolean }) {
-  const { seconds } = useCountdown(deadline, now, graceMs)
-  if (seconds === null) return null
-  const hurry = urgent && seconds <= 5
-  return (
-    <Box
-      className={hurry ? 'animate-urgent' : undefined}
-      sx={{
-        width: 'clamp(110px, 9vw, 150px)',
-        height: 'clamp(110px, 9vw, 150px)',
-        borderRadius: '50%',
-        display: 'grid',
-        placeItems: 'center',
-        border: `6px solid ${hurry ? SPOOKY_COLORS.blood : ACCENT.main}`,
-        boxShadow: `0 0 30px ${hurry ? 'rgba(224, 33, 58, 0.55)' : ACCENT.glow}`,
-        background: 'var(--bg-veil-strong, rgba(10, 6, 18, 0.82))',
-        flexShrink: 0,
-      }}
-    >
-      <Typography sx={{ fontFamily: 'var(--font-numeric)', fontSize: 'clamp(3.4rem, 4.6vw, 5rem)', lineHeight: 1 }}>{seconds}</Typography>
-    </Box>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Peças
-// ---------------------------------------------------------------------------
-
-/** Quem virou boneco de neve fica clarinho e com ⛄ (sem o 👻 do kit). */
-function SnowBadge({ name, trailing, acted = false, offline = false }: { name: string; trailing: string; acted?: boolean; offline?: boolean }) {
-  return (
-    <Box component="span" sx={{ display: 'inline-flex', opacity: 0.72, filter: 'saturate(0.35) brightness(1.1)' }}>
-      <PlayerBadge name={name} acted={acted} offline={offline} size="lg" color={XMAS_COLORS.ice} trailing={trailing} />
-    </Box>
-  )
-}
-
-function BadgeRow({
-  ids,
-  players,
-  acted,
-  snow = false,
-  center = false,
-}: {
-  ids: number[]
-  players: HPlayer[]
-  acted: Set<number>
-  snow?: boolean
-  center?: boolean
-}) {
-  return (
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, justifyContent: center ? 'center' : 'flex-start' }}>
-      {ids.map((id) => {
-        const player = players.find((candidate) => candidate.id === id)
-        const offline = player ? !player.online : false
-        return snow ? (
-          <SnowBadge key={id} name={nameOf(players, id)} acted={acted.has(id)} offline={offline} trailing="⛄" />
-        ) : (
-          <PlayerBadge key={id} name={nameOf(players, id)} acted={acted.has(id)} offline={offline} size="lg" />
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+      {Array.from({ length: state.totalRounds }, (_, index) => {
+        const round = index + 1
+        const entry = state.log.find((item) => item.round === round)
+        const voted = state.ballots.some((ballot) => ballot.round === round) && (round < state.round || revealed)
+        const mark = voted && entry ? (entry.caught ? '🎯' : entry.out === null ? '🤷' : '🙈') : ''
+        const current = round === state.round && !state.over
+        return (
+          <Box
+            key={round}
+            sx={{
+              minWidth: 84,
+              px: 1.25,
+              py: 0.5,
+              textAlign: 'center',
+              borderRadius: 2,
+              fontFamily: 'var(--font-numeric)',
+              fontSize: 'clamp(1.7rem, 2.1vw, 2.4rem)',
+              lineHeight: 1.15,
+              background: current ? VIRADA_COLORS.gold : 'rgba(8, 10, 36, 0.7)',
+              color: current ? '#1b1440' : 'var(--text-secondary)',
+              border: `2px solid ${withAlpha(VIRADA_COLORS.gold, current ? 1 : 0.35)}`,
+              opacity: round > state.round ? 0.65 : 1,
+            }}
+          >
+            {hourOf(state, round)}h{mark && ` ${mark}`}
+          </Box>
         )
       })}
-    </Box>
-  )
-}
-
-/** Palco com a vila nevada atrás (noite, manhã ou a abertura). */
-function Stage({ mode, children }: { mode: 'night' | 'morning' | 'day'; children: ReactNode }) {
-  return (
-    <Box
-      sx={{
-        flex: 1,
-        position: 'relative',
-        overflow: 'hidden',
-        borderRadius: 'var(--radius-xl)',
-        border: `3px solid ${mode === 'night' ? 'rgba(127, 216, 255, 0.3)' : 'rgba(245, 194, 66, 0.4)'}`,
-        boxShadow: mode === 'night' ? '0 0 40px rgba(127, 216, 255, 0.15)' : '0 0 50px rgba(255, 179, 107, 0.25)',
-        textShadow: '0 2px 10px rgba(0, 0, 0, 0.85)',
-      }}
-    >
-      <VillageScene mode={mode} />
-      <Box sx={{ position: 'relative', zIndex: 1, height: '100%', display: 'flex', flexDirection: 'column' }}>{children}</Box>
-    </Box>
-  )
-}
-
-function Banner({ icon, title, text, color }: { icon: string; title: string; text: string; color: string }) {
-  return (
-    <Box
-      className="animate-pop-in"
-      sx={{
-        textAlign: 'center',
-        p: { xs: 3, md: 4 },
-        borderRadius: 'var(--radius-xl)',
-        border: `3px solid ${withAlpha(color, 0.7)}`,
-        background: 'var(--bg-veil-strong, rgba(10, 6, 18, 0.82))',
-        boxShadow: `0 0 50px ${withAlpha(color, 0.3)}`,
-        maxWidth: 860,
-      }}
-    >
-      <Box aria-hidden className="hw-float" sx={{ fontSize: 'clamp(5rem, 8vw, 8rem)', lineHeight: 1 }}>
-        {icon}
+      <Box className="cd-glow" sx={{ fontSize: 'clamp(2.2rem, 2.8vw, 3.2rem)', lineHeight: 1 }}>
+        🎆
       </Box>
-      <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(4rem, 5.4vw, 5.8rem)', color, lineHeight: 1.05, mt: 1 }}>
-        {title}
-      </Typography>
-      <Typography sx={{ fontSize: TEXT, color: 'var(--text-secondary)', mt: 1 }}>{text}</Typography>
     </Box>
   )
 }
 
-function SectionTitle({ children }: { children: ReactNode }) {
+/** Cronômetro redondo que esvazia. */
+function Timer({ state, now, size = 170 }: { state: State; now: () => number; size?: number }) {
+  const grace = graceFor(state)
+  const { ms, seconds } = useCountdown(state.deadline, now, grace)
+  if (ms === null || seconds === null) return null
+  const total = (state.deadline ?? 0) - grace - state.since
+  const hurry = seconds <= (state.phase === 'day' ? 10 : 5)
+  const color = hurry ? VIRADA_COLORS.coral : VIRADA_COLORS.cyan
+  const round = 2 * Math.PI * 44
   return (
-    <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(4rem, 4.6vw, 5rem)', color: ACCENT.light, lineHeight: 1, mb: 2 }}>
-      {children}
-    </Typography>
+    <Box className={hurry && seconds > 0 ? 'cd-urgent' : undefined} sx={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
+      <svg viewBox="0 0 100 100" width={size} height={size} aria-hidden>
+        <circle cx="50" cy="50" r="47" fill={PANEL} />
+        <circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth="6" />
+        <circle cx="50" cy="50" r="44" fill="none" stroke={color} strokeWidth="6" strokeLinecap="round" strokeDasharray={round} strokeDashoffset={round * (1 - Math.min(1, ms / Math.max(1, total)))} transform="rotate(-90 50 50)" />
+      </svg>
+      <Box sx={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontFamily: 'var(--font-numeric)', fontSize: size * 0.5, lineHeight: 1, color, fontVariantNumeric: 'tabular-nums' }}>
+        {seconds}
+      </Box>
+    </Box>
   )
 }
 
-/** Quem já saiu do jogo (⛄ virou boneco de neve, 🛷 foi pro Polo Norte), com o papel quando revelado. */
-function Graveyard({ state, players }: Board) {
-  if (!state.graveyard.length) return null
+// ---------------------------------------------------------------------------
+// A festa: sofá, pista de dança e portão
+// ---------------------------------------------------------------------------
+
+function Party({ state, players, revealed }: Board & { revealed: boolean }) {
+  const { phase } = state
+  // Até o rufar acabar, quem foi votado continua na pista.
+  const pending = phase === 'verdict' && !revealed ? (state.verdict?.out ?? null) : null
+  const awake = state.roster.filter((id) => state.awake.includes(id) || id === pending)
+  const asleep = state.out.filter((entry) => entry.how === 'sleep')
+  const kicked = state.out.filter((entry) => entry.how === 'vote' && entry.id !== pending)
+  const acted = new Set(state.acted)
+  const voting = phase === 'vote' || phase === 'runoff'
+  const clue = clueOf(state)
+  const compact = awake.length > 7
+  const size = awake.length > 14 ? 116 : awake.length > 10 ? 124 : awake.length > 6 ? 134 : 156
+  const online = (id: number) => players.find((player) => player.id === id)?.online ?? false
+  const bubble = (id: number) => (phase === 'day' && state.murmurs[String(id)] !== undefined ? `“${nameOf(players, state.murmurs[String(id)])}…”` : undefined)
+  const glowFor = (id: number) => {
+    if (phase === 'morning' && state.news?.id === id) return VIRADA_COLORS.gold
+    if ((phase === 'clue' || phase === 'day') && clue?.ids.includes(id)) return clueColor(clue)
+    if (phase === 'runoff' && state.tied.includes(id)) return VIRADA_COLORS.coral
+    if (phase === 'verdict' && revealed && state.verdict?.out === id) return state.verdict.role === 'crasher' ? ROLE_INFO.crasher.color : VIRADA_COLORS.champagne
+    return undefined
+  }
+  const sideSize = (count: number, width: number) => Math.min(118, Math.floor(width / Math.max(2, count)))
   return (
-    <Box>
-      <Typography sx={{ fontSize: SMALL, color: 'var(--text-muted)', mb: 1 }}>⛄ Fora da brincadeira</Typography>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5 }}>
-        {state.graveyard.map((grave) => (
-          <SnowBadge
-            key={grave.id}
-            name={nameOf(players, grave.id)}
-            trailing={`${grave.how === 'vote' ? '🛷' : '⛄'} ${grave.role ? ROLE_INFO[grave.role].icon : '❔'}`}
+    <Box sx={{ display: 'grid', gridTemplateColumns: '23% 1fr 19%', gap: 2, alignItems: 'end' }}>
+      <Box sx={{ position: 'relative', height: 190 }}>
+        <Sofa />
+        <Box sx={{ position: 'absolute', left: '9%', right: '9%', bottom: 26, display: 'flex', justifyContent: 'center', alignItems: 'flex-end' }}>
+          {asleep.map(({ id }) => (
+            <Guest key={id} id={id} name={nameOf(players, id)} size={sideSize(asleep.length, 345)} mood="sleep" done={acted.has(id)} offline={!online(id)} glow={glowFor(id)} bubble={bubble(id)} />
+          ))}
+        </Box>
+      </Box>
+
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'flex-end', columnGap: awake.length > 10 ? 0.5 : 1.5, rowGap: 1.5, maxWidth: Math.ceil(awake.length / (compact ? 2 : 1)) * (size + 14) + 10, mx: 'auto' }}>
+        {awake.map((id) => (
+          <Guest
+            key={id}
+            id={id}
+            name={nameOf(players, id)}
+            size={size}
+            mood={phase === 'night' || voting || phase === 'verdict' ? 'still' : 'dance'}
+            phone={phase === 'night'}
+            done={acted.has(id)}
+            offline={!online(id)}
+            glow={glowFor(id)}
+            faded={phase === 'runoff' && !state.tied.includes(id)}
           />
         ))}
       </Box>
+
+      <Box sx={{ position: 'relative', height: 250, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+        <Box sx={{ position: 'relative', zIndex: 2, display: 'flex', flexWrap: 'wrap-reverse', justifyContent: 'center', alignItems: 'flex-end', gap: 0.5, pb: 1.5 }}>
+          {kicked.map(({ id, role }) => (
+            <Guest key={id} id={id} name={nameOf(players, id)} size={kicked.length > 2 ? 104 : 124} mood="still" done={acted.has(id)} offline={!online(id)} glow={glowFor(id) ?? (role === 'crasher' ? ROLE_INFO.crasher.color : undefined)} bubble={bubble(id)} />
+          ))}
+        </Box>
+        <GateBars />
+      </Box>
     </Box>
   )
 }
 
 // ---------------------------------------------------------------------------
-// Papéis
+// Os recados de cada fase
 // ---------------------------------------------------------------------------
 
-function RolesBoard({ state, players }: Board) {
-  const counts = roleCounts(state.roster.length)
-  return (
-    <Stage mode="night">
-      <Box
-        className="animate-pop-in"
-        sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: { xs: 3, md: 4 }, textAlign: 'center', p: { xs: 2, md: 4 } }}
-      >
-        <HauntedTitle size="clamp(4.5rem, 9vw, 9.5rem)" color={XMAS_COLORS.snow} glow={ACCENT.main}>
-          🎄 Vila Dorme 🧝
-        </HauntedTitle>
-        <Typography sx={{ fontSize: 'clamp(2.2rem, 3.4vw, 3.8rem)', fontWeight: 800, lineHeight: 1.15 }}>
-          🎁 Abram o presente no celular — e escondam a tela!
-        </Typography>
-        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', justifyContent: 'center' }}>
-          {ROLE_ORDER.filter((role) => counts[role] > 0).map((role, index) => (
-            <RoleChip key={role} role={role} count={counts[role]} delay={index * 150} />
-          ))}
-        </Box>
-        <Typography sx={{ fontSize: TEXT, color: 'var(--text-secondary)', maxWidth: 1300 }}>
-          Duendes travessos querem transformar a vila em bonecos de neve ⛄ De noite, <b>todo mundo</b> mexe no celular ao
-          mesmo tempo — ninguém fecha o olho!
-        </Typography>
-        <Box>
-          <Typography sx={{ fontSize: TEXT, color: ACCENT.light, fontWeight: 700, mb: 1.5 }}>
-            {state.acted.length}/{state.roster.length} já abriram o presente
-          </Typography>
-          <BadgeRow ids={state.roster} players={players} acted={new Set(state.acted)} center />
-        </Box>
-      </Box>
-    </Stage>
-  )
-}
-
-function RoleChip({ role, count, delay }: { role: Role; count: number; delay: number }) {
-  const info = ROLE_INFO[role]
+function Panel({ color = VIRADA_COLORS.gold, children, wide = false }: { color?: string; children: ReactNode; wide?: boolean }) {
   return (
     <Box
-      className="stagger-in"
-      style={{ animationDelay: `${delay}ms` }}
+      className="cd-drop"
       sx={{
+        width: wide ? '100%' : 'auto',
+        maxWidth: '100%',
+        px: 4,
+        py: 2.5,
+        borderRadius: 5,
+        background: PANEL,
+        border: `4px solid ${withAlpha(color, 0.85)}`,
+        boxShadow: `0 0 50px ${withAlpha(color, 0.3)}`,
         display: 'flex',
         alignItems: 'center',
-        gap: 1.5,
-        px: 3,
-        py: 1.5,
-        borderRadius: 'var(--radius-full)',
-        border: `3px solid ${withAlpha(info.color, 0.8)}`,
-        background: withAlpha(info.color, 0.14),
-        boxShadow: `0 0 24px ${withAlpha(info.color, 0.3)}`,
+        justifyContent: 'center',
+        gap: 4,
       }}
     >
-      <Box component="span" aria-hidden sx={{ fontSize: 'clamp(2.4rem, 3.4vw, 3.6rem)', lineHeight: 1 }}>
-        {info.icon}
-      </Box>
-      <Typography sx={{ fontSize: 'clamp(2rem, 2.8vw, 3rem)', fontWeight: 800 }}>
-        {count > 1 ? `${count} ${info.plural}` : `1 ${info.name}`}
-      </Typography>
+      {children}
     </Box>
   )
 }
 
-// ---------------------------------------------------------------------------
-// Noite
-// ---------------------------------------------------------------------------
+function Title({ children, color = VIRADA_COLORS.white, size = HUGE }: { children: ReactNode; color?: string; size?: string }) {
+  return <Box sx={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: size, lineHeight: 1.05, color, overflowWrap: 'anywhere' }}>{children}</Box>
+}
 
-function NightBoard({ state, players, now }: Board & { now: () => number }) {
-  const acted = new Set(state.acted)
-  const snowmen = snowmenOf(state)
+function Line({ children, color = 'var(--text-primary)' }: { children: ReactNode; color?: string }) {
+  return <Box sx={{ fontSize: TEXT, fontWeight: 700, lineHeight: 1.25, color }}>{children}</Box>
+}
+
+function RolesPanel({ state, now }: { state: State; now: () => number }) {
+  const counts = roleCounts(state.roster.length)
   return (
-    <Stage mode="night">
-      <Box
-        sx={{
-          flex: 1,
-          display: 'grid',
-          gridTemplateColumns: { xs: '1fr', lg: '1fr auto' },
-          gap: { xs: 3, lg: 6 },
-          alignItems: 'center',
-          p: { xs: 2, md: 4 },
-        }}
-      >
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
-            <Box
-              aria-hidden
-              className="hw-float"
-              sx={{ fontSize: 'clamp(5rem, 8vw, 8.5rem)', lineHeight: 1, filter: 'drop-shadow(0 0 30px rgba(254, 243, 199, 0.55))' }}
-            >
-              🌙
+    <Panel>
+      <Box sx={{ textAlign: 'center' }}>
+        <Title color={VIRADA_COLORS.gold}>Peguem o papel no celular!</Title>
+        <Box sx={{ display: 'flex', gap: 1.5, justifyContent: 'center', flexWrap: 'wrap', my: 2 }}>
+          {ROLE_ORDER.filter((role) => counts[role] > 0).map((role, index) => (
+            <Box key={role} className="cd-pop" style={{ animationDelay: `${300 + index * 180}ms` }}>
+              <RoleChip role={role} count={counts[role]} />
             </Box>
-            <Box sx={{ minWidth: 0 }}>
-              <HauntedTitle align="left" size={TITLE} color={SPOOKY_COLORS.moon} glow={XMAS_COLORS.ice}>
-                A vila dorme…
-              </HauntedTitle>
-              <Typography sx={{ fontSize: 'clamp(2rem, 2.8vw, 3rem)', fontWeight: 700, color: 'var(--text-secondary)', lineHeight: 1.2 }}>
-                …mas ninguém fecha o olho 👀 Todo mundo no celular!
-              </Typography>
+          ))}
+        </Box>
+        <Line>Os penetras querem todo mundo dormindo. Achem eles antes da meia-noite!</Line>
+        <Line color={meta.accent.light}>
+          {state.acted.length} de {state.roster.length} já olharam
+        </Line>
+      </Box>
+      <Timer state={state} now={now} />
+    </Panel>
+  )
+}
+
+function RoleChip({ role, count }: { role: Role; count?: number }) {
+  const info = ROLE_INFO[role]
+  return (
+    <Box component="span" sx={{ display: 'inline-block', px: 2, py: 0.5, borderRadius: 99, fontSize: TEXT, fontWeight: 800, color: info.color, background: withAlpha(info.color, 0.14), border: `3px solid ${withAlpha(info.color, 0.7)}`, whiteSpace: 'nowrap' }}>
+      {count !== undefined && `${count}× `}
+      {info.icon} {info.name}
+    </Box>
+  )
+}
+
+function NightPanel({ state, now }: { state: State; now: () => number }) {
+  return (
+    <Panel color={meta.accent.main}>
+      <Box sx={{ textAlign: 'center' }}>
+        <Title color={meta.accent.light}>{state.round >= state.totalRounds ? 'Último apagão!' : 'Caiu a luz!'}</Title>
+        <Line>Todo mundo toca em um nome no celular</Line>
+        <Line color={VIRADA_COLORS.green}>
+          {state.acted.length} de {state.roster.length} já tocaram
+        </Line>
+      </Box>
+      <Timer state={state} now={now} size={200} />
+    </Panel>
+  )
+}
+
+function MorningPanel({ state, players }: Board) {
+  const news = state.news
+  if (!news) return null
+  if (news.kind !== 'slept' && news.kind !== 'scare') {
+    return (
+      <Panel color={VIRADA_COLORS.green}>
+        <Box sx={{ textAlign: 'center' }}>
+          <Title color={VIRADA_COLORS.green}>
+            {news.kind === 'saved' ? '☕ ' : ''}
+            {NEWS_TITLE[news.kind]}
+          </Title>
+          <Line>{NEWS_TEXT[news.kind]}</Line>
+        </Box>
+      </Panel>
+    )
+  }
+  const slept = news.kind === 'slept'
+  const role = state.out.find((entry) => entry.id === news.id)?.role
+  const color = slept ? VIRADA_COLORS.violet : VIRADA_COLORS.gold
+  return (
+    <Panel color={color}>
+      <Guest id={news.id ?? 0} name={nameOf(players, news.id)} size={230} mood={slept ? 'sleep' : 'still'} glow={color} />
+      <Box>
+        <Title color={slept ? '#cdb8ff' : VIRADA_COLORS.gold}>{NEWS_TITLE[news.kind]}</Title>
+        <Line>{lineOf(slept ? SLEEP_HOW : SCARE_HOW, news.flavor)}</Line>
+        {slept ? (
+          <>
+            <Line>{lineOf(SLEEP_PRANK, Math.floor(news.flavor / SLEEP_HOW.length))}</Line>
+            {role && <Box sx={{ mt: 1.5, fontSize: TEXT, fontWeight: 800, color: ROLE_INFO[role].color }}>{ROLE_INFO[role].icon} {ROLE_INFO[role].was}</Box>}
+          </>
+        ) : (
+          <Box sx={{ mt: 1.5, fontSize: TEXT, fontWeight: 800, color: VIRADA_COLORS.green }}>✅ Penetra não derruba penetra: não é penetra!</Box>
+        )}
+      </Box>
+    </Panel>
+  )
+}
+
+function clueColor(clue: Clue): string {
+  if (clue.kind === 'clean' || (clue.kind === 'votes' && clue.count === 0)) return VIRADA_COLORS.green
+  return clue.kind === 'same' ? VIRADA_COLORS.cyan : VIRADA_COLORS.pink
+}
+
+/** A pista: historinha, os rostos e a regra. `big` = a tela só dela. */
+function ClueCard({ clue, players, big = false }: { clue: Clue; players: HPlayer[]; big?: boolean }) {
+  const color = clueColor(clue)
+  const story = clueStory(clue)
+  const size = big ? (clue.ids.length > 4 ? 170 : 200) : clue.ids.length > 4 ? 118 : 138
+  return (
+    <Box sx={{ textAlign: 'center', minWidth: 0 }}>
+      <Box sx={{ fontSize: big ? BIG : TEXT, fontWeight: 800, lineHeight: 1.15, color: VIRADA_COLORS.champagne }}>
+        {story.icon} {story.title}
+      </Box>
+      <Box sx={{ display: 'flex', justifyContent: 'center', gap: big ? 2 : 1, my: big ? 2 : 1 }}>
+        {clue.ids.map((id, index) => (
+          <Box key={id} className="cd-pop" style={{ animationDelay: `${200 + index * 160}ms` }}>
+            <Face id={id} name={nameOf(players, id)} size={size} color={color} />
+          </Box>
+        ))}
+      </Box>
+      <Title color={color} size={big ? 'clamp(3rem, 4.6vw, 5.6rem)' : BIG}>
+        {clueRule(clue, players)}
+      </Title>
+    </Box>
+  )
+}
+
+/** Só o rosto e o nome (cartões de pista e de voto). */
+function Face({ id, name, size, color }: { id: number; name: string; size: number; color: string }) {
+  return (
+    <Box sx={{ height: size * 0.66 + 44, overflow: 'visible' }}>
+      <Guest id={id} name={name} size={size} mood="face" glow={color} />
+    </Box>
+  )
+}
+
+function CluePanel({ state, players }: Board) {
+  const clue = clueOf(state)
+  if (!clue) return null
+  return (
+    <Panel color={clueColor(clue)}>
+      <Box>
+        <ClueCard clue={clue} players={players} big />
+        {clue.dream !== null && <Box sx={{ textAlign: 'center' }}><Line color="#cdb8ff">💤 Os sonâmbulos pediram uma pista sobre {nameOf(players, clue.dream)}</Line></Box>}
+      </Box>
+    </Panel>
+  )
+}
+
+function DayPanel({ state, players, now }: Board & { now: () => number }) {
+  const clue = clueOf(state)
+  const older = state.clues.filter((entry) => entry !== clue).slice(-2).reverse()
+  return (
+    <Box sx={{ width: '100%', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 31%', gap: 2, alignItems: 'stretch' }}>
+      <Panel color={clue ? clueColor(clue) : VIRADA_COLORS.coral} wide>
+        {clue ? (
+          <ClueCard clue={clue} players={players} />
+        ) : (
+          <Box sx={{ textAlign: 'center' }}>
+            <Title color={VIRADA_COLORS.coral}>Sem pista agora!</Title>
+            <Line>É no olho no olho. Quem está rindo de nervoso?</Line>
+          </Box>
+        )}
+      </Panel>
+      <Panel color={VIRADA_COLORS.cyan} wide>
+        <Box sx={{ minWidth: 0, width: '100%' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Timer state={state} now={now} size={140} />
+            <Box>
+              <Title size="clamp(2.2rem, 2.9vw, 3.4rem)">Conversem!</Title>
+              <Line color={VIRADA_COLORS.green}>
+                ✓ {state.acted.length} de {state.awake.length} prontos
+              </Line>
             </Box>
           </Box>
-          {state.round >= MAX_ROUNDS && (
-            <Typography sx={{ fontSize: TEXT, fontWeight: 800, color: SPOOKY_COLORS.blood }}>
-              ⚠️ Última noite antes do Natal: amanhã é a última chance da vila!
-            </Typography>
-          )}
-          <Typography
-            sx={{ fontFamily: 'var(--font-numeric)', fontSize: 'clamp(2.8rem, 4vw, 4.4rem)', color: ACCENT.light, letterSpacing: '0.06em', lineHeight: 1 }}
-          >
-            {aliveActed(state)}/{state.alive.length} já agiram
-          </Typography>
-          <BadgeRow ids={state.alive} players={players} acted={acted} />
-          {snowmen.length > 0 && (
-            <Box>
-              <Typography sx={{ fontSize: SMALL, color: 'var(--text-secondary)', mb: 1 }}>⛄ Bonecos de neve mirando a bola de neve ❄️</Typography>
-              <BadgeRow ids={snowmen} players={players} acted={acted} snow />
+          {state.buzz && (
+            <Box sx={{ mt: 1 }}>
+              <Line color={VIRADA_COLORS.champagne}>
+                🤫 Mais cochichado no escuro: <b>{nameOf(players, state.buzz.id)}</b>
+              </Line>
             </Box>
           )}
-        </Box>
-        <Box sx={{ justifySelf: 'center' }}>
-          <CandleTimer
-            deadline={state.deadline === null ? null : state.deadline - GRACE_MS}
-            total={NIGHT_SECONDS * 1000}
-            now={now}
-            size={320}
-            label="até o amanhecer"
-          />
-        </Box>
-      </Box>
-    </Stage>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Manhã
-// ---------------------------------------------------------------------------
-
-function MorningBoard({ state, players, clock }: Board & { clock: number }) {
-  const news = state.news
-  if (!news) return null
-  const dead = news.killed
-  const role = news.role ? ROLE_INFO[news.role] : null
-  return (
-    <Stage mode="morning">
-      <Box
-        sx={{ flex: 1, display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1.05fr 1fr' }, gap: { xs: 3, lg: 5 }, alignItems: 'center', p: { xs: 2, md: 3 } }}
-      >
-        <BigReveal
-          open={dead !== null && clock < state.since + DEATH_REVEAL_MS}
-          icon="⛄"
-          tone="witch"
-          sound={null}
-          title={`${nameOf(players, dead)} virou boneco de neve!`}
-          subtitle={role ? `${role.icon} ${role.was}` : 'amanheceu congelado no jardim'}
-        />
-        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, textAlign: 'center' }}>
-          <HauntedTitle size={TITLE} color={SPOOKY_COLORS.candle}>
-            ☀️ Bom dia, vila!
-          </HauntedTitle>
-          {dead !== null ? (
-            <SnowmanPlaque
-              name={nameOf(players, dead)}
-              epitaph={`“${news.epitaph}”`}
-              footer={role ? `${role.icon} ${role.name}` : 'papel: segredo 🤫'}
-            />
-          ) : news.saved ? (
-            <Banner icon="😇" title="O anjo salvou alguém!" text="Os duendes atacaram, mas ninguém virou boneco de neve." color={ROLE_INFO.angel.color} />
-          ) : (
-            <Banner icon="😴" title="Noite tranquila…" text="Ninguém virou boneco de neve. Tranquilo até demais." color={SPOOKY_COLORS.moon} />
-          )}
-        </Box>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5, minWidth: 0 }}>
-          {news.notes.map((note, index) => (
-            <NoteCard key={`${index}-${note}`} text={note} index={index} />
+          {older.map((entry) => (
+            <Box key={entry.round} sx={{ mt: 1, fontSize: 'clamp(1.4rem, 1.6vw, 1.9rem)', lineHeight: 1.2, fontWeight: 700, color: 'var(--text-secondary)' }}>
+              {hourOf(state, entry.round)}h · {namesOf(players, entry.ids)}: <span style={{ color: clueColor(entry) }}>{clueRule(entry, players).toLocaleLowerCase('pt-BR')}</span>
+            </Box>
           ))}
-          {news.haunts.length > 0 && (
-            <Box className="stagger-in" style={{ animationDelay: '900ms' }}>
-              <Typography sx={{ fontSize: TEXT, fontWeight: 800, color: XMAS_COLORS.ice }}>❄️ Os bonecos de neve jogaram bola de neve em:</Typography>
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, mt: 1 }}>
-                {news.haunts.map((haunt) => (
-                  <PlayerBadge
-                    key={haunt.id}
-                    name={nameOf(players, haunt.id)}
-                    size="lg"
-                    highlight
-                    color={XMAS_COLORS.ice}
-                    trailing={haunt.count > 1 ? `❄️×${haunt.count}` : '❄️'}
-                  />
-                ))}
-              </Box>
-            </Box>
-          )}
-          <Typography sx={{ fontSize: TEXT, color: 'var(--text-secondary)' }}>
-            📨{' '}
-            {news.letters === 0
-              ? 'Nenhum recado chegou aos duendes.'
-              : `${plural(news.letters, 'recado anônimo chegou', 'recados anônimos chegaram')} aos duendes.`}
-          </Typography>
-          <Graveyard state={state} players={players} />
         </Box>
-      </Box>
-    </Stage>
-  )
-}
-
-/** Cartãozinho do duende, de Natal, com borda de bengala doce. */
-function NoteCard({ text, index }: { text: string; index: number }) {
-  return (
-    <Box className="stagger-in" style={{ animationDelay: `${600 + index * 450}ms` }}>
-      <Box
-        sx={{
-          p: 2.5,
-          borderRadius: '14px',
-          border: '8px solid transparent',
-          background:
-            'linear-gradient(170deg, #fffaf0, #f3e6c8) padding-box, repeating-linear-gradient(45deg, #e8394a 0 14px, #ffffff 14px 28px) border-box',
-          color: '#1b2e4d',
-          textShadow: 'none',
-          transform: `rotate(${index % 2 ? 1.2 : -1.5}deg)`,
-          boxShadow: '0 12px 30px rgba(0, 0, 0, 0.5)',
-        }}
-      >
-        <Typography sx={{ fontFamily: CREEPY_FONT, fontWeight: 700, fontSize: 'clamp(1.8rem, 2.2vw, 2.4rem)', color: '#c21f33', lineHeight: 1 }}>
-          💌 Cartãozinho achado na neve
-        </Typography>
-        <Typography sx={{ fontSize: 'clamp(2.1rem, 2.9vw, 3.1rem)', fontWeight: 700, lineHeight: 1.15, mt: 1, wordBreak: 'break-word' }}>
-          “{text}”
-        </Typography>
-      </Box>
+      </Panel>
     </Box>
   )
 }
 
-// ---------------------------------------------------------------------------
-// Dia
-// ---------------------------------------------------------------------------
-
-function DayBoard({ state, players, now }: Board & { now: () => number }) {
+function VotePanel({ state, players, now }: Board & { now: () => number }) {
+  const runoff = state.phase === 'runoff'
   return (
-    <Box sx={{ flex: 1, display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr auto' }, gap: { xs: 3, lg: 6 }, alignItems: 'center' }}>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, minWidth: 0 }}>
-        <Box>
-          <HauntedTitle align="left" size={TITLE} color={SPOOKY_COLORS.candle}>
-            ☀️ Conversem!
-          </HauntedTitle>
-          <Typography sx={{ fontSize: 'clamp(2rem, 2.8vw, 3rem)', fontWeight: 700, color: 'var(--text-secondary)' }}>
-            Quem tem cara de duende travesso? Acusem, defendam, blefem.
-          </Typography>
-        </Box>
-        <LastNight state={state} players={players} />
-        {state.round >= MAX_ROUNDS && (
-          <Typography sx={{ fontSize: TEXT, fontWeight: 800, color: SPOOKY_COLORS.blood }}>
-            ⚠️ Última chance: sem duende pego hoje, eles fogem com os presentes!
-          </Typography>
-        )}
-        <Box>
-          <Typography sx={{ fontSize: TEXT, color: ACCENT.light, fontWeight: 700, mb: 1.5 }}>
-            ✋ {aliveActed(state)}/{state.alive.length} prontos para votar
-          </Typography>
-          <BadgeRow ids={state.alive} players={players} acted={new Set(state.acted)} />
-        </Box>
-        <Graveyard state={state} players={players} />
+    <Panel color={runoff ? VIRADA_COLORS.coral : VIRADA_COLORS.gold}>
+      <Box sx={{ textAlign: 'center' }}>
+        <Title color={runoff ? VIRADA_COLORS.coral : VIRADA_COLORS.gold}>{runoff ? 'Deu empate!' : 'Quem sai da festa?'}</Title>
+        <Line>{runoff ? `Votem de novo: ${namesOf(players, state.tied)}` : 'Votem no celular. O mais votado vai para o portão.'}</Line>
+        <Line color={VIRADA_COLORS.green}>
+          {state.acted.length} de {votersOf(state).length} já votaram
+        </Line>
       </Box>
-      <Box sx={{ justifySelf: 'center' }}>
-        <CandleTimer deadline={state.deadline} total={state.dayMs} now={now} size={320} label="até a votação" />
-      </Box>
-    </Box>
+      <Timer state={state} now={now} size={200} />
+    </Panel>
   )
 }
 
-/** O resumo da noite que passou, para quem chegou atrasado na conversa. */
-function LastNight({ state, players }: Board) {
-  const news = state.news
-  if (!news) return null
-  const what =
-    news.killed !== null
-      ? `⛄ ${nameOf(players, news.killed)} virou boneco de neve${news.role ? ` (${ROLE_INFO[news.role].icon} ${ROLE_INFO[news.role].name})` : ''}`
-      : news.saved
-        ? '😇 o anjo salvou alguém'
-        : '😴 ninguém virou boneco de neve'
-  return (
-    <Box sx={{ p: 2, borderRadius: 'var(--radius-lg)', background: 'rgba(255, 255, 255, 0.05)', borderLeft: `6px solid ${ACCENT.main}` }}>
-      <Typography sx={{ fontSize: TEXT, fontWeight: 700 }}>Esta noite: {what}</Typography>
-      {news.notes.map((note, index) => (
-        <Typography key={`${index}-${note}`} sx={{ fontSize: SMALL, color: 'var(--text-secondary)', fontStyle: 'italic', wordBreak: 'break-word' }}>
-          💌 “{note}”
-        </Typography>
-      ))}
-    </Box>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Votação
-// ---------------------------------------------------------------------------
-
-function VoteBoard({ state, players }: Board) {
-  // A mesma conta do motor: o 🎯 marca quem sairia se a votação fechasse agora.
-  const { tally: entries, out: leader, abstain } = voteOutcome(state.votes)
-  const abstainers = Object.keys(state.votes)
-    .filter((id) => state.votes[id] === null)
-    .map(Number)
-  const best = Math.max(entries[0]?.count ?? 0, abstain)
-  const acted = new Set(state.acted)
-  const waiting = state.alive.filter((id) => !acted.has(id))
-  return (
-    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <Box>
-        <HauntedTitle align="left" size={TITLE} color={ACCENT.main}>
-          🛷 Quem vai pro Polo Norte?
-        </HauntedTitle>
-        <Typography sx={{ fontSize: TEXT, color: 'var(--text-secondary)' }}>
-          Votem no celular · precisa de {MIN_VOTES} votos · empate: ninguém sai
-        </Typography>
-      </Box>
-      <Box sx={{ flex: 1, display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1.4fr 1fr' }, gap: 5, alignItems: 'start' }}>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          {entries.length === 0 && abstain === 0 ? (
-            <Typography sx={{ fontSize: 'clamp(2.4rem, 3.4vw, 3.6rem)', color: 'var(--text-muted)' }}>Ninguém votou ainda… ❄️</Typography>
-          ) : (
-            entries.slice(0, 6).map((entry) => (
-              <VoteRow key={entry.id} entry={entry} best={best} players={players} leading={entry.id === leader} />
-            ))
-          )}
-          {/* "Ninguém sai" concorre como um nome: se empatar ou vencer, ninguém sai. */}
-          {abstain > 0 && (
-            <VoteRow
-              entry={{ id: -1, count: abstain, voters: abstainers }}
-              label="🤷 Ninguém sai"
-              best={best}
-              players={players}
-              leading={false}
-            />
-          )}
-        </Box>
-        <Box>
-          <Typography sx={{ fontSize: TEXT, fontWeight: 700, mb: 1.5 }}>
-            {aliveActed(state)}/{state.alive.length} votaram{waiting.length ? ' · faltam:' : ' · todo mundo votou!'}
-          </Typography>
-          <BadgeRow ids={waiting} players={players} acted={acted} />
-        </Box>
-      </Box>
-    </Box>
-  )
-}
-
-function VoteRow({
-  entry,
-  best,
-  players,
-  leading,
-  label,
-}: {
-  entry: TallyEntry
-  best: number
-  players: HPlayer[]
-  leading: boolean
-  /** Rótulo no lugar do nome (a linha do "🤷 Ninguém sai"). */
-  label?: string
-}) {
-  return (
-    <Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-        <Typography
-          noWrap
-          sx={{ width: '34%', fontSize: TEXT, fontWeight: 800, color: leading ? ACCENT.main : label ? 'var(--text-secondary)' : 'var(--text-primary)' }}
-        >
-          {leading ? '🎯 ' : ''}
-          {label ?? nameOf(players, entry.id)}
-        </Typography>
-        <Box sx={{ flex: 1, height: 'clamp(28px, 3vw, 40px)', background: 'rgba(255, 255, 255, 0.06)', borderRadius: 2, overflow: 'hidden' }}>
-          <Box
-            sx={{
-              height: '100%',
-              width: `${(entry.count / Math.max(1, best)) * 100}%`,
-              background: leading ? `linear-gradient(90deg, ${ACCENT.main}, ${ACCENT.light})` : 'linear-gradient(90deg, #2c4a7a, #5f86b8)',
-              borderRadius: 2,
-              transition: 'width 400ms ease',
-            }}
-          />
-        </Box>
-        <Typography sx={{ fontFamily: 'var(--font-numeric)', fontSize: 'clamp(2.2rem, 3vw, 3.2rem)', minWidth: '1.6ch', textAlign: 'right' }}>
-          {entry.count}
-        </Typography>
-      </Box>
-      <Typography noWrap sx={{ pl: '34%', ml: 2, fontSize: SMALL, color: 'var(--text-muted)' }}>
-        ← {namesOf(players, entry.voters)}
-      </Typography>
-    </Box>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Veredito
-// ---------------------------------------------------------------------------
-
-function VerdictBoard({ state, players }: Board) {
+function VerdictPanel({ state, players, revealed }: Board & { revealed: boolean }) {
   const verdict = state.verdict
   if (!verdict) return null
-  const best = verdict.tally[0]?.count ?? 0
-  const out = verdict.out
-  const role = verdict.role
+  if (!revealed) {
+    return (
+      <Panel>
+        <Box sx={{ textAlign: 'center' }}>
+          {verdict.how === 'bottle' ? (
+            <Box className="cd-bottle" sx={{ fontSize: '9rem', lineHeight: 1 }}>🍾</Box>
+          ) : (
+            <Box className="cd-shake" sx={{ fontSize: '9rem', lineHeight: 1 }}>🗳️</Box>
+          )}
+          <Title size={BIG}>{verdict.how === 'bottle' ? 'A garrafa está girando…' : 'Contando os votos…'}</Title>
+        </Box>
+      </Panel>
+    )
+  }
+  if (verdict.out === null || !verdict.role) {
+    return (
+      <Panel color={VIRADA_COLORS.champagne}>
+        <Title>{VERDICT_HOW.none}</Title>
+      </Panel>
+    )
+  }
+  const caught = verdict.role === 'crasher'
+  const color = caught ? VIRADA_COLORS.green : VIRADA_COLORS.coral
   return (
-    <Box sx={{ flex: 1, display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1.2fr 1fr' }, gap: 5, alignItems: 'center' }}>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, minWidth: 0 }}>
-        <HauntedTitle align="left" size={TITLE} color={ACCENT.main}>
-          ⚖️ O veredito
-        </HauntedTitle>
-        {verdict.tally.length === 0 ? (
-          <Typography sx={{ fontSize: 'clamp(2.4rem, 3.4vw, 3.6rem)', color: 'var(--text-muted)' }}>Ninguém votou em ninguém…</Typography>
-        ) : (
-          verdict.tally.slice(0, 6).map((entry, index) => (
-            <Box key={entry.id} className="stagger-in" style={{ animationDelay: `${index * 160}ms` }} sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-              <Typography noWrap sx={{ width: '34%', fontSize: TEXT, fontWeight: 800, color: entry.id === out ? ACCENT.main : 'var(--text-primary)' }}>
-                {nameOf(players, entry.id)}
-              </Typography>
-              <Box sx={{ flex: 1, height: 'clamp(28px, 3vw, 40px)', background: 'rgba(255, 255, 255, 0.06)', borderRadius: 2, overflow: 'hidden' }}>
-                <Box
-                  sx={{
-                    height: '100%',
-                    width: `${(entry.count / Math.max(1, best)) * 100}%`,
-                    background: entry.id === out ? `linear-gradient(90deg, ${ACCENT.main}, ${ACCENT.light})` : 'linear-gradient(90deg, #2c4a7a, #5f86b8)',
-                    borderRadius: 2,
-                    transformOrigin: 'left',
-                    animation: 'cdGrow 900ms cubic-bezier(0.22, 1, 0.36, 1) both',
-                    animationDelay: `${index * 160}ms`,
-                    '@keyframes cdGrow': { from: { transform: 'scaleX(0)' }, to: { transform: 'scaleX(1)' } },
-                  }}
-                />
-              </Box>
-              <Typography sx={{ fontFamily: 'var(--font-numeric)', fontSize: 'clamp(2.2rem, 3vw, 3.2rem)', minWidth: '1.6ch', textAlign: 'right' }}>
-                {entry.count}
-              </Typography>
-            </Box>
-          ))
-        )}
-        {verdict.abstain > 0 && (
-          <Typography sx={{ fontSize: TEXT, color: 'var(--text-muted)' }}>🤷 {plural(verdict.abstain, 'voto', 'votos')} em “ninguém sai”</Typography>
+    <Panel color={color}>
+      <Face id={verdict.out} name={nameOf(players, verdict.out)} size={230} color={color} />
+      <Box sx={{ minWidth: 0 }}>
+        <Title color={color}>
+          {ROLE_INFO[verdict.role].icon} {ROLE_INFO[verdict.role].was}
+        </Title>
+        <Line>
+          {VERDICT_HOW[verdict.how]} {lineOf(caught ? KICKED_CRASHER : KICKED_GUEST, verdict.flavor)}
+        </Line>
+        {caught && caughtOf(state).length > 0 && (
+          <Line color={VIRADA_COLORS.champagne}>{state.crashersLeft === 0 ? 'Era o último!' : state.crashersLeft === 1 ? 'Falta 1 penetra.' : `Faltam ${state.crashersLeft} penetras.`}</Line>
         )}
       </Box>
-      {/* O resultado só sobe depois do rufar (o som chega junto). */}
-      <Box
-        sx={{
-          display: 'grid',
-          placeItems: 'center',
-          animation: `cdRise 900ms cubic-bezier(0.22, 1, 0.36, 1) ${SUSPENSE_MS}ms both`,
-          '@keyframes cdRise': { from: { opacity: 0, transform: 'translateY(60px) scale(0.9)' }, to: { opacity: 1, transform: 'none' } },
-        }}
-      >
-        {out !== null ? (
-          <SleighTicket name={nameOf(players, out)} caught={role === 'killer'}>
-            {role === null ? (
-              'papel: segredo 🤫'
-            ) : role === 'killer' ? (
-              <Box component="span" sx={{ color: '#1f7a43' }}>
-                🧝 ERA DUENDE TRAVESSO!
-              </Box>
-            ) : (
-              <Box component="span" sx={{ color: '#c21f33' }}>
-                {`${ROLE_INFO[role].icon} ${ROLE_INFO[role].was}… 😬`}
-              </Box>
-            )}
-          </SleighTicket>
-        ) : (
-          <Banner icon="🤷" title="Ninguém saiu" text={NOBODY_OUT[verdict.reason === 'out' ? 'few' : verdict.reason]} color={SPOOKY_COLORS.moon} />
-        )}
-      </Box>
+      <Tally entries={verdict.tally} players={players} />
+    </Panel>
+  )
+}
+
+/** Quem votou em quem: é assunto para a próxima conversa. */
+function Tally({ entries, players }: { entries: VoteEntry[]; players: HPlayer[] }) {
+  if (!entries.length) return null
+  return (
+    <Box sx={{ borderLeft: '3px solid rgba(255,255,255,0.2)', pl: 3, maxWidth: 760, minWidth: 0 }}>
+      {entries.slice(0, 4).map((entry) => (
+        <Box key={entry.id} sx={{ mb: 1 }}>
+          <Box sx={{ fontSize: TEXT, fontWeight: 800, lineHeight: 1.15 }}>
+            {nameOf(players, entry.id)} <span style={{ color: VIRADA_COLORS.gold }}>{votesText(entry.halves)}</span>
+          </Box>
+          <Box sx={{ fontSize: 'clamp(1.35rem, 1.5vw, 1.8rem)', fontWeight: 600, lineHeight: 1.15, color: 'var(--text-secondary)' }}>{namesOf(players, entry.voters)}</Box>
+        </Box>
+      ))}
     </Box>
   )
 }
@@ -855,229 +675,83 @@ function VerdictBoard({ state, players }: Board) {
 // Fim
 // ---------------------------------------------------------------------------
 
-function EndBoard({ state, players, clock, slots }: Board & { clock: number; slots: Slots }) {
-  const final = state.final
-  if (!final) return <EndedEarly state={state} players={players} slots={slots} />
-  const page = Math.floor(Math.max(0, clock - state.since) / END_PAGE_MS) % END_PAGES.length
+function EndBoard({ state, players, slots }: Board & { slots: HalloweenViewProps<State>['slots'] }) {
+  const { final } = state
+  const roles = revealedRoles(state, slots)
+  const info = final ? END_INFO[final.reason] : { icon: '👋', title: 'A festa acabou mais cedo', text: 'Olha quem era quem:' }
+  const color = final?.winner === 'party' ? VIRADA_COLORS.gold : final ? ROLE_INFO.crasher.color : VIRADA_COLORS.champagne
+  const order = [...state.roster].sort((a, b) => ROLE_ORDER.indexOf(roles[String(a)] ?? 'guest') - ROLE_ORDER.indexOf(roles[String(b)] ?? 'guest'))
   return (
-    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <WinnerBanner final={final} state={state} players={players} />
-      <Box key={page} className="animate-pop-in" sx={{ flex: 1 }}>
-        {page === 0 && <RolesReveal final={final} state={state} players={players} />}
-        {page === 1 && <TimelineBoard nights={final.nights} players={players} />}
-        {page === 2 && <FaroBoard final={final} players={players} />}
+    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2, justifyContent: 'space-between' }}>
+      <Box className="cd-drop" sx={{ textAlign: 'center' }}>
+        <Title color={color}>
+          {info.icon} {info.title}
+        </Title>
+        <Line>{info.text}</Line>
       </Box>
-      <Box sx={{ display: 'flex', gap: 4, justifyContent: 'center' }}>
-        {END_PAGES.map((label, index) => (
-          <Typography
-            key={label}
-            sx={{
-              fontSize: SMALL,
-              fontWeight: 800,
-              color: index === page ? ACCENT.main : 'var(--text-muted)',
-              borderBottom: `4px solid ${index === page ? ACCENT.main : 'transparent'}`,
-            }}
-          >
-            {label}
-          </Typography>
+
+      <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${order.length > 9 ? 5 : order.length > 6 ? 4 : 3}, minmax(0, 1fr))`, gap: 1.25 }}>
+        {order.map((id, index) => (
+          <Box key={id} className="cd-pop" style={{ animationDelay: `${600 + index * 130}ms` }}>
+            <Unmasked id={id} name={nameOf(players, id)} role={roles[String(id)] ?? null} />
+          </Box>
         ))}
       </Box>
-    </Box>
-  )
-}
 
-function WinnerBanner({ final, state, players }: Board & { final: Final }) {
-  const killersWon = final.winner === 'killers'
-  const killers = state.roster.filter((id) => final.roles[String(id)] === 'killer')
-  return (
-    <Box sx={{ textAlign: 'center' }}>
-      <HauntedTitle size="clamp(4rem, 7vw, 7.5rem)" color={killersWon ? SPOOKY_COLORS.blood : SPOOKY_COLORS.toxic}>
-        {killersWon ? '🧝 Os duendes travessos venceram!' : '🎄 A vila venceu! O Natal está salvo!'}
-      </HauntedTitle>
-      <Typography sx={{ fontSize: 'clamp(2rem, 2.8vw, 3rem)', fontWeight: 700, mt: 1 }}>
-        {END_SUBTITLE[final.reason]} · {killers.length > 1 ? 'Os duendes eram' : 'O duende era'}{' '}
-        <Box component="span" sx={{ color: SPOOKY_COLORS.blood }}>
-          {namesOf(players, killers)}
-        </Box>
-      </Typography>
-    </Box>
-  )
-}
-
-function RolesReveal({ final, state, players }: Board & { final: Final }) {
-  const order = [...state.roster].sort(
-    (a, b) => ROLE_ORDER.indexOf(final.roles[String(a)]) - ROLE_ORDER.indexOf(final.roles[String(b)]) || state.roster.indexOf(a) - state.roster.indexOf(b),
-  )
-  return (
-    <Box>
-      <SectionTitle>🎭 Quem era quem</SectionTitle>
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(clamp(260px, 22vw, 380px), 1fr))', gap: 1.5 }}>
-        {order.map((id, index) => {
-          const role = final.roles[String(id)] ?? 'citizen'
-          const info = ROLE_INFO[role]
-          const dead = !state.alive.includes(id)
-          return (
-            <Box
-              key={id}
-              className="stagger-in"
-              style={{ animationDelay: `${index * 90}ms` }}
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 1.5,
-                px: 2,
-                py: 1.25,
-                borderRadius: 'var(--radius-lg)',
-                border: `3px solid ${withAlpha(info.color, role === 'killer' ? 0.95 : 0.45)}`,
-                background: withAlpha(info.color, role === 'killer' ? 0.2 : 0.07),
-                boxShadow: role === 'killer' ? `0 0 26px ${withAlpha(info.color, 0.35)}` : 'none',
-              }}
-            >
-              <Box aria-hidden sx={{ fontSize: 'clamp(2.4rem, 3vw, 3.2rem)', lineHeight: 1 }}>
-                {info.icon}
+      {final && (
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 6fr) minmax(0, 7fr)', gap: 2, alignItems: 'start' }}>
+          <Box sx={{ p: 2, borderRadius: 4, background: PANEL }}>
+            {state.log.map((entry) => (
+              <Box key={entry.round} sx={{ display: 'flex', gap: 1.5, fontSize: 'clamp(1.45rem, 1.65vw, 2rem)', fontWeight: 700, lineHeight: 1.35 }}>
+                <Box sx={{ color: VIRADA_COLORS.gold, fontFamily: 'var(--font-numeric)', flexShrink: 0 }}>{hourOf(state, entry.round)}h</Box>
+                <Box sx={{ minWidth: 0 }}>
+                  {darkText(entry, players)}
+                  {entry.out !== null && (
+                    <span style={{ color: entry.caught ? VIRADA_COLORS.green : VIRADA_COLORS.coral }}>
+                      {entry.caught ? '🎯' : '🙈'} {nameOf(players, entry.out)} {entry.caught ? 'era penetra' : 'saiu à toa'}
+                    </span>
+                  )}
+                </Box>
               </Box>
-              <Box sx={{ minWidth: 0 }}>
-                <Typography noWrap sx={{ fontSize: TEXT, fontWeight: 800, lineHeight: 1.1, opacity: dead ? 0.7 : 1 }}>
-                  {dead ? '⛄ ' : ''}
-                  {nameOf(players, id)}
-                </Typography>
-                <Typography noWrap sx={{ fontSize: SMALL, color: info.color, lineHeight: 1.1 }}>
-                  {info.name}
-                </Typography>
-              </Box>
-            </Box>
-          )
-        })}
-      </Box>
-    </Box>
-  )
-}
-
-function TimelineBoard({ nights, players }: { nights: NightRecap[]; players: HPlayer[] }) {
-  const name = (id: number | null) => nameOf(players, id)
-  return (
-    <Box>
-      <SectionTitle>📜 Linha do tempo das noites</SectionTitle>
-      {nights.length === 0 ? (
-        <Typography sx={{ fontSize: TEXT, color: 'var(--text-muted)' }}>Nem deu tempo de anoitecer.</Typography>
-      ) : (
-        <Box sx={{ display: 'grid', gridTemplateColumns: nights.length > 5 ? { xs: '1fr', lg: '1fr 1fr' } : '1fr', gap: 1.25, columnGap: 3 }}>
-          {nights.map((night, index) => {
-            const attack =
-              night.target === null
-                ? '🧝 ninguém atacado'
-                : night.saved
-                  ? `🧝 ${name(night.target)} → 😇 salvo`
-                  : `⛄ ${name(night.target)} virou boneco de neve`
-            const parts = [
-              attack,
-              night.guard !== null && !night.saved ? `😇 protegeu ${name(night.guard)}` : null,
-              night.clue ? `🦌 ${name(night.clue.target)}: ${night.clue.killer ? 'DUENDE!' : 'inocente'}` : null,
-              !night.voted ? null : night.out !== null ? `🛷 ${name(night.out)} foi pro Polo Norte` : '🛷 ninguém foi',
-            ].filter((part): part is string => part !== null)
-            return (
-              <Box
-                key={night.round}
-                className="stagger-in"
-                style={{ animationDelay: `${index * 140}ms` }}
-                sx={{ display: 'flex', alignItems: 'baseline', gap: 2.5, px: 2.5, py: 1.25, borderRadius: 'var(--radius-lg)', background: 'rgba(255, 255, 255, 0.05)' }}
-              >
-                <Typography sx={{ fontFamily: 'var(--font-numeric)', fontSize: 'clamp(2rem, 2.6vw, 2.8rem)', color: ACCENT.light, letterSpacing: '0.08em', whiteSpace: 'nowrap' }}>
-                  NOITE {night.round}
-                </Typography>
-                <Typography sx={{ fontSize: TEXT, fontWeight: 600, lineHeight: 1.25 }}>{parts.join('  ·  ')}</Typography>
-              </Box>
-            )
-          })}
-        </Box>
-      )}
-    </Box>
-  )
-}
-
-function FaroBoard({ final, players }: { final: Final; players: HPlayer[] }) {
-  const entries = final.faro
-  const sniffed = entries.some((entry) => entry.hits > 0)
-  return (
-    <Box>
-      <SectionTitle>👃 Melhor faro</SectionTitle>
-      <Typography sx={{ fontSize: SMALL, color: 'var(--text-muted)', mb: 2 }}>
-        {sniffed ? 'Apostas certas dos moradores em quem era duende' : 'Ninguém farejou nada 🤧 — os duendes agradecem'}
-      </Typography>
-      {entries.length > 0 && (
-        <Box sx={{ display: 'grid', gridTemplateColumns: entries.length > 6 ? { xs: '1fr', lg: '1fr 1fr' } : '1fr', gap: 1.25, columnGap: 5, maxWidth: entries.length > 6 ? 'none' : 1100 }}>
-          {entries.map((entry, index) => {
-            const place = entries.findIndex((other) => other.hits === entry.hits) + 1
-            const top = sniffed && place === 1
-            return (
-              <Box
-                key={entry.id}
-                className="stagger-in"
-                style={{ animationDelay: `${index * 80}ms` }}
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 2,
-                  px: 2.5,
-                  py: 1,
-                  borderRadius: 'var(--radius-lg)',
-                  background: top ? `${ACCENT.main}26` : 'rgba(255, 255, 255, 0.04)',
-                  border: `2px solid ${top ? ACCENT.main : 'transparent'}`,
-                }}
-              >
-                <Typography sx={{ fontFamily: 'var(--font-numeric)', fontSize: 'clamp(1.8rem, 2.4vw, 2.6rem)', color: 'var(--text-muted)', minWidth: '2.2ch' }}>
-                  {place}º
-                </Typography>
-                <Typography noWrap sx={{ flex: 1, fontSize: TEXT, fontWeight: 700 }}>
-                  {top ? '👃 ' : ''}
-                  {nameOf(players, entry.id)}
-                </Typography>
-                <Typography sx={{ fontSize: SMALL, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
-                  {entry.hits}/{plural(entry.bets, 'aposta', 'apostas')}
-                </Typography>
-              </Box>
-            )
-          })}
-        </Box>
-      )}
-    </Box>
-  )
-}
-
-/**
- * O host apertou "Encerrar" no meio: o motor não fechou a partida. Cada
- * celular conta o próprio papel (slot 'reveal') e a TV revela quem já contou.
- */
-function EndedEarly({ state, players, slots }: Board & { slots: Slots }) {
-  const told = revealedRoles(state, slots)
-  const killers = state.roster.filter((id) => told[String(id)] === 'killer')
-  const missing = Math.max(0, roleCounts(state.roster.length).killer - killers.length)
-  const others = (['detective', 'angel'] as const)
-    .map((role) => {
-      const id = state.roster.find((candidate) => told[String(candidate)] === role)
-      return id === undefined ? null : `${ROLE_INFO[role].icon} ${ROLE_INFO[role].name}: ${nameOf(players, id)}`
-    })
-    .filter((line): line is string => line !== null)
-  return (
-    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, textAlign: 'center' }}>
-      <HauntedTitle size={TITLE} color={ACCENT.main}>
-        ⏹ Partida encerrada
-      </HauntedTitle>
-      {killers.length > 0 ? (
-        <Typography className="animate-pop-in" sx={{ fontSize: 'clamp(2.4rem, 3.6vw, 4rem)', fontWeight: 800 }}>
-          🧝 {killers.length > 1 || missing > 0 ? 'Os duendes eram' : 'O duende era'}{' '}
-          <Box component="span" sx={{ color: SPOOKY_COLORS.blood }}>
-            {namesOf(players, killers)}
+            ))}
           </Box>
-          {missing > 0 ? ` e mais ${missing} que fugiu de trenó sem contar` : ''}
-        </Typography>
-      ) : (
-        <Typography sx={{ fontSize: 'clamp(2rem, 3vw, 3.2rem)', fontWeight: 700 }}>
-          Os celulares estão contando quem era quem… 🤫
-        </Typography>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.5 }}>
+            {final.awards.slice(0, 6).map((award, index) => (
+              <Box key={award.key} className="cd-pop" style={{ animationDelay: `${1800 + index * 350}ms` }} sx={{ px: 2, py: 1, borderRadius: 3, background: PANEL, border: `2px solid ${withAlpha(VIRADA_COLORS.gold, 0.5)}`, display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
+                <Box sx={{ fontSize: '2.8rem', lineHeight: 1 }}>{AWARD_INFO[award.key].icon}</Box>
+                <Box sx={{ minWidth: 0 }}>
+                  <Box sx={{ fontSize: 'clamp(1.35rem, 1.5vw, 1.8rem)', fontWeight: 700, lineHeight: 1.1, color: VIRADA_COLORS.champagne }}>{AWARD_INFO[award.key].title}</Box>
+                  <Box sx={{ fontSize: TEXT, fontWeight: 800, lineHeight: 1.1 }}>{namesOf(players, award.ids)}</Box>
+                  <Box sx={{ fontSize: 'clamp(1.25rem, 1.35vw, 1.6rem)', lineHeight: 1.1, color: 'var(--text-secondary)' }}>{AWARD_INFO[award.key].detail(award.value)}</Box>
+                </Box>
+              </Box>
+            ))}
+          </Box>
+        </Box>
       )}
-      {others.length > 0 && <Typography sx={{ fontSize: TEXT, color: 'var(--text-secondary)' }}>{others.join('  ·  ')}</Typography>}
-      <Graveyard state={state} players={players} />
+    </Box>
+  )
+}
+
+/** O que o apagão fez, na linha do tempo do fim. */
+function darkText({ news, who }: RoundLog, players: HPlayer[]): string {
+  if (news === 'slept') return `😴 ${nameOf(players, who)} dormiu · `
+  if (news === 'scare') return `🥱 ${nameOf(players, who)} cochilou · `
+  return news === 'saved' ? '☕ o café salvou · ' : ''
+}
+
+/** Fim: quem era quem. */
+function Unmasked({ id, name, role }: { id: number; name: string; role: Role | null }) {
+  const avatar = useAvatar({ id, name })
+  const info = role && ROLE_INFO[role]
+  const crasher = role === 'crasher'
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1.5, py: 1, borderRadius: 4, background: crasher ? `linear-gradient(90deg, ${withAlpha(ROLE_INFO.crasher.color, 0.45)}, ${PANEL})` : PANEL, border: `3px solid ${info ? withAlpha(info.color, crasher ? 1 : 0.45) : 'transparent'}` }}>
+      <ChristmasAvatar avatar={avatar} size={76} animated title="" />
+      <Box sx={{ minWidth: 0, '& > div': { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }}>
+        <Box sx={{ fontSize: 'clamp(1.7rem, 2vw, 2.4rem)', fontWeight: 800, lineHeight: 1.1 }}>{name}</Box>
+        {info && <Box sx={{ fontSize: 'clamp(1.4rem, 1.6vw, 1.9rem)', fontWeight: 800, lineHeight: 1.2, color: info.color }}>{info.icon} {info.name}</Box>}
+      </Box>
     </Box>
   )
 }

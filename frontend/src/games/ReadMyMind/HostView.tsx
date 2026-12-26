@@ -6,10 +6,10 @@ import SkipNextRoundedIcon from '@mui/icons-material/SkipNextRounded'
 import StopRoundedIcon from '@mui/icons-material/StopRounded'
 import type { GameMode, GameState } from './types'
 import { GameCard, GameShell, StatPill } from '../ui'
-import { AdventCalendar, OrnamentLives } from './decor'
-import { GAME_TITLE, NUMBER_FONT, TITLE_FONT, XMAS, XMAS_ACCENT } from './look'
-import { cardsLeft, doorsOpen, mistakeIndexes, mistakeLine, mistakeOf, seatLabel } from './view'
-import XmasCard, { MiniBack } from './XmasCard'
+import { WindowRow, GlassLives } from './decor'
+import { GAME_TITLE, NUMBER_FONT, TITLE_FONT, NIGHT, NIGHT_ACCENT } from './look'
+import { cardWord, cardsLeft, windowsLit, mistakeIndexes, mistakeLine, mistakeOf, seatLabel } from './view'
+import MenteCard, { MiniBack } from './MenteCard'
 
 interface HostViewProps {
   roomCode: string
@@ -24,27 +24,27 @@ interface HostViewProps {
   onBack?: () => void
 }
 
-const ACCENT = XMAS_ACCENT
+const ACCENT = NIGHT_ACCENT
 
 const MODES: { key: GameMode; label: string; icon: string; hint: string; color: string }[] = [
   {
     key: 'coop',
     label: 'CO-OP',
     icon: '🤝',
-    hint: 'A família contra o baralho: 3 enfeites na árvore, 10 portinhas do Advento.',
-    color: XMAS.pine,
+    hint: 'Todos contra o baralho: 3 taças, 10 níveis até a meia-noite.',
+    color: NIGHT.green,
   },
   {
     key: 'versus',
     label: 'VERSUS',
     icon: '⚔️',
-    hint: 'Quem se adiantar vira boneco de neve. O último de pé vence.',
-    color: XMAS.candy,
+    hint: 'Quem se adiantar vai buscar gelo. O último de pé vence.',
+    color: NIGHT.pink,
   },
 ]
 
 /**
- * Painel do host da Mente Natalina: escolher o modo, acompanhar a mesa e
+ * Painel do host da Mente da Virada: escolher o modo, acompanhar a mesa e
  * controlar o ritmo. O host também joga, então as mãos dos outros nunca
  * aparecem aqui — só quantas cartas cada um tem.
  */
@@ -72,7 +72,7 @@ export default function HostView({
   return (
     <GameShell
       title={GAME_TITLE.toUpperCase()}
-      tagline="Painel do host: acompanhe a mesa da ceia e controle o ritmo da partida."
+      tagline="Painel do host: acompanhe a mesa e controle o ritmo da partida."
       accent={ACCENT}
       roomCode={roomCode}
       viewMode="host"
@@ -80,16 +80,16 @@ export default function HostView({
       headerExtra={
         !notStarted ? (
           <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center' }}>
-            <StatPill label="Modo" value={isCoop ? 'CO-OP' : 'VERSUS'} accent={isCoop ? XMAS.pine : XMAS.candy} filled />
+            <StatPill label="Modo" value={isCoop ? 'CO-OP' : 'VERSUS'} accent={isCoop ? NIGHT.green : NIGHT.pink} filled />
             <StatPill label="Em jogo" value={activePlayers.length} accent={ACCENT.main} />
             <StatPill label="Escondidas" value={left} accent={ACCENT.main} />
-            <AdventCalendar
-              opened={doorsOpen(gameState)}
+            <WindowRow
+              opened={windowsLit(gameState)}
               current={gameState.phase === 'playing' ? gameState.round : null}
               max={gameState.maxRounds}
               size={24}
             />
-            {isCoop && <OrnamentLives lives={gameState.lives} max={gameState.maxLives} size={24} label={false} />}
+            {isCoop && <GlassLives lives={gameState.lives} max={gameState.maxLives} size={24} label={false} />}
           </Box>
         ) : undefined
       }
@@ -116,10 +116,10 @@ export default function HostView({
                   textAlign: 'center',
                   borderRadius: '20px',
                   border: `2px solid ${mode.color}`,
-                  background: `radial-gradient(ellipse at 50% 0%, ${mode.color}33, transparent 70%), linear-gradient(165deg, rgba(16, 34, 62, 0.9), rgba(6, 16, 31, 0.95))`,
+                  background: `radial-gradient(ellipse at 50% 0%, ${mode.color}33, transparent 70%), linear-gradient(165deg, rgba(30, 22, 74, 0.9), rgba(8, 10, 36, 0.95))`,
                   transition: 'transform 220ms ease, box-shadow 220ms ease',
                   '&:hover': { transform: 'translateY(-4px) rotate(-0.5deg)', boxShadow: `0 0 30px ${mode.color}55` },
-                  '&:focus-visible': { outline: `3px solid ${XMAS.ice}`, outlineOffset: 3 },
+                  '&:focus-visible': { outline: `3px solid ${NIGHT.cyan}`, outlineOffset: 3 },
                 }}
               >
                 <Typography sx={{ fontSize: '2.4rem', lineHeight: 1 }}>{mode.icon}</Typography>
@@ -163,7 +163,7 @@ export default function HostView({
               gameState.phase === 'roundBreak'
                 ? `nível ${gameState.round} completo 🎉`
                 : played.length
-                  ? `${played.length} carta(s)`
+                  ? `${played.length} ${cardWord(played.length)}`
                   : 'vazia'
             }
             accent={ACCENT.main}
@@ -173,17 +173,17 @@ export default function HostView({
               sx={{
                 p: 2,
                 borderRadius: '18px',
-                background: `radial-gradient(ellipse at 50% 40%, #1f9655, ${XMAS.feltDark})`,
-                border: `4px solid ${XMAS.wood}`,
+                background: `radial-gradient(ellipse at 50% 40%, #4b249c, ${NIGHT.clothDark})`,
+                border: `4px solid ${NIGHT.wood}`,
                 boxShadow: 'inset 0 0 30px rgba(0,0,0,0.45)',
               }}
             >
               {lastCard ? (
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 1, alignItems: 'center' }}>
                   {played.slice(0, -1).map((card, index) => (
-                    <XmasCard key={`${gameState.round}-${index}`} value={card.value} size="7px" dim mistake={mistakes.has(index)} />
+                    <MenteCard key={`${gameState.round}-${index}`} value={card.value} size="7px" dim mistake={mistakes.has(index)} />
                   ))}
-                  <XmasCard
+                  <MenteCard
                     key={`last-${gameState.round}-${played.length}`}
                     value={lastCard.value}
                     size="13px"
@@ -193,13 +193,13 @@ export default function HostView({
                   />
                 </Box>
               ) : (
-                <Typography sx={{ textAlign: 'center', color: '#fff6dc', py: 4, fontWeight: 700 }}>
+                <Typography sx={{ textAlign: 'center', color: '#fffaf0', py: 4, fontWeight: 700 }}>
                   {gameState.phase === 'roundBreak' ? '🎉 Nível vencido! Novas cartas já já.' : 'Nenhuma carta na mesa ainda.'}
                 </Typography>
               )}
             </Box>
             {mistake && gameState.phase === 'playing' && (
-              <Typography sx={{ mt: 1.5, textAlign: 'center', color: '#ffd0d4', fontWeight: 700 }}>🙈 {mistakeLine(mistake)}</Typography>
+              <Typography sx={{ mt: 1.5, textAlign: 'center', color: '#ffc2dc', fontWeight: 700 }}>🙈 {mistakeLine(mistake)}</Typography>
             )}
           </GameCard>
 
@@ -222,7 +222,7 @@ export default function HostView({
                   >
                     <Box sx={{ minWidth: 0 }}>
                       <Typography sx={{ fontWeight: 700, fontSize: '0.95rem' }}>
-                        {player.isEliminated ? '☃️ ' : ''}
+                        {player.isEliminated ? '🧊 ' : ''}
                         {player.name}
                         {player.isHost && (
                           <Box
@@ -302,7 +302,7 @@ export default function HostView({
         <GameCard accent={gameState.winner ? 'var(--accent-gold)' : 'var(--accent-red)'} highlight sx={{ mt: 2 }} index={3}>
           <Box sx={{ textAlign: 'center' }}>
             <Typography sx={{ fontSize: '3rem', lineHeight: 1, mb: 1 }}>
-              {gameState.winner ? (gameState.winner === 'team' ? '🎄' : '👑') : '🫠'}
+              {gameState.winner ? (gameState.winner === 'team' ? '🎆' : '👑') : '🫠'}
             </Typography>
             <Typography
               sx={{
@@ -312,7 +312,7 @@ export default function HostView({
                 color: gameState.winner ? 'var(--accent-gold)' : 'var(--accent-red)',
               }}
             >
-              {gameState.winner ? 'Feliz Natal, vitória!' : 'A árvore ficou pelada'}
+              {gameState.winner ? 'Feliz ano novo, vitória!' : 'Acabaram as taças'}
             </Typography>
             <Typography sx={{ color: 'var(--text-secondary)', mt: 0.5 }}>{gameState.gameOverReason}</Typography>
           </Box>

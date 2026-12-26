@@ -1,7 +1,8 @@
 /*
- * Animações do "Duas Verdades, Uma Mentira" (prefixo dv-): fogo da lareira,
- * meias balançando no varal, presente pulando da meia, carimbo "MENTIRA!",
- * cartas tremendo no rufar, brilho dourado nos títulos e a chuva do fim.
+ * Animações do "Duas Verdades, Uma Mentira" (prefixo dv-): a fogueira e as
+ * fagulhas, as lanternas balançando no varal, o peixe que cresce na história,
+ * o carimbo "MENTIRA!", as frases tremendo no rufar e a chuva do fim. Em
+ * loop, só transform e opacity.
  */
 
 .dv-flame {
@@ -22,6 +23,46 @@
   to { opacity: 0.95; }
 }
 
+.dv-spark {
+  animation: dvSpark 2.6s ease-out infinite;
+}
+@keyframes dvSpark {
+  0% { transform: translate(0, 40px) scale(1); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translate(14px, -110px) scale(0.3); opacity: 0; }
+}
+
+/* "Era deste tamanho!" */
+.dv-stretch {
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+  animation: dvStretch 4.4s cubic-bezier(0.5, 0, 0.3, 1) infinite;
+}
+@keyframes dvStretch {
+  0%, 12% { transform: scale(0.72, 0.82); }
+  34%, 44% { transform: scale(0.9, 0.92); }
+  62%, 84% { transform: scale(1.12, 1.04); }
+  100% { transform: scale(0.72, 0.82); }
+}
+.dv-tail {
+  transform-box: fill-box;
+  transform-origin: 100% 50%;
+  animation: dvTail 0.6s ease-in-out infinite alternate;
+}
+@keyframes dvTail {
+  from { transform: scaleX(0.8) rotate(-6deg); }
+  to { transform: scaleX(1.05) rotate(6deg); }
+}
+.dv-look { animation: dvLook 4.4s ease-in-out infinite; }
+@keyframes dvLook {
+  0%, 50%, 100% { transform: translateX(0); }
+  62%, 84% { transform: translateX(-8px); }
+}
+.dv-turn { animation: dvTurn 16s linear infinite; }
+@keyframes dvTurn {
+  to { transform: rotate(360deg); }
+}
+
 .dv-swing {
   transform-origin: 50% 0;
   animation: dvSwing 3s ease-in-out infinite;
@@ -32,7 +73,8 @@
 }
 
 .dv-pop {
-  display: inline-block;
+  transform-box: fill-box;
+  transform-origin: 50% 0;
   animation: dvPop 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) both;
 }
 @keyframes dvPop {
@@ -103,20 +145,15 @@
   50% { opacity: 1; transform: scale(1.15) rotate(45deg); }
 }
 
-/* Texto dourado com brilho passando. */
+/* Texto dourado de fogueira. */
 .dv-gold {
-  background: linear-gradient(100deg, #ffb36b 0%, #ff8a3d 30%, #fffbe8 48%, #ffc83d 66%, #ffb36b 100%);
-  background-size: 220% auto;
+  background: linear-gradient(180deg, #fff3c4 0%, #ffc23f 45%, #ff8452 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: dvShine 3.2s linear infinite;
-}
-@keyframes dvShine {
-  to { background-position: -220% center; }
 }
 
-/* Chuva de presentes e flocos (fim da partida). */
+/* Chuva de confete (fim da partida). */
 .dv-fall {
   position: absolute;
   top: -12vh;
@@ -138,14 +175,18 @@
   .dv-wiggle,
   .dv-shake,
   .dv-boing,
-  .dv-sparkle,
-  .dv-gold {
+  .dv-stretch,
+  .dv-tail,
+  .dv-look,
+  .dv-turn,
+  .dv-sparkle {
     animation: none;
   }
   .dv-stamp {
     animation: none;
     transform: translate(-50%, -50%) rotate(-12deg);
   }
+  .dv-spark,
   .dv-fall {
     display: none;
   }

@@ -23,10 +23,10 @@ export type GameAccent = {
 export const GAME_ACCENTS = {
   'read-my-mind': {
     main: '#22d3ee',
-    light: '#a855f7',
+    light: '#ffd23f',
     glow: 'rgba(34, 211, 238, 0.45)',
     contrast: '#04141a',
-    sigil: '♠',
+    sigil: '🧠',
   },
   'confinamento-solitario': {
     main: '#a855f7',
@@ -58,7 +58,7 @@ export const GAME_ACCENTS = {
   },
   'a-cacada': {
     main: '#4ade80',
-    light: '#a3e635',
+    light: '#ffd23f',
     glow: 'rgba(74, 222, 128, 0.4)',
     contrast: '#04140b',
     sigil: '🐾',

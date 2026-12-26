@@ -12,6 +12,16 @@ import { meta as quizDoTerror } from './games/quiz-do-terror/meta'
 import { meta as corridaDeVassouras } from './games/corrida-de-vassouras/meta'
 import { meta as perguntaTrocada } from './games/pergunta-trocada/meta'
 import { meta as duasVerdades } from './games/duas-verdades/meta'
+import { meta as cozinhaDaCeia } from './games/cozinha-da-ceia/meta'
+import { meta as fabricaDePresentes } from './games/fabrica-de-presentes/meta'
+import { meta as fabricaDeMemes } from './games/fabrica-de-memes/meta'
+import { meta as intrusoNoGrupo } from './games/intruso-no-grupo/meta'
+import { meta as fingeQueSabe } from './games/finge-que-sabe/meta'
+import { meta as estouraNoZero } from './games/estoura-no-zero/meta'
+import { meta as quemEMaisProvavel } from './games/quem-e-mais-provavel/meta'
+import { meta as foiSemQuerer } from './games/foi-sem-querer/meta'
+import { meta as duvidoTop10 } from './games/duvido-top-10/meta'
+import { meta as nemAPau } from './games/nem-a-pau/meta'
 
 /**
  * Os metas dos jogos de Halloween (nome, regras, cores, opções), sem as
@@ -31,6 +41,16 @@ export const HALLOWEEN_METAS: Record<HalloweenSlug, HalloweenGameMeta> = {
   'corrida-de-vassouras': corridaDeVassouras,
   'pergunta-trocada': perguntaTrocada,
   'duas-verdades': duasVerdades,
+  'cozinha-da-ceia': cozinhaDaCeia,
+  'fabrica-de-presentes': fabricaDePresentes,
+  'fabrica-de-memes': fabricaDeMemes,
+  'intruso-no-grupo': intrusoNoGrupo,
+  'finge-que-sabe': fingeQueSabe,
+  'estoura-no-zero': estouraNoZero,
+  'quem-e-mais-provavel': quemEMaisProvavel,
+  'foi-sem-querer': foiSemQuerer,
+  'duvido-top-10': duvidoTop10,
+  'nem-a-pau': nemAPau,
 }
 
 /** Na ordem da prateleira (a mesma de `slugs.ts`). */

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { HInput } from '../../engine/types'
+import { CATEGORIES } from './content'
 import { MAX_POINTS, type Stroke } from './drawing'
 import type { RaPhase } from './engine'
-import { drawView } from './view'
+import { drawView, galleryJoke, trackFor } from './view'
 
 const A: Stroke = { c: 0, p: [0.1, 0.1, 0.2, 0.2] }
 const B: Stroke = { c: 1, p: [0.3, 0.3, 0.4, 0.4] }
@@ -61,5 +62,24 @@ describe('prancheta do celular (drawView)', () => {
     const big: Stroke = { c: 0, p: Array.from({ length: (MAX_POINTS - 1) * 2 }, () => 0.5) }
     expect(drawView(at('draw1'), null, [big]).full).toBe(true)
     expect(drawView(at('draw1'), null, [A]).full).toBe(false)
+  })
+})
+
+describe('trilha e piadas da galeria', () => {
+  it('trilha por fase', () => {
+    expect(trackFor('draw1')).toBe('virada')
+    expect(trackFor('vote')).toBe('contagem')
+    expect(trackFor('reveal')).toBe('contagem')
+  })
+
+  it('a frase da galeria muda com a rodada e nunca entrega uma palavra do jogo', () => {
+    const words = CATEGORIES.flatMap((category) => category.words.flatMap((word) => [word.text, ...(word.also ?? [])]))
+    for (const phase of ['peek', 'gallery'] as const) {
+      expect(galleryJoke(phase, 1)).not.toBe(galleryJoke(phase, 2))
+      for (let round = 1; round <= 5; round += 1) {
+        const joke = galleryJoke(phase, round).toLowerCase()
+        for (const word of words) expect(joke.split(/[^\p{L}-]+/u), word).not.toContain(word.toLowerCase())
+      }
+    }
   })
 })

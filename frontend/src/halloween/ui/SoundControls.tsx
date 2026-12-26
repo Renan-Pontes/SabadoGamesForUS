@@ -34,10 +34,10 @@ export function SoundToggle({ size = 40 }: SoundToggleProps) {
       sx={{
         width: size,
         height: size,
-        color: sound.muted ? 'var(--text-muted)' : '#f5c242',
-        background: 'rgba(6, 16, 31, 0.7)',
-        border: `1px solid ${sound.muted ? 'rgba(255,255,255,0.14)' : 'rgba(245, 194, 66, 0.55)'}`,
-        '&:hover': { background: 'rgba(6, 16, 31, 0.92)' },
+        color: sound.muted ? 'var(--text-muted)' : '#ffd23f',
+        background: 'rgba(8, 10, 36, 0.7)',
+        border: `1px solid ${sound.muted ? 'rgba(255,255,255,0.14)' : 'rgba(255, 210, 63, 0.55)'}`,
+        '&:hover': { background: 'rgba(8, 10, 36, 0.92)' },
       }}
     >
       {sound.muted ? <VolumeOffRoundedIcon fontSize="small" /> : <VolumeUpRoundedIcon fontSize="small" />}
@@ -83,11 +83,11 @@ function FloatingToggle({ muted }: { muted: boolean }) {
       sx={{
         width: 38,
         height: 38,
-        color: muted ? 'rgba(245,245,245,0.75)' : '#f5c242',
-        background: 'rgba(6, 16, 31, 0.78)',
-        border: `1px solid ${muted ? 'rgba(255,255,255,0.18)' : 'rgba(245, 194, 66, 0.6)'}`,
+        color: muted ? 'rgba(245,245,245,0.75)' : '#ffd23f',
+        background: 'rgba(8, 10, 36, 0.78)',
+        border: `1px solid ${muted ? 'rgba(255,255,255,0.18)' : 'rgba(255, 210, 63, 0.6)'}`,
         boxShadow: '0 4px 14px rgba(0,0,0,0.45)',
-        '&:hover': { background: 'rgba(6, 16, 31, 0.95)' },
+        '&:hover': { background: 'rgba(8, 10, 36, 0.95)' },
       }}
     >
       {muted ? <VolumeOffRoundedIcon sx={{ fontSize: 20 }} /> : <VolumeUpRoundedIcon sx={{ fontSize: 20 }} />}
@@ -96,8 +96,8 @@ function FloatingToggle({ muted }: { muted: boolean }) {
 }
 
 /**
- * Aviso da TV enquanto o navegador segura o som: "Clique para soltar os
- * sinos". Qualquer clique/tecla em qualquer lugar destrava; o aviso some.
+ * Aviso da TV enquanto o navegador segura o som: "Clique para soltar o
+ * som". Qualquer clique/tecla em qualquer lugar destrava; o aviso some.
  * Fica no alto, no centro: embaixo a TV mostra quem já entrou na sala.
  */
 export function AudioUnlockPrompt() {
@@ -128,13 +128,13 @@ export function AudioUnlockPrompt() {
           borderRadius: 999,
           fontSize: { xs: '1rem', md: '1.35rem' },
           fontWeight: 800,
-          color: '#fff6dc',
-          background: 'linear-gradient(135deg, rgba(194, 31, 51, 0.94), rgba(20, 96, 58, 0.94))',
-          border: '1px solid rgba(245, 194, 66, 0.75)',
-          boxShadow: '0 10px 30px rgba(0,0,0,0.5), 0 0 24px rgba(245, 194, 66, 0.35)',
+          color: '#fffaf0',
+          background: 'linear-gradient(135deg, rgba(194, 38, 110, 0.95), rgba(92, 46, 200, 0.95))',
+          border: '1px solid rgba(255, 210, 63, 0.75)',
+          boxShadow: '0 10px 30px rgba(0,0,0,0.5), 0 0 24px rgba(255, 210, 63, 0.35)',
         }}
       >
-        🔔 Clique para soltar os sinos
+        🎆 Clique para soltar o som
       </Box>
     </Box>
   )

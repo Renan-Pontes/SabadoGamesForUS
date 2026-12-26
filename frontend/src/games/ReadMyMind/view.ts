@@ -1,7 +1,8 @@
 import type { Card, GamePhase, GameState, Player } from './types'
+import { TIMEOUT_LINE, TIMEOUT_VERSUS_LINE, finalLine, levelDoneLine, mistakeSpoken, newLevelLine } from './voice'
 
 /**
- * Leitura do estado para as telas da Mente Natalina. Tudo puro (sem React,
+ * Leitura do estado para as telas da Mente da Virada. Tudo puro (sem React,
  * sem relógio): as telas desenham o que sai daqui e os testes conferem.
  * As regras continuam todas no servidor.
  */
@@ -97,14 +98,14 @@ export function mistakeOf(state: GameState): Mistake | null {
   }
 }
 
-/** Frase engraçada do erro (sem emoji: a TV também fala em voz alta). */
+/** Frase engraçada do erro (só na tela; a voz fala `mistakeSpoken`). */
 export function mistakeLine(m: Mistake): string {
   const low = m.hidden[0]
   if (!low) {
     if (m.victimName && m.victimId !== m.cutterId) {
       return m.coop
         ? `Opa! ${m.cutterName} se adiantou e ${m.victimName} ainda tinha uma carta menor!`
-        : `${m.cutterName} se adiantou e levou ${m.victimName} junto pro boneco de neve!`
+        : `${m.cutterName} se adiantou e levou ${m.victimName} junto pra buscar gelo!`
     }
     return `Opa! ${m.cutterName} se adiantou!`
   }
@@ -114,7 +115,7 @@ export function mistakeLine(m: Mistake): string {
   const lines = [
     `Opa! ${m.cutterName} jogou ${m.card}, mas ${low.name} ainda tinha ${low.value}!`,
     `${m.cutterName} se adiantou! O ${low.value} estava escondido com ${low.name}.`,
-    `O Papai Noel viu tudo: ${low.name} estava segurando o ${low.value}!`,
+    `O caramelo viu tudo: ${low.name} estava segurando o ${low.value}!`,
     `Calma, ${m.cutterName}! Ainda tinha ${low.value} na mão de ${low.name}.`,
   ]
   return lines[Math.floor(scatter(m.card, m.hidden.length) * lines.length)]
@@ -125,8 +126,8 @@ export function levelDone(state: GameState): boolean {
   return state.phase === 'roundBreak' || (state.phase === 'gameOver' && Boolean(state.winner) && state.mode === 'coop')
 }
 
-/** Portas abertas do calendário do Advento (níveis vencidos). */
-export function doorsOpen(state: GameState): number {
+/** Janelas acesas no prédio da orla (níveis vencidos). */
+export function windowsLit(state: GameState): number {
   if (state.phase === 'waiting') return 0
   if (levelDone(state)) return Math.min(state.round, state.maxRounds)
   return Math.max(0, Math.min(state.round - 1, state.maxRounds))
@@ -149,9 +150,9 @@ export type TableSnap = {
   lives: number
   eliminated: number
   mistake: string | null
-  mistakeLine: string
+  /** O erro, como a TV fala. */
+  mistakeSpoken: string
   winner: string | null
-  winnerName: string
   mode: GameState['mode']
 }
 
@@ -166,9 +167,8 @@ export function snapOf(state: GameState): TableSnap {
     lives: state.lives,
     eliminated: state.players.filter((p) => p.isEliminated).length,
     mistake: m?.key ?? null,
-    mistakeLine: m ? mistakeLine(m) : '',
+    mistakeSpoken: m ? mistakeSpoken(m) : '',
     winner: state.winner,
-    winnerName: state.winner && state.winner !== 'team' ? nameOf(state, state.winner) : '',
     mode: state.mode,
   }
 }
@@ -202,33 +202,50 @@ export function eventsBetween(before: TableSnap, after: TableSnap): TableEvent[]
   return events
 }
 
-export function levelDoneLine(round: number, maxRounds: number): string {
-  if (round >= maxRounds) return 'Os dez níveis! Vocês leram a mente do Papai Noel!'
-  const lines = [
-    `Nível ${round} completo! Abram a portinha do calendário!`,
-    `Que sintonia! Nível ${round} no saco do Papai Noel.`,
-    `Nível ${round} vencido! Nem as renas jogam tão bem.`,
-  ]
-  return lines[round % lines.length]
+// Falas da TV: poucas e curtas (o texto delas mora em voice.ts). A carta jogada não é lida (o número está na
+// mesa e a voz repetindo número a cada carta soava robótica); só começo de
+// nível, erro, nível vencido e fim.
+
+export type TableSpeech = { ms: number; text: string; minor: boolean }
+type SnapWithMax = TableSnap & { maxRounds: number }
+
+/**
+ * A fala de um momento da mesa (null = só efeito sonoro, como a carta
+ * jogada). `minor` = aviso que perde a graça se sair atrasado (erro, demora).
+ */
+export function speechFor(event: TableEvent, after: SnapWithMax): TableSpeech | null {
+  switch (event) {
+    case 'start':
+      return { ms: 800, text: newLevelLine(after.round), minor: false }
+    case 'cut':
+      return after.mistakeSpoken ? { ms: 1500, text: after.mistakeSpoken, minor: true } : null
+    case 'timeout':
+      return { ms: 1000, text: after.mode === 'coop' ? TIMEOUT_LINE : TIMEOUT_VERSUS_LINE, minor: true }
+    case 'levelDone':
+      return { ms: 1300, text: levelDoneLine(after.round, after.maxRounds), minor: false }
+    case 'newLevel':
+      return { ms: 1500, text: newLevelLine(after.round), minor: false }
+    case 'win':
+    case 'lose':
+      return { ms: 1800, text: finalLine(after), minor: false }
+    default:
+      return null
+  }
 }
 
-export function newLevelLine(round: number): string {
-  return round === 1
-    ? 'Valendo! Ninguém fala nada. Quem tem a carta mais baixa?'
-    : `Nível ${round}! ${round} cartas para cada um. Silêncio na ceia...`
+/**
+ * Momentos que chegaram juntos falam uma frase só — a do último que tem fala
+ * (o erro que acaba o jogo fala só o fim). Nunca duas coladas.
+ */
+export function speechForEvents(events: readonly TableEvent[], after: SnapWithMax): TableSpeech | null {
+  let chosen: TableSpeech | null = null
+  for (const event of events) chosen = speechFor(event, after) ?? chosen
+  return chosen
 }
-
-export function finalLine(snap: TableSnap): string {
-  if (!snap.winner) return snap.mode === 'coop' ? 'Acabaram os enfeites... a árvore ficou pelada!' : 'Fim de jogo!'
-  if (snap.winner === 'team') return 'Vitória! A família inteira em sintonia. Feliz Natal!'
-  return `${snap.winnerName} venceu! Leu a mente de todo mundo. Feliz Natal!`
-}
-
-export const TIMEOUT_LINE = 'Ei, acordem! Ninguém jogou e um enfeite caiu.'
 
 /** Cartas para mostrar quem segue com quantas (TV e host). */
 export function seatLabel(player: Player): string {
-  if (player.isEliminated) return 'boneco de neve'
+  if (player.isEliminated) return 'foi buscar gelo'
   if (!player.connected) return 'offline'
   if (player.cards.length === 0) return 'mão vazia'
   return `${player.cards.length} ${cardWord(player.cards.length)}`

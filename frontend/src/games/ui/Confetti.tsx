@@ -3,9 +3,9 @@ import { Box } from '@mui/material'
 import { prefersReducedMotion } from '../utils'
 
 const PIECES = 46
-const COLORS = ['#ff5a66', '#4fd67e', '#7fc4ff', '#e8394a', '#f5c242', '#f4f8ff']
+const COLORS = ['#ff4f9a', '#3ee08f', '#b79bff', '#ff4d6d', '#ffd23f', '#fffaf0']
 // Emoji ignora a cor; os símbolos (★ ●) pegam a cor da paleta.
-const SHAPES = ['❄️', '★', '🎄', '●', '⭐', '🎁', '🔔', '❅']
+const SHAPES = ['🎉', '★', '🥂', '●', '⭐', '▬', '🎆', '◆']
 
 /**
  * Dispersão determinística a partir do índice.
@@ -18,7 +18,7 @@ function scatter(index: number, salt: number) {
   return hashed - Math.floor(hashed)
 }
 
-/** Chuva de flocos, estrelas e presentes na vitória. */
+/** Chuva de confete, estrelas e taças na vitória. */
 export default function Confetti() {
   const pieces = useMemo(
     () =>

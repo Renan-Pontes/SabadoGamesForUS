@@ -24,6 +24,8 @@ type HexMapProps = {
   solution?: string | null
   /** Largura mínima em px: garante hexágonos clicáveis no celular. */
   minWidth?: number
+  /** Altura máxima (CSS): na TV o mapa inteiro cabe na tela, sem rolar. */
+  maxHeight?: string
 }
 
 function hexPoints(cx: number, cy: number, radius: number) {
@@ -89,6 +91,7 @@ export default function HexMap({
   allowed,
   solution,
   minWidth,
+  maxHeight,
 }: HexMapProps) {
   const width = PAD * 2 + HEX_W * (map.cols + 0.5)
   const height = PAD * 2 + ROW_H * (map.rows - 1) + 2 * R
@@ -130,6 +133,7 @@ export default function HexMap({
           width: '100%',
           minWidth: minWidth ? `${minWidth}px` : undefined,
           height: 'auto',
+          maxHeight,
         }}
       >
         <defs>
@@ -232,7 +236,7 @@ export default function HexMap({
                 <polygon
                   points={hexPoints(cx, cy, R - 2)}
                   fill="none"
-                  stroke="#fbbf24"
+                  stroke="#ffd23f"
                   strokeWidth={3.5}
                   filter="url(#cacada-glow)"
                 />
@@ -243,7 +247,7 @@ export default function HexMap({
                   <polygon
                     points={hexPoints(cx, cy, R - 2)}
                     fill="none"
-                    stroke="#fbbf24"
+                    stroke="#ffd23f"
                     strokeWidth={4}
                     filter="url(#cacada-glow)"
                   />
@@ -254,7 +258,7 @@ export default function HexMap({
                     fontSize={R * 0.8}
                     style={{ pointerEvents: 'none' }}
                   >
-                    🐾
+                    🐶
                   </text>
                 </>
               )}

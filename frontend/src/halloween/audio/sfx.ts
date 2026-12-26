@@ -19,6 +19,7 @@ import {
   xylo,
 } from './synth'
 import type { Voice } from './synth'
+import { cheer, cork, firework, horn, rocket } from './viradaSfx'
 import type { SfxName } from './types'
 
 /**
@@ -941,6 +942,11 @@ const RAW: Record<SfxName, SfxFn> = {
   gallop,
   hohoho,
   giggle,
+  rocket,
+  firework,
+  cork,
+  cheer,
+  horn,
 }
 
 export const SFX = Object.fromEntries(

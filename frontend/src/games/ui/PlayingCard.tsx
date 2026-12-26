@@ -71,8 +71,8 @@ export default function PlayingCard({
         sx={{
           ...shared,
           background:
-            'repeating-linear-gradient(45deg, #b71c2c 0 6px, #e8394a 6px 12px, #f4f8ff 12px 15px, #e8394a 15px 18px)',
-          border: '2px solid rgba(245, 194, 66, 0.9)',
+            'repeating-linear-gradient(45deg, #b71c2c 0 6px, #ff4d6d 6px 12px, #fffaf0 12px 15px, #ff4d6d 15px 18px)',
+          border: '2px solid rgba(255, 210, 63, 0.9)',
           boxShadow: '0 10px 26px rgba(0,0,0,0.5)',
           display: 'grid',
           placeItems: 'center',
@@ -94,7 +94,7 @@ export default function PlayingCard({
             opacity: 0.85,
           }}
         >
-          🎄
+          🎆
         </Typography>
       </Box>
     )

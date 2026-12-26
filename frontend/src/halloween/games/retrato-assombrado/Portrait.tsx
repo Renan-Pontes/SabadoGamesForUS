@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import { Box } from '@mui/material'
-import { XMAS_COLORS } from '../../ui'
+import { VIRADA_COLORS } from '../../ui'
 import { PALETTE, VIEW_H, VIEW_W, polylinePoints, type Stroke } from './drawing'
 import type { PortraitTone } from './view'
+import './retrato.css'
 
 type PortraitProps = {
   strokes: readonly Stroke[]
@@ -23,24 +24,25 @@ type PortraitProps = {
   empty?: string
 }
 
-/** Moldura de bengala doce: listras vermelhas e creme, com filete dourado por dentro. */
-const CANDY_CANE = `repeating-linear-gradient(45deg, ${XMAS_COLORS.red} 0 14px, #fff6dc 14px 28px)`
-const PAPER = 'linear-gradient(180deg, #fffdf6, #fbf1dc)'
+/** Moldura dourada de museu: madeira entalhada com brilho de ouro velho. */
+const GOLD_FRAME = 'linear-gradient(135deg, #fff0b0 0%, #e0a93a 18%, #8f5f16 38%, #ffe08a 52%, #b57f22 70%, #6e4710 86%, #f2c659 100%)'
+const PAPER = 'linear-gradient(180deg, #ffffff, #fbf4e4)'
+/** Rosa do impostor, que aguenta letra branca por cima. */
+const IMPOSTOR = '#d3145a'
 const TONE_GLOW: Record<PortraitTone, string> = {
-  plain: '0 10px 28px rgba(0, 0, 0, 0.5)',
+  plain: '0 12px 26px rgba(0, 0, 0, 0.55)',
   dim: '0 6px 18px rgba(0, 0, 0, 0.45)',
-  accused: `0 0 0 5px ${XMAS_COLORS.gold}, 0 0 50px rgba(245, 194, 66, 0.8)`,
-  impostor: `0 0 0 5px ${XMAS_COLORS.red}, 0 0 60px rgba(232, 57, 74, 0.9)`,
+  accused: `0 0 0 5px ${VIRADA_COLORS.gold}, 0 0 50px rgba(255, 210, 63, 0.8)`,
+  impostor: `0 0 0 6px ${VIRADA_COLORS.pink}, 0 0 60px rgba(255, 79, 154, 0.9)`,
 }
 
 /**
- * Um quadro da exposição de Natal: o desenho de alguém num cartão com
- * moldura de bengala doce, neve no topo, laço vermelho, um raminho de
- * azevinho e a fita com o nome embaixo (letras de TV, ≥ 28 px). Os quadros
- * balançam de leve, como enfeite pendurado; o impostor revelado dá um
- * "boing" de desenho animado.
+ * Um quadro do museu do meme: o desenho de alguém em moldura dourada, com a
+ * luzinha de galeria em cima e a plaquinha de latão com o nome embaixo
+ * (letras de TV, ≥ 28 px). Os quadros balançam de leve no prego; o impostor
+ * revelado dá um "boing" de desenho animado.
  *
- *   <Portrait strokes={drawing} name="Ana" tone="impostor" ribbon="🤫 IMPOSTOR" />
+ *   <Portrait strokes={drawing} name="Ana" tone="impostor" ribbon="🥸 IMPOSTOR" />
  */
 export default function Portrait({
   strokes,
@@ -63,25 +65,19 @@ export default function Portrait({
       sx={{ position: 'relative', minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center' }}
     >
       <Box
-        sx={{
-          position: 'relative',
-          width: '100%',
-          transformOrigin: '50% -12%',
-          animation: `raSwing ${swing}s ease-in-out ${-delayMs / 400}s infinite alternate`,
-          '@keyframes raSwing': {
-            from: { transform: 'rotate(-1.3deg)' },
-            to: { transform: 'rotate(1.3deg)' },
-          },
-          '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
-        }}
+        className="ra-swing"
+        style={{ animationDuration: `${swing}s`, animationDelay: `${-delayMs / 400}s` }}
+        sx={{ position: 'relative', width: '100%' }}
       >
         <Box
           sx={{
             position: 'relative',
+            // A fita mede a letra pela largura do quadro (cqw): cabe com 3 ou com 15.
+            containerType: 'inline-size',
             width: '100%',
-            borderRadius: '10px',
-            border: 'clamp(6px, 0.6vw, 12px) solid transparent',
-            background: `${PAPER} padding-box, ${CANDY_CANE} border-box`,
+            borderRadius: '6px',
+            border: 'clamp(9px, 0.9vw, 17px) solid transparent',
+            background: `${PAPER} padding-box, ${GOLD_FRAME} border-box`,
             boxShadow: TONE_GLOW.plain,
             opacity: tone === 'dim' ? 0.42 : 1,
             filter: tone === 'dim' ? 'grayscale(0.85)' : 'none',
@@ -118,7 +114,7 @@ export default function Portrait({
             }}
             aria-label={`Desenho de ${name}`}
           >
-            <rect x={6} y={6} width={VIEW_W - 12} height={VIEW_H - 12} rx={8} fill="none" stroke={XMAS_COLORS.gold} strokeWidth={8} opacity={0.75} />
+            <rect x={6} y={6} width={VIEW_W - 12} height={VIEW_H - 12} rx={4} fill="none" stroke="#3a2a10" strokeWidth={12} opacity={0.28} />
             {strokes.map((stroke, index) => (
               <polyline
                 key={index}
@@ -137,9 +133,7 @@ export default function Portrait({
             )}
           </svg>
 
-          <SnowCap />
-          <Holly />
-          <Bow />
+          <GalleryLamp delay={-delayMs / 500} />
 
           {ribbon && (
             <Box
@@ -147,20 +141,20 @@ export default function Portrait({
                 position: 'absolute',
                 left: '-5%',
                 right: '-5%',
-                top: '50%',
+                top: badge ? '70%' : '50%',
                 py: 0.5,
                 textAlign: 'center',
                 fontWeight: 900,
-                letterSpacing: '0.08em',
-                fontSize: 'clamp(1.75rem, 2vw, 2.6rem)',
+                letterSpacing: '0.04em',
+                fontSize: 'clamp(1.1rem, 13cqw, 2.6rem)',
                 lineHeight: 1.1,
                 color: '#fff',
                 background:
                   tone === 'impostor'
-                    ? `linear-gradient(180deg, ${XMAS_COLORS.red}, #b3172a)`
-                    : `linear-gradient(180deg, ${XMAS_COLORS.green}, #13703b)`,
-                borderTop: `3px solid ${XMAS_COLORS.gold}`,
-                borderBottom: `3px solid ${XMAS_COLORS.gold}`,
+                    ? `linear-gradient(180deg, ${IMPOSTOR}, #96103f)`
+                    : 'linear-gradient(180deg, #169a5c, #0d6b3e)',
+                borderTop: `3px solid ${VIRADA_COLORS.gold}`,
+                borderBottom: `3px solid ${VIRADA_COLORS.gold}`,
                 boxShadow: '0 6px 18px rgba(0,0,0,0.5)',
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
@@ -192,23 +186,11 @@ export default function Portrait({
                 placeItems: 'center',
                 fontWeight: 900,
                 fontSize: 'clamp(1.75rem, 2vw, 2.4rem)',
-                color: '#fff',
-                textShadow: '0 2px 0 rgba(0,0,0,0.35)',
-                // Bola de Natal: vermelha com brilho e "tampinha" dourada.
-                background: `radial-gradient(circle at 32% 28%, #ff9aa5 0, ${XMAS_COLORS.red} 38%, #9e1424 100%)`,
-                border: `3px solid ${XMAS_COLORS.gold}`,
+                color: '#2a1a00',
+                // Adesivo de leilão: redondo e dourado.
+                background: `radial-gradient(circle at 32% 28%, #fff6cf 0, ${VIRADA_COLORS.gold} 55%, #e0a93a 100%)`,
+                border: '3px solid #ffffff',
                 boxShadow: '0 4px 14px rgba(0,0,0,0.5)',
-                '&::before': {
-                  content: '""',
-                  position: 'absolute',
-                  top: -10,
-                  left: '50%',
-                  width: 16,
-                  height: 10,
-                  ml: '-8px',
-                  borderRadius: '3px 3px 0 0',
-                  background: XMAS_COLORS.gold,
-                },
               }}
             >
               {badge}
@@ -217,24 +199,24 @@ export default function Portrait({
         </Box>
       </Box>
 
-      {/* Fita vermelha com o nome, de pontas cortadas, encostada no quadro */}
+      {/* Plaquinha de latão com o nome, encostada na moldura */}
       <Box
         sx={{
-          mt: '-14px',
+          mt: '-10px',
           zIndex: 1,
           maxWidth: '96%',
           px: 3,
           py: 0.35,
-          clipPath: 'polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%, 14px 50%)',
-          background: `linear-gradient(180deg, ${XMAS_COLORS.red}, #a8152a)`,
-          color: '#fff',
+          borderRadius: '6px',
+          border: '2px solid #7a5212',
+          background: 'linear-gradient(180deg, #ffeaa6 0%, #e6b446 55%, #c78f27 100%)',
+          color: '#2f1d02',
           fontWeight: 800,
           fontSize: 'clamp(1.75rem, 1.8vw, 2.3rem)',
           lineHeight: 1.2,
           whiteSpace: 'nowrap',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
-          textShadow: '0 2px 0 rgba(0,0,0,0.3)',
           filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.55))',
         }}
       >
@@ -244,56 +226,31 @@ export default function Portrait({
   )
 }
 
-/** Neve acumulada em cima da moldura, escorrendo um pouquinho. */
-function SnowCap() {
+/** A luzinha de galeria em cima da moldura, com o facho caindo no quadro. */
+function GalleryLamp({ delay }: { delay: number }) {
   return (
-    <svg
-      viewBox="0 0 200 16"
-      preserveAspectRatio="none"
-      aria-hidden
-      style={{ position: 'absolute', left: '-3%', width: '106%', top: 'calc(-1 * clamp(10px, 1vw, 18px))', height: 'clamp(16px, 1.6vw, 28px)', zIndex: 1, pointerEvents: 'none' }}
-    >
-      <path
-        d="M0 8 Q6 0 16 3 Q26 -1 36 3 Q48 0 58 4 Q70 -1 82 3 Q94 0 104 4 Q116 -1 128 3 Q140 0 150 4 Q162 -1 174 3 Q186 0 200 6 L200 9 Q192 9 190 13 Q187 16 184 11 Q160 9 140 10 Q136 15 132 10 Q100 9 78 10 Q74 16 70 10 Q40 9 22 10 Q18 14 14 10 Q6 9 0 11 Z"
-        fill="#ffffff"
+    <>
+      <Box
+        aria-hidden
+        className="ra-spot"
+        style={{ animationDelay: `${delay}s` }}
+        sx={{
+          position: 'absolute',
+          inset: 0,
+          zIndex: 1,
+          pointerEvents: 'none',
+          background: 'radial-gradient(ellipse 60% 78% at 50% 0%, rgba(255, 226, 138, 0.5), rgba(255, 226, 138, 0) 72%)',
+        }}
       />
-      <path d="M0 9 Q50 6 100 8 T200 8" stroke="#cfe3f7" strokeWidth="1.2" fill="none" opacity="0.8" />
-    </svg>
-  )
-}
-
-/** Raminho de azevinho no canto de cima, à esquerda. */
-function Holly() {
-  return (
-    <svg
-      viewBox="0 0 60 40"
-      aria-hidden
-      style={{ position: 'absolute', left: 'calc(-1 * clamp(10px, 1vw, 18px))', top: 'calc(-1 * clamp(12px, 1.2vw, 22px))', width: 'clamp(40px, 3.6vw, 68px)', zIndex: 2, pointerEvents: 'none' }}
-    >
-      <path d="M30 22 C22 10 10 12 2 6 C6 14 2 18 8 22 C4 26 10 30 14 28 C18 32 26 28 30 22 Z" fill="#1f9d55" stroke="#0e5a2f" strokeWidth="1.5" />
-      <path d="M30 22 C38 10 50 12 58 6 C54 14 58 18 52 22 C56 26 50 30 46 28 C42 32 34 28 30 22 Z" fill="#26b864" stroke="#0e5a2f" strokeWidth="1.5" />
-      <circle cx="26" cy="26" r="5" fill={XMAS_COLORS.red} />
-      <circle cx="34" cy="26" r="5" fill="#d42a3c" />
-      <circle cx="30" cy="20" r="5" fill="#ff4d5e" />
-      <circle cx="28.5" cy="18.5" r="1.5" fill="#fff" opacity="0.7" />
-    </svg>
-  )
-}
-
-/** Laço vermelho no meio do topo, como presente embrulhado. */
-function Bow() {
-  return (
-    <svg
-      viewBox="0 0 80 44"
-      aria-hidden
-      style={{ position: 'absolute', left: '50%', top: 'calc(-1 * clamp(16px, 1.5vw, 26px))', width: 'clamp(50px, 4.4vw, 84px)', transform: 'translateX(-50%)', zIndex: 2, pointerEvents: 'none' }}
-    >
-      <path d="M36 22 L22 42 L28 42 L32 36 L36 42 Z" fill="#b3172a" />
-      <path d="M44 22 L58 42 L52 42 L48 36 L44 42 Z" fill="#b3172a" />
-      <path d="M38 20 C26 2 4 4 6 18 C8 30 28 28 38 22 Z" fill={XMAS_COLORS.red} stroke="#8f1020" strokeWidth="2" />
-      <path d="M42 20 C54 2 76 4 74 18 C72 30 52 28 42 22 Z" fill={XMAS_COLORS.red} stroke="#8f1020" strokeWidth="2" />
-      <path d="M14 14 C18 10 26 12 30 16" stroke="#ff9aa5" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-      <rect x="34" y="14" width="12" height="13" rx="4" fill="#d42a3c" stroke="#8f1020" strokeWidth="2" />
-    </svg>
+      <svg
+        viewBox="0 0 80 34"
+        aria-hidden
+        style={{ position: 'absolute', left: '50%', top: 'calc(-1 * clamp(20px, 1.9vw, 34px))', width: 'clamp(46px, 4vw, 78px)', transform: 'translateX(-50%)', zIndex: 2, pointerEvents: 'none' }}
+      >
+        <path d="M40 34 V14" stroke="#8f5f16" strokeWidth="5" />
+        <rect x="12" y="4" width="56" height="14" rx="7" fill="#f2c659" stroke="#8f5f16" strokeWidth="2.5" />
+        <rect x="18" y="16" width="44" height="5" rx="2.5" fill="#fffbe0" />
+      </svg>
+    </>
   )
 }

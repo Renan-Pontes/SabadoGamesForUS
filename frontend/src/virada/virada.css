@@ -1,0 +1,325 @@
+/* ============================================
+   Virada 2027 (prefixo vd-)
+   Cenário da praia, relógio da contagem e a tomada de tela da meia-noite.
+   Regra da casa: em loop, só transform e opacity.
+   ============================================ */
+
+.vd-backdrop {
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  contain: layout paint;
+}
+
+/* Noite de verão: azul fundo em cima, violeta no meio, clarão rosa da cidade no horizonte. */
+.vd-sky {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 26% at 50% 88%, rgba(255, 122, 89, 0.34), transparent 72%),
+    radial-gradient(ellipse 60% 34% at 16% 84%, rgba(255, 79, 154, 0.26), transparent 70%),
+    linear-gradient(180deg, #070822 0%, #10103a 34%, #241858 62%, #4a2470 80%, #6b2f74 88%);
+}
+
+.vd-star {
+  position: absolute;
+  width: var(--vd-star-size, 2px);
+  height: var(--vd-star-size, 2px);
+  border-radius: 50%;
+  background: #fffaf0;
+  opacity: 0.7;
+}
+
+.vd-star--twinkle {
+  animation: vdTwinkle 4s ease-in-out infinite;
+}
+
+@keyframes vdTwinkle {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 0.25; }
+}
+
+.vd-moon {
+  position: absolute;
+  top: 9vh;
+  right: 12vw;
+  width: var(--vd-moon-size, 11vmin);
+  height: var(--vd-moon-size, 11vmin);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 62% 30%, rgba(190, 170, 140, 0.35) 0 9%, transparent 10%),
+    radial-gradient(circle at 34% 58%, rgba(190, 170, 140, 0.3) 0 13%, transparent 14%),
+    radial-gradient(circle at 64% 70%, rgba(190, 170, 140, 0.25) 0 7%, transparent 8%),
+    radial-gradient(circle at 40% 35%, #fffdf4, #f6e6bd 78%);
+  box-shadow: 0 0 5vmin 1.2vmin rgba(255, 233, 176, 0.28), 0 0 18vmin 6vmin rgba(155, 107, 255, 0.18);
+}
+
+/* No celular a lua sai de trás da marca e fica meio escondida na borda. */
+@media (max-width: 599px) {
+  .vd-moon {
+    top: 27vh;
+    right: -5vmin;
+  }
+}
+
+.vd-beach {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  /* 22% da altura: o mar começa em 0,86 da tela (SEA_LINE em fireworksEngine.ts). */
+  height: 22%;
+  display: block;
+}
+
+.vd-glint {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: vdGlint 5s ease-in-out infinite;
+}
+
+@keyframes vdGlint {
+  0%, 100% { transform: scaleX(1) translateX(0); }
+  50% { transform: scaleX(0.55) translateX(8px); }
+}
+
+.vd-boat {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: vdBoat 4.5s ease-in-out infinite;
+}
+
+@keyframes vdBoat {
+  0%, 100% { transform: translateY(0) rotate(-1.6deg); }
+  50% { transform: translateY(1.6px) rotate(1.6deg); }
+}
+
+.vd-foam {
+  animation: vdFoam 7s ease-in-out infinite;
+}
+
+@keyframes vdFoam {
+  0%, 100% { transform: translate(0, 2px); }
+  50% { transform: translate(34px, -3px); }
+}
+
+.vd-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: vdSway 2.6s ease-in-out infinite;
+}
+
+@keyframes vdSway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg) translateY(-1px); }
+}
+
+.vd-palm {
+  transform-origin: 24px -112px;
+  animation: vdPalm 8s ease-in-out infinite;
+}
+
+@keyframes vdPalm {
+  0%, 100% { transform: rotate(-1.6deg); }
+  50% { transform: rotate(2.4deg); }
+}
+
+.vd-lights {
+  position: absolute;
+  top: -2px;
+  left: 0;
+  right: 0;
+  height: 56px;
+}
+
+.vd-bulb {
+  position: absolute;
+  width: 9px;
+  height: 12px;
+  margin-left: -4.5px;
+  border-radius: 45% 45% 50% 50%;
+  animation: vdBulb 3.5s ease-in-out infinite;
+}
+
+@keyframes vdBulb {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+.vd-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 62%, rgba(4, 4, 18, var(--vd-vig-a, 0.42)) 100%);
+}
+
+/* ---------- Relógio da contagem ---------- */
+
+.vd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.28em 0.75em;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 210, 63, 0.5);
+  background: rgba(8, 10, 36, 0.72);
+  color: #ffe9b0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.vd-chip--urgent {
+  color: #14102e;
+  background: linear-gradient(100deg, #ffd23f, #ff7a59);
+  border-color: transparent;
+}
+
+.vd-clock-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 2.1em;
+  padding: 0.16em 0.22em 0.2em;
+  border-radius: 0.2em;
+  border: 1px solid rgba(255, 210, 63, 0.38);
+  background: linear-gradient(180deg, rgba(43, 32, 98, 0.92), rgba(12, 12, 46, 0.94));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0.12em 0.4em rgba(0, 0, 0, 0.4);
+  font-variant-numeric: tabular-nums;
+}
+
+.vd-flip {
+  animation: vdFlip 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+@keyframes vdFlip {
+  from { transform: translateY(-0.18em); opacity: 0.35; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* ---------- Tomada de tela ---------- */
+
+.vd-stage-bg {
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 46%, rgba(74, 36, 112, 0.92), rgba(8, 8, 32, 0.96) 72%);
+  animation: vdFade 350ms ease-out both;
+}
+
+/* Na festa o céu precisa aparecer mais: é ele que está pegando fogo. */
+.vd-stage-bg--party {
+  background: linear-gradient(180deg, rgba(5, 6, 26, 0.985), rgba(20, 14, 56, 0.975) 60%, rgba(58, 26, 88, 0.96));
+}
+
+.vd-stage {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+@keyframes vdFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.vd-count {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: min(62vh, 44vw);
+  line-height: 0.92;
+  color: #ffd23f;
+  text-shadow: 0 0 0.12em rgba(255, 122, 89, 0.55), 0 0.03em 0 rgba(0, 0, 0, 0.45);
+  font-variant-numeric: tabular-nums;
+  animation: vdCount 950ms cubic-bezier(0.15, 1.2, 0.35, 1) both;
+}
+
+@keyframes vdCount {
+  0% { transform: scale(1.9); opacity: 0; }
+  22% { transform: scale(0.96); opacity: 1; }
+  34% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.94); opacity: 0.92; }
+}
+
+.vd-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(84vh, 62vw);
+  height: min(84vh, 62vw);
+  margin: calc(min(84vh, 62vw) / -2) 0 0 calc(min(84vh, 62vw) / -2);
+  border-radius: 50%;
+  border: min(1.2vh, 1vw) solid rgba(255, 79, 154, 0.8);
+  animation: vdRing 950ms ease-out both;
+}
+
+@keyframes vdRing {
+  0% { transform: scale(0.55); opacity: 0.9; }
+  100% { transform: scale(1.25); opacity: 0; }
+}
+
+.vd-happy {
+  font-family: var(--font-festive);
+  font-weight: 700;
+  line-height: 0.95;
+  color: #fffaf0;
+  text-shadow: 0 0 0.25em rgba(255, 79, 154, 0.65), 0 0.05em 0 rgba(0, 0, 0, 0.5);
+  animation: vdHappy 900ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+.vd-year {
+  display: flex;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 0.95;
+  color: #ffd23f;
+  text-shadow: 0 0 0.16em rgba(255, 210, 63, 0.5), 0 0.035em 0 #b3541e, 0 0.07em 0 rgba(0, 0, 0, 0.45);
+}
+
+.vd-year span {
+  display: inline-block;
+  animation: vdYear 1.9s ease-in-out infinite;
+}
+
+@keyframes vdHappy {
+  0% { transform: scale(0.3); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes vdYear {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-0.06em) rotate(1.5deg); }
+}
+
+.vd-minute {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: max(14px, 2.4vh);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  animation: vdDrop 600ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+
+@keyframes vdDrop {
+  from { transform: translateY(-160%); }
+  to { transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vd-backdrop *,
+  .vd-stage *,
+  .vd-stage-bg,
+  .vd-minute,
+  .vd-flip {
+    animation: none !important;
+  }
+}

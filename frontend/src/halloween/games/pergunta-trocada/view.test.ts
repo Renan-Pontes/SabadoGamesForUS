@@ -1,7 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { makePlayers } from '../../engine/testkit'
 import type { PtResult } from './engine'
-import { REVEAL_TIMING, answerText, clock, holdsScares, kindHint, myOutcome, narrationFor, revealCopy, revealMeme, tableColumns, trackFor } from './view'
+import {
+  REVEAL_TIMING,
+  answerText,
+  clock,
+  holdsScares,
+  kindHint,
+  myOutcome,
+  revealCopy,
+  revealMeme,
+  TALK_TEASERS,
+  TEASER_MS,
+  tableColumns,
+  talkTeaser,
+  trackFor,
+} from './view'
 
 const players = makePlayers(6)
 
@@ -55,28 +69,23 @@ describe('textos das telas', () => {
     expect(myOutcome(nobody, 1)).toMatchObject({ good: null })
   })
 
-  it('efeito depois da manchete: "bruh" no inocente, presentes na rodada sem impostor', () => {
-    expect(revealMeme(innocent)).toBe('bruh')
-    expect(revealMeme(nobody)).toBe('giftRain')
+  it('visita depois da manchete só quando a mesa passou vergonha', () => {
+    expect(revealMeme(innocent)).toBe('cameo')
+    expect(revealMeme(nobody)).toBe('cameo')
     expect(revealMeme(caught)).toBeNull()
     expect(revealMeme(tie)).toBeNull()
   })
 
-  it('narração por fase (e a pergunta lida em voz alta na conversa)', () => {
-    const base = { round: 1, totalRounds: 5, realQuestion: null, over: false }
-    expect(narrationFor({ ...base, phase: 'question' })).toContain('Ho ho ho')
-    expect(narrationFor({ ...base, round: 2, phase: 'question' })).toContain('Rodada 2')
-    expect(narrationFor({ ...base, round: 5, phase: 'question' })).toContain('Última rodada')
-    expect(narrationFor({ ...base, phase: 'talk', realQuestion: 'Qual a melhor parte do Natal?' })).toBe('E a pergunta era: Qual a melhor parte do Natal?')
-    expect(narrationFor({ ...base, phase: 'vote' })).toContain('votar')
-    expect(narrationFor({ ...base, phase: 'scores' })).toBe('')
-    expect(narrationFor({ ...base, phase: 'vote', over: true })).toContain('Fim da festa')
+  it('provocações da conversa: trocam com o tempo e nunca saem da lista', () => {
+    expect(talkTeaser(1, 0)).not.toBe(talkTeaser(1, TEASER_MS))
+    expect(talkTeaser(1, 100)).toBe(talkTeaser(1, TEASER_MS - 1))
+    for (let round = 1; round <= 7; round += 1) for (let t = -1; t < 12; t += 1) expect(TALK_TEASERS).toContain(talkTeaser(round, t * TEASER_MS))
   })
 
   it('trilha e efeitos por fase', () => {
-    expect(trackFor('question', false)).toBe('jingle')
-    expect(trackFor('talk', false)).toBe('natal')
-    expect(trackFor('vote', true)).toBe('wish')
+    expect(trackFor('question', false)).toBe('virada')
+    expect(trackFor('vote', false)).toBe('contagem')
+    expect(trackFor('vote', true)).toBe('festa')
     expect(holdsScares('question', false)).toBe(false)
     expect(holdsScares('talk', false)).toBe(false)
     expect(holdsScares('vote', false)).toBe(true)

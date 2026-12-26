@@ -1,14 +1,27 @@
 import { useState } from 'react'
 import { Box, Button, FormControlLabel, IconButton, Popover, Slider, Switch, Typography } from '@mui/material'
-import { setMuted, setMusicEnabled, setRandomScaresEnabled, setVolume, useSoundState } from '../audio'
-import { AUTO_SCARES } from '../../season'
-import { FESTIVE_RANDOM, RARE_SCARE, SCARY_RANDOM, triggerScare } from '../scare'
+import {
+  setCameosEnabled,
+  setMuted,
+  setMusicEnabled,
+  setRandomScaresEnabled,
+  setVoiceEnabled,
+  setVolume,
+  useSoundState,
+} from '../audio'
+import { AMBIENT_CAMEOS, AUTO_SCARES } from '../../season'
+import { CAMEO_RANDOM, RARE_SCARE, SCARY_RANDOM, triggerScare } from '../scare'
+import { testCountdown } from '../../virada/clock'
+import { launchFireworks } from '../../virada/fireworks'
 import { CREEPY_FONT } from '../ui/fonts'
+import VoicePicker from '../ui/VoicePicker'
 
 /**
- * Controle discreto no canto da TV: uma arvorezinha quase transparente que,
- * clicada, abre som, volume, música e "testar efeito" (no Natal, os sustos
- * aleatórios ficam desligados — AUTO_SCARES — e os botões deles somem).
+ * Controle discreto no canto da TV: um fogo quase transparente que, clicado,
+ * abre som, volume, música, as visitas e fogos automáticos, "soltar fogos",
+ * "testar visita" e "testar contagem" (a tomada de 10 s da meia-noite, para
+ * quem vai brindar em outra hora). Os sustos aleatórios ficam desligados na
+ * temporada — AUTO_SCARES — e os botões deles somem.
  * Ninguém aperta botão na TV — mas quem está no notebook precisa poder.
  */
 export default function TvControl() {
@@ -30,13 +43,13 @@ export default function TvControl() {
           height: 46,
           fontSize: 22,
           opacity: open ? 1 : 0.3,
-          background: 'rgba(6, 16, 31, 0.6)',
-          border: '1px solid rgba(245, 194, 66, 0.4)',
+          background: 'rgba(8, 10, 36, 0.6)',
+          border: '1px solid rgba(255, 210, 63, 0.4)',
           transition: 'opacity 200ms ease',
-          '&:hover, &:focus-visible': { opacity: 1, background: 'rgba(6, 16, 31, 0.92)' },
+          '&:hover, &:focus-visible': { opacity: 1, background: 'rgba(8, 10, 36, 0.92)' },
         }}
       >
-        <span aria-hidden>{sound.muted ? '🔇' : '🎄'}</span>
+        <span aria-hidden>{sound.muted ? '🔇' : '🎆'}</span>
       </IconButton>
 
       <Popover
@@ -52,13 +65,13 @@ export default function TvControl() {
               p: 2.5,
               width: 300,
               borderRadius: 3,
-              background: 'linear-gradient(165deg, rgba(14, 40, 30, 0.98), rgba(6, 16, 31, 0.98))',
-              border: '1px solid rgba(245, 194, 66, 0.4)',
+              background: 'linear-gradient(165deg, rgba(44, 30, 98, 0.98), rgba(8, 10, 36, 0.98))',
+              border: '1px solid rgba(255, 210, 63, 0.4)',
             },
           },
         }}
       >
-        <Typography sx={{ fontFamily: CREEPY_FONT, fontSize: '1.6rem', color: '#f5c242', lineHeight: 1.1, mb: 1 }}>
+        <Typography sx={{ fontFamily: CREEPY_FONT, fontSize: '1.6rem', color: '#ffd23f', lineHeight: 1.1, mb: 1 }}>
           Controle da TV
         </Typography>
 
@@ -69,7 +82,7 @@ export default function TvControl() {
         )}
         {sound.supported && !sound.unlocked && !sound.muted && (
           <Typography sx={{ color: '#fbbf24', fontSize: '0.9rem', mb: 1 }}>
-            O navegador segurou o som: clique em qualquer lugar para acordar o Papai Noel.
+            O navegador segurou o som: clique em qualquer lugar para soltar.
           </Typography>
         )}
 
@@ -90,13 +103,24 @@ export default function TvControl() {
               min={0}
               max={100}
               size="small"
-              sx={{ color: '#f5c242' }}
+              sx={{ color: '#ffd23f' }}
             />
           </Box>
           <FormControlLabel
             control={<Switch checked={sound.music} onChange={(_, checked) => setMusicEnabled(checked)} />}
             label="Música"
           />
+          <FormControlLabel
+            control={<Switch checked={sound.voice} onChange={(_, checked) => setVoiceEnabled(checked)} />}
+            label="Narração (voz)"
+          />
+          {sound.voice && <VoicePicker />}
+          {AMBIENT_CAMEOS && (
+            <FormControlLabel
+              control={<Switch checked={sound.cameos} onChange={(_, checked) => setCameosEnabled(checked)} />}
+              label="Visitas e fogos ao fundo"
+            />
+          )}
           {AUTO_SCARES && (
             <FormControlLabel
               control={
@@ -113,12 +137,36 @@ export default function TvControl() {
           sx={{ mt: 1.5 }}
           onClick={() => {
             setAnchor(null)
-            // Natal: um efeito cômico sorteado. Com os sustos ligados: um assustador de verdade.
-            triggerScare(AUTO_SCARES ? SCARY_RANDOM : FESTIVE_RANDOM)
+            testCountdown()
           }}
         >
-          {AUTO_SCARES ? 'Testar susto 😱' : 'Testar efeito 🎅'}
+          🥂 Testar contagem
         </Button>
+        <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1, mt: 1 }}>
+          <Button
+            variant="outlined"
+            size="small"
+            sx={{ px: 1 }}
+            onClick={() => {
+              setAnchor(null)
+              launchFireworks({ size: 'finale' })
+            }}
+          >
+            🎆 Soltar fogos
+          </Button>
+          <Button
+            variant="outlined"
+            size="small"
+            sx={{ px: 1 }}
+            onClick={() => {
+              setAnchor(null)
+              // Uma visita sorteada. Com os sustos ligados: um assustador de verdade.
+              triggerScare(AUTO_SCARES ? SCARY_RANDOM : CAMEO_RANDOM)
+            }}
+          >
+            {AUTO_SCARES ? '😱 Testar susto' : '🐶 Testar visita'}
+          </Button>
+        </Box>
         {AUTO_SCARES && (
           <Button
             fullWidth

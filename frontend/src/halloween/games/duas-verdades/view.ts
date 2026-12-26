@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import type { SfxName } from '../../audio'
+import type { MusicTrack, SfxName } from '../../audio'
 import { listNames, nameOf } from '../../engine/helpers'
 import type { HPlayer } from '../../engine/types'
 import { PROMPTS } from './content'
@@ -41,7 +41,7 @@ export function limitFact(text: string): string {
   return chars.length > MAX_FACT_CHARS ? chars.slice(0, MAX_FACT_CHARS).join('') : text
 }
 
-/** O aviso do celular quando as cartinhas ainda não valem. */
+/** O aviso do celular quando as frases ainda não valem. */
 export function problemText(problem: EntryProblem | null): string {
   if (problem === 'missing') return 'Escreva as três frases ✍️'
   if (problem === 'duplicate') return 'Tem duas frases iguais 👀'
@@ -59,7 +59,7 @@ export function promptPage(page: number): string[] {
 }
 
 /**
- * Começa a frase com a ideia. Cartinha vazia (ou só com outra ideia, sem nada
+ * Começa a frase com a ideia. Frase vazia (ou só com outra ideia, sem nada
  * completado) troca de ideia; com texto da pessoa, a ideia vai no fim — nada
  * do que ela escreveu some.
  */
@@ -80,6 +80,12 @@ export function myLieCard(mine: DvSecret | null | undefined, cards: readonly DvC
 /** Momento do começo da revelação (pelo prazo, como o motor contou). */
 export function revealStartedAt(deadline: number | null, reveal: Pick<DvReveal, 'outcome'>): number {
   return (deadline ?? 0) - revealSeconds(reveal.outcome) * 1000
+}
+
+/** Trilha da TV: a virada no papo, a contagem regressiva na revelação e a festa no fim. */
+export function trackFor(phase: DvPhase, over: boolean): MusicTrack {
+  if (over || phase === 'final') return 'festa'
+  return phase === 'reveal' ? 'contagem' : 'virada'
 }
 
 /** A TV segura os efeitos aleatórios na votação e na revelação. */
@@ -103,10 +109,11 @@ export function outcomeCopy(reveal: Pick<DvReveal, 'outcome' | 'right' | 'fooled
         title: 'ENGANOU TODO MUNDO!',
         subtitle: variant(
           [
-            `${author} mente melhor que o Papai Noel no shopping`,
-            `${author} merece um Oscar… ou carvão na meia`,
-            `Nem a rena do nariz vermelho farejou essa, ${author}`,
-            `${author} enrolou a mesa mais que papel de presente`,
+            `${author} mente melhor que “tô chegando” no zap`,
+            `${author} merece um Oscar e um cargo de síndico`,
+            `Nem o caramelo farejou essa, ${author}`,
+            `${author} enrolou a mesa mais que fila de banco em dezembro`,
+            `${author} podia vender terreno na lua`,
           ],
           turn,
         ),
@@ -120,8 +127,9 @@ export function outcomeCopy(reveal: Pick<DvReveal, 'outcome' | 'right' | 'fooled
         subtitle: variant(
           [
             `A mesa inteira farejou a lorota de ${author}`,
-            `${author}, essa mentira tava mais fácil que achar panetone em dezembro`,
+            `${author}, essa mentira durou menos que dieta de janeiro`,
             `Todo mundo acertou! ${author} precisa treinar a cara de paisagem`,
+            `${author}, nem a tia do zap compartilhava essa`,
           ],
           turn,
         ),
@@ -132,14 +140,14 @@ export function outcomeCopy(reveal: Pick<DvReveal, 'outcome' | 'right' | 'fooled
       return {
         icon: '😴',
         title: 'Ninguém votou…',
-        subtitle: 'A mesa dormiu depois da ceia. Sem pontos nesta vez.',
+        subtitle: 'A mesa foi buscar mais pavê. Sem pontos nesta vez.',
         tone: 'ghost',
         sound: 'fail',
       }
     default: {
       const fooled = reveal.fooled.length
       return {
-        icon: '🎁',
+        icon: '🎣',
         title: fooled === 1 ? '1 caiu na conversa!' : `${fooled} caíram na conversa!`,
         subtitle: `${peopleLabel(reveal.right.length)} ${reveal.right.length === 1 ? 'acertou' : 'acertaram'} a mentira de ${author}`,
         tone: 'pumpkin',
@@ -149,34 +157,17 @@ export function outcomeCopy(reveal: Pick<DvReveal, 'outcome' | 'right' | 'fooled
   }
 }
 
-/** O que o narrador fala quando a vez começa. */
-export function turnNarration(author: string, cards: readonly DvCard[], turn: number): string {
-  const opener = variant([`A vez de ${author}!`, `Agora é ${author} na cadeira da lareira!`, `Puxa a cadeira, ${author}!`], turn)
-  const lines = cards.map((card) => `${cardLetter(card.id)}: ${card.text}.`).join(' ')
-  return `${opener} ${lines} Qual é a mentira?`
-}
-
-/** O que o narrador fala depois do carimbo. */
-export function revealNarration(reveal: Pick<DvReveal, 'outcome' | 'right' | 'fooled'>, author: string, lieText: string, turn: number): string {
-  const copy = outcomeCopy(reveal, author, turn)
-  const title = copy.title.replace(/…/g, ',').replace(/!/g, '.').toLowerCase()
-  return `A mentira era: ${lieText}. ${title} ${copy.subtitle}.`
-}
-
-export const WRITE_NARRATION =
-  'Hora de mentir! Escrevam no celular três frases sobre vocês: duas verdades e uma mentira. E capricha, que mentira boa parece verdade!'
-
-/** Colunas do placar na TV: até 8 linhas por coluna. */
+/** Colunas do placar na TV: até 4 pessoas numa coluna só; mais gente, duas. */
 export function rankColumns(count: number): number {
-  return Math.min(2, Math.max(1, Math.ceil(count / 8)))
+  return Math.min(2, Math.max(1, Math.ceil(count / 4)))
 }
 
-/** Letra das frases na TV, pelo tamanho da maior (cabem 3 cartas sem rolar). */
+/** Letra das frases na TV, pelo tamanho da maior: a turma lê sozinha, então é a maior que cabe. */
 export function cardFont(cards: readonly DvCard[]): string {
   const longest = Math.max(0, ...cards.map((card) => Array.from(card.text).length))
-  if (longest <= 40) return 'clamp(2.4rem, 3.4vw, 3.6rem)'
-  if (longest <= 60) return 'clamp(2.1rem, 2.8vw, 3rem)'
-  return 'clamp(1.9rem, 2.4vw, 2.6rem)'
+  if (longest <= 40) return 'clamp(2.8rem, 4vw, 4.4rem)'
+  if (longest <= 60) return 'clamp(2.5rem, 3.4vw, 3.8rem)'
+  return 'clamp(2.2rem, 2.9vw, 3.2rem)'
 }
 
 /** Vibra o celular. Quem não vibra (iPhone, computador) simplesmente ignora. */
@@ -188,7 +179,7 @@ export function buzz(pattern: number | number[] = 30): void {
   }
 }
 
-/** Rascunho das cartinhas guardado no aparelho (sobrevive a recarregar a página). */
+/** Rascunho das frases guardado no aparelho (sobrevive a recarregar a página). */
 export type Draft = { facts: string[]; lie: number | null }
 
 /** Um rascunho por partida (a `seed` muda no "Jogar de novo"). */

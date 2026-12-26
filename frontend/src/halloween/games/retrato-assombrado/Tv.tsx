@@ -6,17 +6,21 @@ import { nameOf, type RankEntry } from '../../engine/helpers'
 import type { HPlayer, HalloweenViewProps } from '../../engine/types'
 import { useCountdown } from '../../framework/clockHooks'
 import { triggerScare, useSuppressScares } from '../../scare'
-import { CandleTimer, FESTIVE_ROUND_FONT, HauntedTitle, PlayerBadge, XMAS_COLORS } from '../../ui'
+import { FESTIVE_ROUND_FONT, PlayerBadge, VIRADA_COLORS, withAlpha } from '../../ui'
+import { launchFireworks } from '../../../virada/fireworks'
 import { categoryAt } from './content'
 import { finalAwards, type State } from './engine'
-import GiftRain from './GiftRain'
+import { ArtistCapybara, MuseumTitle, MuseumWall, PaintJar, PartyRain, Sparkles } from './Decor'
 import { meta } from './meta'
 import Portrait from './Portrait'
+import { paceDelay } from '../../../lib/spokenLines'
+import { spokenLine } from './voice'
 import {
   VERDICT_DELAY_MS,
   drawSlotOf,
   drawingOf,
   galleryColumns,
+  galleryJoke,
   graceFor,
   isAnswerPhase,
   namesOf,
@@ -24,21 +28,24 @@ import {
   plural,
   shownDeadline,
   trackFor,
+  verdictOf,
   verdictText,
   type PortraitTone,
 } from './view'
 
 /**
- * TV do "Retrato de Natal": a mesa e o apresentador. Só desenha o estado
+ * TV do "Retrato da Virada": a mesa e o apresentador. Só desenha o estado
  * (quem decide fase, votos e pontos é o motor) e os desenhos, que chegam
- * pelos slots de cada um, como quadros de uma exposição de Natal. Letras
+ * pelos slots de cada um, como quadros do museu do meme. Letras
  * para 3 metros: texto de 28 px para cima, títulos de 64 px para cima,
- * vela-cronômetro sempre à vista.
+ * o pote de tinta do prazo sempre à vista.
  */
 
 type Slots = HalloweenViewProps<State>['slots']
 
 const ACCENT = meta.accent
+const PINK = VIRADA_COLORS.pink
+const PANEL_BG = 'rgba(8, 10, 36, 0.86)'
 /** Fases em que uma surpresa aleatória da TV atrapalharia. */
 const SUSPENSE_PHASES: readonly string[] = ['vote', 'reveal', 'guess', 'result']
 
@@ -71,7 +78,7 @@ export default function Tv({ state, players, now, slots }: HalloweenViewProps<St
         </>
       )}
 
-      <GiftRain active={state.over} />
+      {state.over && <PartyRain />}
     </Box>
   )
 }
@@ -93,16 +100,14 @@ function useTvSounds(state: State, players: HPlayer[]) {
   const phase = state.over ? 'final' : state.phase
   const moment = `${state.round}-${phase}`
   const reveal = state.reveal
-  const verdict = reveal
-    ? (reveal.chaos ?? (reveal.caught ? 'caught' : reveal.accused === null ? 'tie' : 'innocent'))
-    : 'none'
+  const verdict = reveal ? verdictOf(reveal) : 'none'
   const firstEscape = !state.history.some((round) => round.escaped.length > 0)
   const sneaky = reveal && !reveal.chaos && !reveal.caught ? nameOf(players, reveal.impostors[0], '') : ''
-  const accusedName = reveal?.accused != null ? nameOf(players, reveal.accused) : ''
-  const categoryName = categoryAt(state.categoryId).name
-  const round = state.round
-  const word = state.outcome?.word ?? ''
   const guess = state.outcome ? (state.outcome.guess === null ? 'none' : state.outcome.guessRight ? 'right' : 'wrong') : 'none'
+  /** A fala deste momento ('' = fica quieta). */
+  const line = spokenLine(state, phase)
+  /** Quando a última fala começou: duas falas nunca saem coladas. */
+  const lastSpoke = useRef<number | null>(null)
 
   useEffect(() => {
     const timers: ReturnType<typeof setTimeout>[] = []
@@ -110,38 +115,43 @@ function useTvSounds(state: State, players: HPlayer[]) {
       timers.push(setTimeout(run, ms))
     }
     let hush: (() => void) | null = null
-    const say = (text: string) => {
-      hush?.()
-      hush = speakFestive(text)
+    /** Fala `line` daqui a `ms` (ou mais tarde, se a última fala foi há pouco). */
+    const sayLine = (ms: number) => {
+      if (!line) return
+      later(paceDelay(ms, lastSpoke.current, Date.now()), () => {
+        lastSpoke.current = Date.now()
+        hush?.()
+        hush = speakFestive(line)
+      })
     }
 
     switch (phase) {
       case 'show':
-        playSfx('sleigh', { volume: 0.8 })
-        later(700, () => say(`Rodada ${round}! A categoria é: ${categoryName}.`))
+        playSfx('horn', { volume: 0.6 })
+        sayLine(700)
         break
       case 'draw1':
-        playSfx('chime')
-        later(400, () => say('Mãos à obra, artistas! Desenhem!'))
+        playSfx('rocket', { volume: 0.7 })
+        sayLine(400)
         break
       case 'draw2':
         playSfx('bell', { volume: 0.7 })
-        later(400, () => say('Últimos retoques!'))
+        sayLine(400)
         break
       case 'peek':
         playSfx('whoosh')
         playSfx('boing', { delay: 0.35 })
-        later(600, () => say('Espiadinha! Olho vivo, que tem gente copiando.'))
+        sayLine(600)
         break
       case 'gallery':
-        playSfx('chime')
-        playSfx('sleigh', { delay: 0.5, volume: 0.6 })
-        later(1100, () => say('Bem-vindos à exposição de Natal! Quem desenhou sem saber a palavra?'))
+        playSfx('cork')
+        playSfx('cheer', { delay: 0.5, volume: 0.5 })
+        sayLine(1100)
         break
       case 'vote':
         // O "hmmm…" da mesa: todo mundo olhando torto para todo mundo 🤨.
         playSfx('boing')
-        later(500, () => say('Hora de votar! Quem é o impostor?'))
+        sayLine(500)
         break
       case 'reveal': {
         playSfx('drumroll')
@@ -149,74 +159,68 @@ function useTvSounds(state: State, players: HPlayer[]) {
           if (verdict === 'caught') {
             playSfx('boing')
             playSfx('win', { delay: 0.45 })
-            playSfx('giggle', { delay: 1 })
-            say(`${accusedName} era o impostor! Direto pra lista dos malcriados!`)
+            launchFireworks({ size: 'big' })
           } else if (verdict === 'everyone') {
             playSfx('boing')
             playSfx('boing', { delay: 0.32 })
-            playSfx('giggle', { delay: 0.7 })
-            say('Todo mundo era impostor! Que Natal é esse, gente?')
+            playSfx('horn', { delay: 0.7 })
+            launchFireworks({ size: 'big', colors: [VIRADA_COLORS.pink, VIRADA_COLORS.violet] })
           } else if (verdict === 'nobody') {
-            playSfx('chime')
-            playSfx('giggle', { delay: 0.5 })
-            say('Ninguém era impostor! Milagre de Natal!')
+            playSfx('boing')
+            playSfx('horn', { delay: 0.5 })
           } else {
             playSfx('fail')
-            playSfx('giggle', { delay: 0.5 })
-            say(verdict === 'tie' ? 'Empate! E o impostor fugiu de trenó!' : `${accusedName} era inocente! O impostor fugiu de trenó!`)
+            playSfx('horn', { delay: 0.6, volume: 0.7 })
           }
         })
-        // O primeiro impostor que escapa na partida ganha o zoom suspeito 🤨.
+        sayLine(VERDICT_DELAY_MS + 300)
+        // O primeiro impostor que escapa na partida ganha uma visita desconfiada 🤨 ("Hmm… Ana?").
         if ((verdict === 'innocent' || verdict === 'tie') && firstEscape && sneaky) {
-          later(VERDICT_DELAY_MS + 2600, () => {
-            playSfx('boing')
-            triggerScare('zoom', { name: sneaky })
-          })
+          later(VERDICT_DELAY_MS + 2600, () => triggerScare('peek', { name: sneaky }))
         }
         break
       }
       case 'guess':
-        playSfx('chime')
-        later(500, () => say(`${accusedName}, última chance! Qual é a palavra?`))
+        playSfx('gong')
+        sayLine(500)
         break
       case 'result':
         if (guess === 'right') {
           playSfx('win')
-          playSfx('sleigh', { delay: 0.5 })
-          if (word) later(900, () => say(`Acertou! A palavra era ${word}!`))
+          playSfx('cheer', { delay: 0.5 })
+          launchFireworks({ size: 'small' })
         } else if (guess === 'wrong') {
           playSfx('buzzer')
-          playSfx('giggle', { delay: 0.5 })
-          if (word) later(1100, () => say(`Errou feio! A palavra era ${word}.`))
         } else {
           playSfx('reveal')
-          if (word) later(900, () => say(`A palavra era: ${word}!`))
         }
+        sayLine(guess === 'wrong' ? 1100 : 900)
         break
       case 'scores':
         playSfx('ding')
         break
       case 'final':
-        playSfx('sleigh')
+        playSfx('cheer')
         playSfx('win', { delay: 1.2 })
-        later(1800, () => say('Fim da exposição de Natal! Palmas para os artistas!'))
+        launchFireworks({ size: 'finale' })
+        sayLine(1800)
         break
     }
     return () => {
       timers.forEach(clearTimeout)
       hush?.()
     }
-  }, [moment, phase, verdict, firstEscape, sneaky, accusedName, categoryName, round, word, guess])
+  }, [moment, phase, verdict, firstEscape, sneaky, guess, line])
 }
 
 // ---------------------------------------------------------------------------
-// Cabeçalho: rodada, categoria e a vela
+// Cabeçalho: rodada, categoria e o pote de tinta
 // ---------------------------------------------------------------------------
 
 /** Título da fase que vai no meio da barra do topo (só nas fases de galeria: sobra altura para os retratos). */
 function barTitle(state: State): string | null {
   if (state.phase === 'peek') return '👀 Espiadinha!'
-  if (state.phase === 'gallery') return '🖼️ Exposição de Natal'
+  if (state.phase === 'gallery') return '🖼️ Museu do Meme'
   if (state.phase === 'vote') return '🤨 Quem é o impostor?'
   return null
 }
@@ -250,9 +254,9 @@ function TopBar({ state, now }: { state: State; now: () => number }) {
         </Typography>
       </Box>
       {title && (
-        <HauntedTitle key={state.phase} size="clamp(4rem, 4.8vw, 5.4rem)" color={ACCENT.main} sx={{ whiteSpace: 'nowrap' }}>
+        <MuseumTitle key={state.phase} size="clamp(4rem, 4.8vw, 5.4rem)" color={ACCENT.main} sx={{ whiteSpace: 'nowrap' }}>
           {title}
-        </HauntedTitle>
+        </MuseumTitle>
       )}
       <Box sx={{ justifySelf: 'end' }}>
         <Timer state={state} now={now} />
@@ -264,6 +268,10 @@ function TopBar({ state, now }: { state: State; now: () => number }) {
 function Timer({ state, now }: { state: State; now: () => number }) {
   const { seconds } = useCountdown(state.deadline, now, graceFor(state.phase))
   const urgent = isAnswerPhase(state.phase) && seconds !== null && seconds <= 5
+
+  // O pote esvazia junto com o prazo (o contador já redesenha a cada segundo).
+  const deadline = shownDeadline(state)
+  const level = seconds === null || deadline === null ? 1 : (seconds * 1000) / phaseTotalMs(state.phase)
 
   // Tique-taque nos últimos 5 segundos de quem precisa agir.
   const lastTick = useRef<string | null>(null)
@@ -277,17 +285,18 @@ function Timer({ state, now }: { state: State; now: () => number }) {
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
-      <CandleTimer deadline={shownDeadline(state)} total={phaseTotalMs(state.phase)} now={now} size={104} showSeconds={false} />
+      <PaintJar level={level} color={urgent ? PINK : ACCENT.main} size={104} />
       <Typography
         className={urgent ? 'animate-urgent' : undefined}
         sx={{
-          fontFamily: 'var(--font-numeric)',
+          fontFamily: FESTIVE_ROUND_FONT,
+          fontWeight: 700,
           fontSize: 'clamp(3.4rem, 4.6vw, 5rem)',
           lineHeight: 1,
           minWidth: '2ch',
           textAlign: 'right',
-          color: urgent ? XMAS_COLORS.red : 'var(--text-primary)',
-          textShadow: urgent ? '0 0 22px rgba(232, 57, 74, 0.6)' : 'none',
+          color: urgent ? PINK : 'var(--text-primary)',
+          textShadow: urgent ? `0 0 22px ${withAlpha(PINK, 0.6)}` : 'none',
         }}
       >
         {seconds ?? ''}
@@ -313,30 +322,20 @@ function ShowBoard({ state }: { state: State }) {
   return (
     <Box
       className="animate-pop-in"
-      sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 2.5 }}
+      sx={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 2.5 }}
     >
-      <Box
-        sx={{
-          fontSize: 'clamp(5rem, 9vw, 9rem)',
-          lineHeight: 1,
-          animation: 'raHop 1.6s ease-in-out infinite',
-          '@keyframes raHop': {
-            '0%, 100%': { transform: 'translateY(0) rotate(-6deg)' },
-            '50%': { transform: 'translateY(-18px) rotate(6deg)' },
-          },
-          '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
-        }}
-      >
+      <Sparkles />
+      <Box className="ra-hop" sx={{ fontSize: 'clamp(5rem, 9vw, 9rem)', lineHeight: 1 }}>
         {category.icon}
       </Box>
       <Typography sx={{ fontSize: 'clamp(1.8rem, 2.4vw, 2.6rem)', color: 'var(--text-secondary)', letterSpacing: '0.24em' }}>
         A CATEGORIA É
       </Typography>
-      <HauntedTitle size="clamp(4rem, 8vw, 8.5rem)" color={ACCENT.main} glow={XMAS_COLORS.gold}>
+      <MuseumTitle size="clamp(4rem, 8vw, 8.5rem)" color={ACCENT.main}>
         {category.name}
-      </HauntedTitle>
+      </MuseumTitle>
       <Typography sx={{ fontWeight: 800, fontSize: 'clamp(2.2rem, 3.4vw, 3.6rem)', lineHeight: 1.15, mt: 2 }}>
-        🤫 Olhem o celular — e não mostrem pra ninguém!
+        🤫 Olhem o celular e não mostrem pra ninguém!
       </Typography>
       <Subtitle>
         {state.impostorCount > 1
@@ -356,21 +355,19 @@ function StudioBoard({ state, players, slots }: { state: State; players: HPlayer
   const done = new Set(state.acted)
   const online = new Set(players.filter((player) => player.online).map((player) => player.id))
   return (
-    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: { xs: 3, md: 5 } }}>
+    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: { xs: 2, md: 3 } }}>
       <Box sx={{ textAlign: 'center' }}>
-        <Box className="hw-float" sx={{ fontSize: 'clamp(4rem, 7vw, 7rem)', lineHeight: 1 }}>
-          {first ? '🎅🎨' : '🖌️🎄'}
-        </Box>
-        <HauntedTitle size="clamp(4rem, 7vw, 7.5rem)" color={ACCENT.main}>
+        <ArtistCapybara size="clamp(200px, 21vw, 380px)" />
+        <MuseumTitle size="clamp(4rem, 7vw, 7.5rem)" color={ACCENT.main}>
           {first ? 'Mãos à obra!' : 'Últimos retoques!'}
-        </HauntedTitle>
+        </MuseumTitle>
         <Box sx={{ mt: 1 }}>
           <Subtitle>
-            {first ? 'Etapa 1 de 2 — já já tem espiadinha na TV 👀' : 'Etapa 2 de 2 — continuem o MESMO desenho e caprichem no enfeite ✨'}
+            {first ? 'Etapa 1 de 2: já já tem espiadinha na TV 👀' : 'Etapa 2 de 2: continuem o MESMO desenho e caprichem no acabamento ✨'}
           </Subtitle>
         </Box>
       </Box>
-      <Box>
+      <Box sx={{ alignSelf: 'center', px: 4, py: 2, borderRadius: '24px', background: PANEL_BG }}>
         <Typography sx={{ textAlign: 'center', fontSize: 'clamp(1.75rem, 2.2vw, 2.4rem)', color: 'var(--text-secondary)', mb: 1.5 }}>
           {done.size}/{state.roster.length} prontos
         </Typography>
@@ -420,22 +417,12 @@ function Gallery({
 }) {
   const cols = galleryColumns(ids.length)
   const rows = Math.max(1, Math.ceil(ids.length / cols))
-  // Quadros 16:10 + moldura + fita do nome + laço + espaço entre linhas (~92 px por
+  // Quadros 16:10 + moldura + plaquinha + luz + espaço entre linhas (~104 px por
   // linha): a largura máxima com que a galeria ainda cabe na altura da tela.
-  const fit = `calc(${cols} * 1.6 * ((100vh - ${reserve}px) / ${rows} - 92px) + ${(cols - 1) * 24}px)`
+  const fit = `calc(${cols} * 1.6 * ((100vh - ${reserve}px) / ${rows} - 104px) + ${(cols - 1) * 24}px)`
   return (
-    <Box
-      sx={{
-        width: '100%',
-        maxWidth: `max(520px, ${fit})`,
-        mx: 'auto',
-        pt: 3,
-        display: 'grid',
-        gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-        columnGap: 3,
-        rowGap: 4,
-      }}
-    >
+    <MuseumWall sx={{ width: '100%', maxWidth: `calc(max(520px, ${fit}) + 64px)`, mx: 'auto' }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, columnGap: 3, rowGap: 4.5 }}>
       {ids.map((id, index) => (
         <Portrait
           key={id}
@@ -446,7 +433,8 @@ function Gallery({
           {...(look?.(id) ?? {})}
         />
       ))}
-    </Box>
+      </Box>
+    </MuseumWall>
   )
 }
 
@@ -454,11 +442,7 @@ function GalleryBoard({ state, players, slots }: { state: State; players: HPlaye
   const voting = state.phase === 'vote'
   const voted = new Set(voting ? state.acted : [])
   const sub =
-    state.phase === 'peek'
-      ? 'Guardem na memória… tem um espertinho aqui copiando tudo! 👀'
-      : state.phase === 'gallery'
-        ? 'Quem desenhou sem saber a palavra? Discutam! 🗣️'
-        : `Votem no celular · ${voted.size}/${state.roster.length} já votaram`
+    state.phase === 'vote' ? `Votem no celular · ${voted.size}/${state.roster.length} já votaram` : galleryJoke(state.phase, state.round)
   return (
     <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1, minHeight: 0 }}>
       <Box sx={{ textAlign: 'center' }}>
@@ -469,7 +453,7 @@ function GalleryBoard({ state, players, slots }: { state: State; players: HPlaye
         round={state.round}
         slots={slots}
         players={players}
-        reserve={290}
+        reserve={340}
         look={voting ? (id) => ({ badge: voted.has(id) ? '✓' : undefined }) : undefined}
       />
     </Box>
@@ -490,10 +474,10 @@ function RevealBoard({ state, players, slots }: { state: State; players: HPlayer
   const look = (id: number): Look => {
     const votes = counts.get(id)
     const badge = votes ? `🗳️${votes}` : undefined
-    if (reveal.chaos === 'everyone') return { badge, tone: 'impostor', ribbon: '🤡 IMPOSTOR' }
-    if (reveal.chaos === 'nobody') return reveal.top.includes(id) ? { badge, tone: 'accused', ribbon: '😇 INOCENTE' } : { badge }
-    if (reveal.impostors.includes(id)) return { badge, tone: 'impostor', ribbon: '🥸 IMPOSTOR' }
-    if (id === reveal.accused) return { badge, tone: 'accused', ribbon: '😇 INOCENTE' }
+    if (reveal.chaos === 'everyone') return { badge, tone: 'impostor', ribbon: 'IMPOSTOR' }
+    if (reveal.chaos === 'nobody') return reveal.top.includes(id) ? { badge, tone: 'accused', ribbon: 'INOCENTE' } : { badge }
+    if (reveal.impostors.includes(id)) return { badge, tone: 'impostor', ribbon: 'IMPOSTOR' }
+    if (id === reveal.accused) return { badge, tone: 'accused', ribbon: 'INOCENTE' }
     return { badge }
   }
   return (
@@ -512,7 +496,7 @@ function RevealBoard({ state, players, slots }: { state: State; players: HPlayer
         round={state.round}
         slots={slots}
         players={players}
-        reserve={260}
+        reserve={310}
         look={look}
         revealDelayMs={VERDICT_DELAY_MS}
       />
@@ -529,15 +513,15 @@ function RevealBoard({ state, players, slots }: { state: State; players: HPlayer
             {reveal.accused !== null ? nameOf(players, reveal.accused) : namesOf(players, reveal.top)}
             <Box component="span" sx={{ display: 'block', fontSize: 'clamp(1.8rem, 2.4vw, 2.6rem)', fontWeight: 700, color: 'var(--text-secondary)' }}>
               {plural(best, 'voto', 'votos')}
-              {reveal.accused === null ? ' cada — empate!' : ''}
+              {reveal.accused === null ? ' cada, empate!' : ''}
             </Box>
           </Typography>
         )}
         <Box className="animate-pop-in" style={{ animationDelay: `${VERDICT_DELAY_MS}ms` }} sx={{ mt: 1 }}>
           <Box sx={{ fontSize: 'clamp(4rem, 6vw, 6.5rem)', lineHeight: 1 }}>{verdict.icon}</Box>
-          <HauntedTitle size="clamp(4rem, 5vw, 5.8rem)" color={busted ? XMAS_COLORS.red : XMAS_COLORS.snow}>
+          <MuseumTitle size="clamp(4rem, 5vw, 5.8rem)" color={busted ? PINK : VIRADA_COLORS.white}>
             {verdict.title}
-          </HauntedTitle>
+          </MuseumTitle>
           <Typography sx={{ mt: 1.5, fontWeight: 700, fontSize: 'clamp(1.9rem, 2.5vw, 2.7rem)', lineHeight: 1.2 }}>
             {verdict.detail}
           </Typography>
@@ -561,11 +545,11 @@ function GuessBoard({ state, players, slots }: { state: State; players: HPlayer[
         <Portrait strokes={drawingOf(slots, accused, state.round)} name={name} tone="impostor" ribbon="🥸 IMPOSTOR" strokeWidth={11} />
       </Box>
       <Box sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 2 }}>
-        <HauntedTitle size="clamp(4rem, 6.4vw, 7rem)" color={XMAS_COLORS.red}>
+        <MuseumTitle size="clamp(4rem, 6.4vw, 7rem)" color={PINK}>
           🎯 Última chance!
-        </HauntedTitle>
+        </MuseumTitle>
         <Typography sx={{ fontWeight: 900, fontSize: 'clamp(2.4rem, 3.6vw, 4rem)', lineHeight: 1.1 }}>{name} foi pego…</Typography>
-        <Subtitle>…mas se adivinhar a palavra pelo celular, leva +2 e sai da lista dos malcriados.</Subtitle>
+        <Subtitle>…mas se adivinhar a palavra pelo celular, leva +2 e a obra volta para a parede.</Subtitle>
         <Typography sx={{ fontSize: 'clamp(2rem, 2.6vw, 2.8rem)', mt: 2 }}>
           Dica: <b>{state.category}</b>
         </Typography>
@@ -600,22 +584,20 @@ function ResultBoard({ state, players }: { state: State; players: HPlayer[] }) {
           <Typography sx={{ fontSize: 'clamp(1.9rem, 2.6vw, 2.8rem)', letterSpacing: '0.24em', color: 'var(--text-secondary)' }}>
             A PALAVRA ERA
           </Typography>
-          <HauntedTitle
+          <MuseumTitle
             size="clamp(5rem, 9vw, 10rem)"
             color={ACCENT.main}
-            glow={XMAS_COLORS.gold}
-            sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, letterSpacing: '0.02em' }}
           >
-            🎁 {outcome.word}
-          </HauntedTitle>
+            {outcome.word}
+          </MuseumTitle>
         </>
       ) : (
         <>
           <Box sx={{ fontSize: 'clamp(5rem, 8vw, 8rem)', lineHeight: 1 }}>🤡</Box>
-          <HauntedTitle size="clamp(4rem, 7vw, 7.5rem)" color={ACCENT.main}>
+          <MuseumTitle size="clamp(4rem, 7vw, 7.5rem)" color={ACCENT.main}>
             Não tinha palavra!
-          </HauntedTitle>
-          <Subtitle>Todo mundo só sabia a categoria — e desenhou mesmo assim. Que espírito natalino! 🎄</Subtitle>
+          </MuseumTitle>
+          <Subtitle>Todo mundo só sabia a categoria e desenhou mesmo assim. Que confiança! 🎨</Subtitle>
         </>
       )}
 
@@ -623,7 +605,7 @@ function ResultBoard({ state, players }: { state: State; players: HPlayer[] }) {
         <Typography sx={{ fontWeight: 800, fontSize: 'clamp(2rem, 3vw, 3.2rem)', lineHeight: 1.2 }}>
           {outcome.guess === null
             ? `⌛ ${nameOf(players, accused)} não chutou a tempo.`
-            : `${nameOf(players, accused)} chutou “${outcome.guess}” — ${outcome.guessRight ? '✅ ACERTOU!' : '❌ errou!'}`}
+            : `${nameOf(players, accused)} chutou “${outcome.guess}”: ${outcome.guessRight ? '✅ ACERTOU!' : '❌ errou!'}`}
         </Typography>
       )}
 
@@ -645,7 +627,7 @@ function ResultBoard({ state, players }: { state: State; players: HPlayer[] }) {
           ))}
         </Box>
       ) : (
-        <Subtitle>{reveal.chaos === 'everyone' ? 'Sem pontos nesta — é só para rir. 🤡' : 'Ninguém pontuou nesta rodada.'}</Subtitle>
+        <Subtitle>{reveal.chaos === 'everyone' ? 'Sem pontos nesta, é só para rir. 🤡' : 'Ninguém pontuou nesta rodada.'}</Subtitle>
       )}
     </Box>
   )
@@ -659,16 +641,15 @@ function Scoreboard({ state, players }: { state: State; players: HPlayer[] }) {
   const { ranking } = finalAwards(state)
   return (
     <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <HauntedTitle size="clamp(4rem, 5.4vw, 6rem)" color={ACCENT.main} align="left">
-        Placar do ateliê do Noel
-      </HauntedTitle>
+      <MuseumTitle size="clamp(4rem, 5.4vw, 6rem)" color={ACCENT.main} align="left">
+        Placar do museu
+      </MuseumTitle>
       <RankList entries={ranking} players={players} gains={state.outcome?.gains ?? {}} />
     </Box>
   )
 }
 
-function RankList({ entries, players, gains }: { entries: RankEntry[]; players: HPlayer[]; gains: Record<string, number> }) {
-  const wide = entries.length > 8
+function RankList({ entries, players, gains, wide = entries.length > 6 }: { entries: RankEntry[]; players: HPlayer[]; gains: Record<string, number>; wide?: boolean }) {
   return (
     <Box
       sx={{
@@ -695,7 +676,7 @@ function RankList({ entries, players, gains }: { entries: RankEntry[]; players: 
               px: 2.5,
               py: 1,
               borderRadius: 'var(--radius-lg)',
-              background: entry.place === 1 ? `${ACCENT.main}26` : 'rgba(255, 255, 255, 0.04)',
+              background: entry.place === 1 ? `linear-gradient(90deg, ${withAlpha(ACCENT.main, 0.4)}, ${PANEL_BG})` : PANEL_BG,
               border: `2px solid ${entry.place === 1 ? ACCENT.main : 'transparent'}`,
             }}
           >
@@ -724,33 +705,33 @@ function FinalBoard({ state, players }: { state: State; players: HPlayer[] }) {
   const names = (ids: number[]) => namesOf(players, ids)
   return (
     <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
-      <HauntedTitle size="clamp(4.4rem, 6vw, 6.6rem)" color={ACCENT.main} glow={XMAS_COLORS.gold}>
-        🎄 Fim da exposição de Natal 🎄
-      </HauntedTitle>
+      <MuseumTitle size="clamp(4.4rem, 6vw, 6.6rem)" color={ACCENT.main}>
+        🖼️ Fim da exposição!
+      </MuseumTitle>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, minmax(0, 1fr))' }, gap: 3 }}>
         <AwardCard
           icon="🏆"
-          title="Picasso do Polo Norte"
+          title="Picasso da Virada"
           names={awards.champions.length ? names(awards.champions) : 'Ninguém pontuou'}
           detail={awards.champions.length ? plural(awards.topScore, 'ponto', 'pontos') : 'a exposição ficou vazia'}
           delay={0}
         />
         <AwardCard
           icon="🥸"
-          title="Duende disfarçado"
+          title="Falsário de respeito"
           names={awards.disguise.length ? names(awards.disguise) : 'Nenhum impostor escapou'}
           detail={awards.disguise.length ? `escapou ${plural(awards.maxEscapes, 'vez', 'vezes')}` : 'a mesa é afiada'}
           delay={500}
         />
         <AwardCard
           icon="🔍"
-          title="Olho de Papai Noel"
+          title="Olho de curador"
           names={awards.eagle.length ? names(awards.eagle) : 'Ninguém acertou'}
-          detail={awards.eagle.length ? `sabe quem foi malcriado: ${plural(awards.maxHits, 'acerto', 'acertos')}` : 'os impostores agradecem'}
+          detail={awards.eagle.length ? `farejou a obra falsa: ${plural(awards.maxHits, 'acerto', 'acertos')}` : 'os impostores agradecem'}
           delay={1000}
         />
       </Box>
-      <RankList entries={awards.ranking} players={players} gains={{}} />
+      <RankList entries={awards.ranking} players={players} gains={{}} wide={awards.ranking.length > 4} />
     </Box>
   )
 }
@@ -764,14 +745,14 @@ function AwardCard({ icon, title, names, detail, delay }: { icon: string; title:
         p: 3,
         borderRadius: 'var(--radius-xl)',
         border: `3px solid ${ACCENT.main}`,
-        background: 'var(--bg-veil-strong, rgba(10, 6, 18, 0.82))',
+        background: PANEL_BG,
         boxShadow: `0 0 40px ${ACCENT.glow}`,
         textAlign: 'center',
         minWidth: 0,
       }}
     >
       <Typography sx={{ fontSize: 'clamp(3rem, 4vw, 4.4rem)', lineHeight: 1 }}>{icon}</Typography>
-      <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2.2rem, 2.8vw, 3rem)', color: ACCENT.light, mt: 1 }}>
+      <Typography sx={{ fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, fontSize: 'clamp(2.2rem, 2.8vw, 3rem)', color: ACCENT.light, mt: 1 }}>
         {title}
       </Typography>
       <Typography sx={{ fontWeight: 800, fontSize: 'clamp(2.2rem, 3vw, 3.4rem)', lineHeight: 1.1, mt: 1, wordBreak: 'break-word' }}>

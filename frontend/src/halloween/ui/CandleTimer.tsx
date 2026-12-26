@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Box, Typography } from '@mui/material'
-import { SPOOKY_COLORS, XMAS_COLORS } from './fonts'
+import { SPOOKY_COLORS, VIRADA_COLORS } from './fonts'
 import './spooky.css'
 
 type CandleTimerProps = {
@@ -17,7 +17,7 @@ type CandleTimerProps = {
   showSeconds?: boolean
   /** Fração do tempo a partir da qual a vela entra em pânico (padrão: último quarto). */
   urgentAt?: number
-  /** Cor da cera (padrão: vermelho de Natal, com listras de bengala). */
+  /** Cor da vela (padrão: rosa de festa, com confete). */
   wax?: string
 }
 
@@ -27,8 +27,8 @@ const MAX_HEIGHT = 170
 const BASE_Y = 236
 
 /**
- * Cronômetro em forma de vela de Natal (listrada de bengala, num pratinho
- * dourado com azevinho): a cera derrete até o prazo; no último quarto a
+ * Cronômetro em forma de vela-chuveirinho de festa (salpicada de confete, num
+ * pratinho dourado): queima soltando faísca até o prazo; no último quarto a
  * chama fica vermelha e nervosa; no fim, apaga e solta fumaça.
  *
  *   <CandleTimer deadline={state.deadline} total={30_000} now={now} size={260} label="para votar" />
@@ -41,7 +41,7 @@ export default function CandleTimer({
   label,
   showSeconds = true,
   urgentAt = 0.25,
-  wax = XMAS_COLORS.red,
+  wax = VIRADA_COLORS.pink,
 }: CandleTimerProps) {
   const [, setFrame] = useState(0)
   const nowRef = useRef(now)
@@ -100,11 +100,14 @@ export default function CandleTimer({
             <stop offset="100%" stopColor={wax} stopOpacity={0.6} />
           </linearGradient>
           <linearGradient id={`${id}-plate`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#ffd975" />
+            <stop offset="0%" stopColor="#ffe9b0" />
             <stop offset="100%" stopColor="#8a5a0a" />
           </linearGradient>
-          <pattern id={`${id}-stripes`} width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
-            <rect width="6" height="16" fill="#ffffff" opacity="0.7" />
+          <pattern id={`${id}-confetti`} width="22" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(12)">
+            <circle cx="5" cy="6" r="2.6" fill="#ffffff" opacity="0.9" />
+            <rect x="13" y="3" width="6" height="2.8" rx="1.2" fill={VIRADA_COLORS.gold} transform="rotate(30 16 4)" />
+            <rect x="3" y="17" width="6" height="2.8" rx="1.2" fill={VIRADA_COLORS.cyan} transform="rotate(-35 6 18)" />
+            <circle cx="16" cy="18" r="2.4" fill={VIRADA_COLORS.violet} />
           </pattern>
         </defs>
 
@@ -114,7 +117,7 @@ export default function CandleTimer({
 
         {/* Cera */}
         <rect x="38" y={top} width="44" height={height} rx="3" fill={`url(#${id}-wax)`} />
-        <rect x="38" y={top} width="44" height={height} rx="3" fill={`url(#${id}-stripes)`} />
+        <rect x="38" y={top} width="44" height={height} rx="3" fill={`url(#${id}-confetti)`} />
         <path
           d={`M41 ${top} v ${dripA} a3 3 0 0 0 6 0 v ${-dripA} Z M70 ${top} v ${dripB} a2.5 2.5 0 0 0 5 0 v ${-dripB} Z`}
           fill={wax}
@@ -123,13 +126,16 @@ export default function CandleTimer({
         <ellipse cx="60" cy={top} rx="22" ry="5" fill={wax} />
         <ellipse cx="60" cy={top} rx="16" ry="3" fill="rgba(0,0,0,0.12)" />
 
-        {/* Azevinho na frente do prato */}
+        {/* Uvas no prato: uma para cada pedido */}
         <g transform="translate(60 246)">
-          <path d="M-2 0 C -10 -8 -22 -6 -26 2 C -20 0 -18 6 -12 4 C -10 8 -4 6 -2 0 Z" fill={XMAS_COLORS.green} />
-          <path d="M2 0 C 10 -8 22 -6 26 2 C 20 0 18 6 12 4 C 10 8 4 6 2 0 Z" fill={XMAS_COLORS.green} />
-          <circle cx="-3" cy="-2" r="3.2" fill={XMAS_COLORS.red} />
-          <circle cx="3" cy="-2" r="3.2" fill={XMAS_COLORS.red} />
-          <circle cx="0" cy="-6" r="3.2" fill={XMAS_COLORS.candy} />
+          <g fill={VIRADA_COLORS.green}>
+            <circle cx="-19" cy="-1" r="4.4" />
+            <circle cx="-11" cy="2" r="4.4" />
+            <circle cx="19" cy="-1" r="4.4" />
+            <circle cx="11" cy="2" r="4.4" />
+          </g>
+          <circle cx="-20.4" cy="-2.6" r="1.2" fill="#ffffff" opacity="0.8" />
+          <circle cx="9.6" cy="0.4" r="1.2" fill="#ffffff" opacity="0.8" />
         </g>
 
         {/* Pavio */}
@@ -138,6 +144,15 @@ export default function CandleTimer({
         {!out && (
           <g transform={`translate(60 ${top - 10}) scale(${flameScale})`}>
             <circle className="hw-glow" cx="0" cy="-16" r="30" fill={`url(#${id}-glow)`} />
+            {/* Faíscas do chuveirinho: duas coroas que piscam alternadas */}
+            <g stroke={urgent ? '#ffb0a0' : '#ffe9b0'} strokeWidth={1.8} strokeLinecap="round">
+              <path className="animate-twinkle" d="M-14 -26 L-22 -33 M14 -26 L22 -33 M-16 -12 L-26 -10 M16 -12 L26 -10 M0 -42 V-52" />
+              <path
+                className="animate-twinkle"
+                style={{ animationDelay: '-1.1s' }}
+                d="M-8 -36 L-13 -47 M8 -36 L13 -47 M-17 -19 L-28 -22 M17 -19 L28 -22"
+              />
+            </g>
             <g className={urgent ? 'hw-flame hw-flame--urgent' : 'hw-flame'}>
               <path d="M0 0 C -8 -8 -9 -19 0 -36 C 9 -19 8 -8 0 0 Z" fill={`url(#${id}-flame)`} />
               <path d="M0 -2 C -3.5 -6 -4 -12 0 -20 C 4 -12 3.5 -6 0 -2 Z" fill="#fffbeb" opacity={0.9} />
@@ -166,7 +181,7 @@ export default function CandleTimer({
             fontSize: Math.max(22, size * 0.2),
             lineHeight: 1,
             color: urgent || out ? SPOOKY_COLORS.blood : SPOOKY_COLORS.candle,
-            textShadow: urgent ? '0 0 18px rgba(232,57,74,0.6)' : '0 0 14px rgba(245,194,66,0.35)',
+            textShadow: urgent ? '0 0 18px rgba(255, 77, 109,0.6)' : '0 0 14px rgba(255, 210, 63,0.35)',
             fontVariantNumeric: 'tabular-nums',
           }}
         >

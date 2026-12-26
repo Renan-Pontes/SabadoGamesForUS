@@ -5,12 +5,12 @@ export const meta: HalloweenGameMeta = {
   name: 'Pergunta Trocada',
   icon: '🤨',
   tagline: 'Todo mundo respondeu a mesma pergunta. Quase todo mundo.',
-  pitch: 'Panetone, amigo secreto e réveillon: um de vocês recebeu a pergunta errada e nem sabe. Ache a resposta que não combina — ou disfarce como se fosse a sua.',
+  pitch: 'Um de vocês recebeu a pergunta errada, e nem sabe. Ache a resposta que não combina, ou disfarce como se fosse a sua.',
   howTo: [
-    'Todos recebem a mesma pergunta — menos um, que recebe outra e nem sabe!',
+    'Todos recebem a mesma pergunta, menos um. E ele nem sabe!',
     'Responda no celular: um número, um nome ou poucas palavras.',
-    'A TV mostra todas as respostas e depois a pergunta de verdade.',
-    'Conversem e votem: quem respondeu outra pergunta?',
+    'A TV mostra as respostas e depois a pergunta de verdade.',
+    'Conversem e votem em quem respondeu outra pergunta.',
     'Pegaram o impostor? A mesa pontua. Escapou? Ele pontua.',
   ],
   duration: '15-25 min',
@@ -18,10 +18,10 @@ export const meta: HalloweenGameMeta = {
   minPlayers: 3,
   maxPlayers: 15,
   accent: {
-    main: '#a78bfa',
-    light: '#d9ccff',
-    glow: 'rgba(167, 139, 250, 0.45)',
-    contrast: '#1a0f3d',
+    main: '#2de2c5',
+    light: '#c4fff3',
+    glow: 'rgba(45, 226, 197, 0.45)',
+    contrast: '#03302a',
     sigil: '?',
   },
   options: [
@@ -50,7 +50,7 @@ export const meta: HalloweenGameMeta = {
     {
       key: 'chaos',
       label: 'Rodada sem impostor',
-      help: 'Uma vez por partida, talvez, ninguém recebe a pergunta trocada — e ninguém sabe até o fim.',
+      help: 'Uma vez por partida, talvez, ninguém recebe a pergunta trocada, e ninguém sabe até o fim.',
       choices: [
         { value: true, label: 'Sim' },
         { value: false, label: 'Não' },
@@ -58,6 +58,6 @@ export const meta: HalloweenGameMeta = {
       default: true,
     },
   ],
-  music: 'jingle',
-  victoryMusic: 'wish',
+  music: 'virada',
+  victoryMusic: 'festa',
 }

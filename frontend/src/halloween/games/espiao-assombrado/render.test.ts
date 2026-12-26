@@ -37,7 +37,7 @@ function draw(state: EspiaoState, viewer: number | null = null, myInput: Record<
   return renderToString(createElement(me ? Phone : Tv, props))
 }
 
-describe('telas do Espião de Natal em todas as fases', () => {
+describe('telas do Espião da Virada em todas as fases', () => {
   // Semente 4: com 3, 8 e 15 jogadores a partida passa por acusação e última chance.
   it.each([3, 8, 15])(
     'desenha TV e celulares com %i jogadores',
@@ -65,7 +65,7 @@ describe('cenas roteirizadas', () => {
     expect(tv).toContain('Quem começa perguntando')
     // Depois de agir: telas de espera.
     expect(draw(talk, 3, { accuse: 1 })).toContain('Você acusou')
-    expect(draw(talk, 2, { guess: 'presépio' })).toContain('Chute enviado')
+    expect(draw(talk, 2, { guess: 'churrasco' })).toContain('Chute enviado')
   })
 
   it('acusação: TV com placar ao vivo; acusado, acusador e quem vota', () => {
@@ -131,9 +131,9 @@ describe('cenas roteirizadas', () => {
     const acc = accuse(talking(5, [1]), 2, 1)
     const ended = { ...acc, over: true }
     const tv = draw(ended)
-    expect(tv).toContain('Campeão da noite')
+    expect(tv).toContain('Campeão da virada')
     expect(tv).not.toContain('ACUSAÇÃO')
-    expect(draw(ended, 3)).toContain('Fim da noite')
+    expect(draw(ended, 3)).toContain('Fim da festa')
   })
 
   it('o lugar aparece por inteiro na revelação', () => {

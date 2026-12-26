@@ -69,18 +69,18 @@ function firstTurn(n: number): DvState {
 }
 
 describe('telas: casos especiais', () => {
-  it('escrita: celular com cartinhas e ideias; depois de enviar, o resumo com a mentira marcada', () => {
+  it('escrita: celular com as três frases e ideias; depois de enviar, o resumo com a mentira marcada', () => {
     const write = engine.init(makeCtx({ players: makePlayers(4) }))
     const empty = draw('phone', write, 1)
-    expect(empty).toContain('Cartinha 1')
-    expect(empty).toContain('amigo secreto')
+    expect(empty).toContain('Frase 1')
+    expect(empty).toContain('Já paguei academia')
     expect(empty).toContain('Escreva as três frases')
     const sent = draw('phone', write, 1, { k: write.inputKey, facts: FACTS(1), lie: 2 })
-    expect(sent).toContain('Cartinhas na meia')
+    expect(sent).toContain('Lanterna acesa')
     expect(sent).toContain('Lorota de 1')
     expect(sent).toContain('MENTIRA')
     expect(sent).toContain('Esperando os outros')
-    // A TV mostra as meias com os nomes, nunca as frases.
+    // A TV mostra as lanternas com os nomes, nunca as frases.
     const tv = draw('tv', { ...write, acted: [1] })
     expect(tv).toContain('Hora de mentir')
     expect(tv).toContain('Vlad')
@@ -140,13 +140,13 @@ describe('telas: casos especiais', () => {
     expect(draw('tv', reveal, null, null, reveal.deadline! - 1000)).toContain('ENGANOU TODO MUNDO!')
   })
 
-  it('fim sem cartinhas e "Encerrar" no meio da vez', () => {
+  it('fim sem frases e "Encerrar" no meio da vez', () => {
     const write = engine.init(makeCtx({ players: makePlayers(3) }))
     const empty = engine.step(write, makeCtx({ players: makePlayers(3), now: write.deadline! }))
     expect(draw('tv', empty)).toContain('Ninguém escreveu')
     expect(draw('phone', empty, 1)).toContain('Ninguém escreveu')
     const ended = { ...firstTurn(3), over: true, deadline: null }
-    expect(draw('tv', ended)).toContain('Campeão da lareira')
+    expect(draw('tv', ended)).toContain('Campeão da fogueira')
     expect(draw('phone', ended, 1)).toContain('Fim das histórias')
   })
 })

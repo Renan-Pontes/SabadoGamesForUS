@@ -19,7 +19,8 @@ import VisibilityOffRounded from '@mui/icons-material/VisibilityOffRounded'
 import { useAuth } from '../context/useAuth'
 import { roomCodeFromPath, safeNextPath } from '../context/useRequireAuth'
 import { friendlyError } from '../lib/api'
-import { Brand, GiftPile, HangingOrnaments, Snowman, LoadingScreen, MIST, Panel, pageBackdrop } from '../components/ui'
+import { Brand, HangingLanterns, LoadingScreen, MIST, Panel, PartyPile, Snowman, pageBackdrop } from '../components/ui'
+import ViradaClock from '../virada/ViradaClock'
 
 const NICKNAME_MAX = 20
 /** Último apelido usado neste aparelho: quem voltar à festa só aperta "Entrar". */
@@ -84,7 +85,7 @@ export default function Landing() {
     event.preventDefault()
     const trimmed = nickname.trim()
     if (!trimmed) {
-      setGuestError('Escreva um apelido. Até rena tem nome! 🦌')
+      setGuestError('Escreva um apelido. Até o caramelo da rua tem nome! 🐶')
       return
     }
     const code = cleanCode(roomCode)
@@ -134,10 +135,10 @@ export default function Landing() {
     if (code) navigate(`/tv/${code}`)
   }
 
-  if (isLoading) return <LoadingScreen label="ACENDENDO O PISCA-PISCA" />
+  if (isLoading) return <LoadingScreen label="GELANDO O ESPUMANTE" />
 
   const guestLabel = guestSubmitting
-    ? 'Descendo pela chaminé...'
+    ? 'Achando vaga na areia...'
     : invitedCode
       ? `Entrar na sala ${invitedCode}`
       : 'Entrar na festa'
@@ -153,7 +154,7 @@ export default function Landing() {
         background: pageBackdrop(MIST.pumpkin, MIST.witch),
       }}
     >
-      <HangingOrnaments />
+      <HangingLanterns />
       <Box
         sx={{
           flex: 1,
@@ -171,8 +172,11 @@ export default function Landing() {
           <Brand
             size="hero"
             animated
-            tagline="Jogos de festa na TV, com o celular de controle. Hoje é Noite Feliz!"
+            tagline="Jogos de festa na TV, com o celular de controle. Bora virar o ano jogando!"
           />
+          <Box sx={{ mt: { xs: 2, md: 2.5 } }}>
+            <ViradaClock size={{ xs: '1.5rem', md: '2rem' }} />
+          </Box>
         </Box>
 
         <Box
@@ -229,7 +233,7 @@ export default function Landing() {
               <TextField
                 fullWidth
                 label="Seu apelido"
-                placeholder="Ex.: Papai Noel da Silva"
+                placeholder="Ex.: Tio do Pavê"
                 value={nickname}
                 onChange={(event) => setNickname(event.target.value)}
                 autoFocus
@@ -274,7 +278,7 @@ export default function Landing() {
                 disabled={guestSubmitting}
                 sx={{ mt: 2.25, py: 1.75, fontSize: '1.12rem' }}
               >
-                🎁&nbsp;&nbsp;{guestLabel}
+                🥂&nbsp;&nbsp;{guestLabel}
               </Button>
             </Box>
 
@@ -323,7 +327,7 @@ export default function Landing() {
               </Box>
               <Typography sx={{ color: 'var(--text-secondary)', mb: 2.5, fontSize: '0.92rem' }}>
                 Abra este site no navegador da TV e digite o código da sala. A TV não precisa de conta — ela só
-                pisca feito árvore de Natal.
+                solta fogos.
               </Typography>
               <Box sx={{ display: 'flex', gap: 1.25 }}>
                 <TextField
@@ -356,7 +360,20 @@ export default function Landing() {
         </Box>
 
         {!invitedCode && (
-          <Typography sx={{ mt: 3, color: 'var(--text-muted)', fontSize: '0.85rem', textAlign: 'center', maxWidth: 520 }}>
+          <Typography
+            sx={{
+              mt: 3,
+              px: 2,
+              py: 0.5,
+              borderRadius: 'var(--radius-full)',
+              // Cai em cima da areia do cenário: precisa de um fundinho.
+              background: 'rgba(8, 10, 36, 0.72)',
+              color: 'var(--text-secondary)',
+              fontSize: '0.85rem',
+              textAlign: 'center',
+              maxWidth: 560,
+            }}
+          >
             Na TV aparece um QR code: escaneie com a câmera e você cai direto na sala.
           </Typography>
         )}
@@ -373,8 +390,8 @@ export default function Landing() {
           zIndex: 1,
         }}
       >
-        <GiftPile scale={0.8} sx={{ mb: 1.5 }} />
-        Sábado Games · Noite Feliz 2026 🎄
+        <PartyPile scale={0.8} sx={{ mb: 1.5 }} />
+        Sábado Games · Virada 2027 🎆
       </Box>
 
       {/* Conta com e-mail: entrar e criar conta no mesmo formulário */}

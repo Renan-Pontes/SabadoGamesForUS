@@ -1,5 +1,5 @@
 /**
- * Avatares de Natal por jogador: o mesmo bichinho e a mesma cor na TV e no
+ * Avatares da Virada por jogador: o mesmo personagem e a mesma cor na TV e no
  * celular, sem repetir na mesa (até 15).
  *
  *   <RoomAvatarsProvider players={players}>…</RoomAvatarsProvider>

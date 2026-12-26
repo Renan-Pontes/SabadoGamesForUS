@@ -5,15 +5,15 @@ import { useSuppressScares } from '../../scare'
 import { FESTIVE_ROUND_FONT, scatter, useReducedMotion } from '../../ui'
 
 /**
- * O "POF!" do Presente-Bomba: em vez de explosão, o presente estoura em
- * confete, purpurina e neve — engraçado, nunca assustador.
+ * O "POF!" do Rojão-Bomba: o rojão estoura em confete, purpurina e
+ * faísca colorida — engraçado, nunca assustador.
  *
- *   <PofBurst prize="🧦" />                       estouro no lugar do presente (TV)
+ *   <PofBurst prize="🍍" />                       estouro no lugar do rojão (TV)
  *   <PofReveal open title="POF!" line="..." />    tela cheia nos primeiros segundos
- *   <ConfettiRain active />                        chuva de confete e neve (fim)
+ *   <ConfettiRain active />                        chuva de confete e estrelinha (fim)
  */
 
-const CONFETTI = ['#ff4057', '#ffd166', '#4fd67e', '#f4f8ff', '#7fd8ff', '#ff8fd0']
+const CONFETTI = ['#ff4f9a', '#ffd23f', '#3ee08f', '#fffaf0', '#38d6ff', '#9b6bff']
 
 /** Estrela de quadrinho atrás do "POF!". */
 const STARBURST = Array.from({ length: 24 }, (_, index) => {
@@ -63,9 +63,9 @@ function ComicPof({ text, size, delay = 0 }: { text: string; size: number; delay
 }
 
 /**
- * O estouro no lugar do presente, na mesa da TV: clarão dourado, confete e
- * flocos voando para todo lado, o laço subindo girando e o "presente" de
- * verdade (uma meia, um brócolis…) caindo no meio.
+ * O estouro no lugar do rojão, na mesa da TV: clarão dourado, confete e
+ * estrelas voando para todo lado, a ponta do rojão subindo girando e um
+ * mico (um abacaxi, um chinelo…) caindo do céu.
  */
 export function PofBurst({ prize, size = 240 }: { prize: string; size?: number }) {
   const reduced = useReducedMotion()
@@ -95,7 +95,7 @@ export function PofBurst({ prize, size = 240 }: { prize: string; size?: number }
           inset: 0,
           borderRadius: '50%',
           background:
-            'radial-gradient(circle, rgba(255, 251, 232, 0.95) 0%, rgba(255, 209, 102, 0.85) 30%, rgba(79, 214, 126, 0.35) 55%, transparent 72%)',
+            'radial-gradient(circle, rgba(255, 251, 232, 0.95) 0%, rgba(255, 209, 102, 0.85) 30%, rgba(255, 79, 154, 0.45) 55%, transparent 72%)',
           animation: 'abbFlash 1100ms ease-out both',
           '@keyframes abbFlash': {
             from: { transform: 'scale(0.2)', opacity: 1 },
@@ -103,7 +103,7 @@ export function PofBurst({ prize, size = 240 }: { prize: string; size?: number }
           },
         }}
       />
-      {/* Confete, purpurina e neve */}
+      {/* Confete, purpurina e estrelas */}
       {Array.from({ length: pieces }, (_, index) => {
         const angle = scatter(index, 41) * Math.PI * 2
         const distance = size * (0.55 + scatter(index, 42) * 0.9)
@@ -127,7 +127,7 @@ export function PofBurst({ prize, size = 240 }: { prize: string; size?: number }
               animationTimingFunction: 'cubic-bezier(0.15, 0.8, 0.4, 1)',
               animationFillMode: 'both',
               ...(kind === 5
-                ? { fontSize: 22 + (index % 3) * 6, color: '#f4f8ff', lineHeight: 1 }
+                ? { fontSize: 22 + (index % 3) * 6, color: CONFETTI[index % CONFETTI.length], lineHeight: 1 }
                 : {
                     width: 9 + (index % 3) * 4,
                     height: 14 + (index % 4) * 3,
@@ -137,11 +137,11 @@ export function PofBurst({ prize, size = 240 }: { prize: string; size?: number }
                   }),
             }}
           >
-            {kind === 5 ? '❄' : null}
+            {kind === 5 ? '★' : null}
           </Box>
         )
       })}
-      {/* O laço voa longe, girando */}
+      {/* A ponta do rojão voa longe, girando */}
       <Box
         sx={{
           position: 'absolute',
@@ -157,9 +157,9 @@ export function PofBurst({ prize, size = 240 }: { prize: string; size?: number }
           },
         }}
       >
-        🎀
+        🚀
       </Box>
-      {/* O "presente" de verdade cai no meio da mesa */}
+      {/* O mico da rodada cai no meio da mesa */}
       <Box
         sx={{
           position: 'absolute',
@@ -187,7 +187,7 @@ type ConfettiRainProps = {
   zIndex?: number
 }
 
-/** Chuva de confete, estrelinhas e neve em tela cheia (sem receber clique). */
+/** Chuva de confete e estrelinhas em tela cheia (sem receber clique). */
 export function ConfettiRain({ active = true, count = 48, zIndex = 1150 }: ConfettiRainProps) {
   const reduced = useReducedMotion()
   if (!active || reduced || typeof document === 'undefined') return null
@@ -218,7 +218,7 @@ export function ConfettiRain({ active = true, count = 48, zIndex = 1150 }: Confe
           animationDuration: `${3.2 + scatter(index, 54) * 3}s`,
           animationDelay: `${scatter(index, 55) * 3}s`,
         } as CSSProperties
-        const symbol = kind === 5 ? '❄' : kind === 6 ? '⭐' : null
+        const symbol = kind === 5 ? '✦' : kind === 6 ? '⭐' : null
         return (
           <Box
             key={index}
@@ -254,16 +254,16 @@ type PofRevealProps = {
   open: boolean
   /** "POF!" ou "UFA!". */
   title: string
-  /** A piada da vez (a mesma que a TV fala). */
+  /** A piada da vez (só na tela). */
   line: ReactNode
   subtitle?: ReactNode
-  /** Emoji do "presente" que saiu de dentro. */
+  /** Emoji do mico que caiu do céu. */
   prize?: string
   children?: ReactNode
 }
 
 /**
- * Tela cheia do POF: fundo de noite azul com raios dourados girando, a
+ * Tela cheia do POF: fundo de noite com raios dourados girando, a
  * estrela de quadrinho, chuva de confete e a piada da vez. Segura os efeitos
  * aleatórios enquanto aberta. Nunca bloqueia cliques.
  */
@@ -282,7 +282,7 @@ export function PofReveal({ open, title, line, subtitle, prize, children }: PofR
         p: 3,
         pointerEvents: 'none',
         overflow: 'hidden',
-        background: 'radial-gradient(ellipse at center, rgba(20, 60, 50, 0.9) 0%, rgba(6, 16, 31, 0.96) 70%)',
+        background: 'radial-gradient(ellipse at center, rgba(74, 20, 72, 0.9) 0%, rgba(8, 10, 36, 0.96) 70%)',
       }}
     >
       <Box

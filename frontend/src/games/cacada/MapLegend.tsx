@@ -12,12 +12,12 @@ import {
 const TERRAINS: Terrain[] = ['deserto', 'floresta', 'pantano', 'montanha', 'agua']
 
 /** Legenda do mapa. Sem ela, roxo-é-pântano é adivinhação. */
-export default function MapLegend({ compact = false }: { compact?: boolean }) {
-  const chip = compact ? 14 : 18
-  const font = compact ? '0.68rem' : '0.78rem'
+export default function MapLegend({ compact = false, big = false }: { compact?: boolean; big?: boolean }) {
+  const chip = big ? 22 : compact ? 14 : 18
+  const font = big ? '1.2rem' : compact ? '0.68rem' : '0.78rem'
 
   return (
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: compact ? 1.25 : 2, alignItems: 'center' }}>
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: big ? 1.4 : compact ? 1.25 : 2, alignItems: 'center' }}>
       {TERRAINS.map((terrain) => (
         <Box key={terrain} sx={{ display: 'flex', alignItems: 'center', gap: 0.6 }}>
           <Box
@@ -35,7 +35,7 @@ export default function MapLegend({ compact = false }: { compact?: boolean }) {
         </Box>
       ))}
 
-      <Box sx={{ width: 1, height: 18, background: 'rgba(255,255,255,0.12)' }} />
+      <Box sx={{ width: '1px', height: 18, background: 'rgba(255,255,255,0.12)' }} />
 
       {(['urso', 'puma'] as const).map((animal) => (
         <Box key={animal} sx={{ display: 'flex', alignItems: 'center', gap: 0.6 }}>
@@ -53,7 +53,7 @@ export default function MapLegend({ compact = false }: { compact?: boolean }) {
         </Box>
       ))}
 
-      <Box sx={{ width: 1, height: 18, background: 'rgba(255,255,255,0.12)' }} />
+      <Box sx={{ width: '1px', height: 18, background: 'rgba(255,255,255,0.12)' }} />
 
       {(['verde', 'branca', 'azul'] as const).map((color) => (
         <Box key={color} sx={{ display: 'flex', alignItems: 'center', gap: 0.4 }}>
@@ -82,7 +82,7 @@ export default function MapLegend({ compact = false }: { compact?: boolean }) {
         </Box>
       ))}
 
-      <Box sx={{ width: 1, height: 18, background: 'rgba(255,255,255,0.12)' }} />
+      <Box sx={{ width: '1px', height: 18, background: 'rgba(255,255,255,0.12)' }} />
 
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.6 }}>
         <Box

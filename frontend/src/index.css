@@ -1,20 +1,18 @@
 /* ============================================
    SABADO GAMES - Design System
-   Tema: Noite Feliz (Natal 2026)
+   Tema: Virada 2027 (réveillon na praia)
 
    Os NOMES das variáveis são os mesmos da época Kakegurui: os 25 jogos
    antigos pintam tudo com --accent-red, --accent-gold, --neon-* e --bg-*,
-   então trocar só os valores aqui já veste o app inteiro de Natal.
-   - vermelho  → vermelho-Papai-Noel
-   - dourado   → dourado de estrela
-   - verde     → verde-pinheiro
-   - fundos    → azul de noite de neve
+   então trocar só os valores aqui já veste o app inteiro.
+   - vermelho  → coral de fogos (perigo, erro)
+   - dourado   → ouro de champanhe
+   - verde     → verde de fogos
+   - fundos    → azul-noite e violeta
 
-   As variáveis com nome de Halloween (--pumpkin, --witch, --slime...) as
-   telas fora de jogo ainda usam; no Natal elas viram as cores natalinas
-   (abóbora → vermelho, bruxa → azul-gelo, gosma → verde-pinheiro).
-
-   Os jogos também vestem Natal: eles usam as mesmas variáveis.
+   As variáveis com nome de Halloween e de Natal (--pumpkin, --witch,
+   --slime, --xmas-*...) as telas ainda usam; na Virada elas viram as cores
+   da festa (abóbora → rosa, bruxa → violeta, gosma → verde).
    ============================================ */
 
 @import '@fontsource/creepster/400.css';
@@ -22,7 +20,6 @@
 @import '@fontsource/fredoka/500.css';
 @import '@fontsource/fredoka/600.css';
 @import '@fontsource/fredoka/700.css';
-@import '@fontsource/mountains-of-christmas/700.css';
 @import '@fontsource/bebas-neue/400.css';
 @import '@fontsource/rajdhani/400.css';
 @import '@fontsource/rajdhani/500.css';
@@ -36,79 +33,89 @@
 :root {
   color-scheme: dark;
 
-  /* Backgrounds: azul de noite de neve, do mais fundo ao mais alto */
-  --bg-void: #06101f;
-  --bg-card: #0c1a2f;
-  --bg-surface: #12233d;
-  --bg-elevated: #1a2f50;
-  /* Fundo de página translúcido: deixa o cenário (neve, estrelas) aparecer */
-  --bg-veil: rgba(6, 16, 31, 0.56);
-  --bg-veil-strong: rgba(6, 16, 31, 0.82);
+  /* Backgrounds: noite de réveillon, do mais fundo ao mais alto */
+  --bg-void: #080a24;
+  --bg-card: #12123a;
+  --bg-surface: #1c1a50;
+  --bg-elevated: #2a2568;
+  /* Fundo de página translúcido: deixa o cenário (praia, fogos) aparecer */
+  --bg-veil: rgba(8, 10, 36, 0.56);
+  --bg-veil-strong: rgba(8, 10, 36, 0.82);
 
-  /* Accent - Vermelho do Papai Noel */
-  --accent-red: #e8394a;
-  --accent-red-light: #ff6b78;
-  --accent-red-dark: #9e1424;
-  --accent-red-glow: rgba(232, 57, 74, 0.45);
+  /* Accent - Coral de fogos */
+  --accent-red: #ff4d6d;
+  --accent-red-light: #ff8098;
+  --accent-red-dark: #b3203f;
+  --accent-red-glow: rgba(255, 77, 109, 0.45);
 
-  /* Accent - Dourado de estrela */
-  --accent-gold: #f5c242;
-  --accent-gold-light: #ffd975;
-  --accent-gold-dark: #c48a12;
-  --accent-gold-glow: rgba(245, 194, 66, 0.42);
+  /* Accent - Ouro de champanhe */
+  --accent-gold: #ffd23f;
+  --accent-gold-light: #ffe9b0;
+  --accent-gold-dark: #c98a10;
+  --accent-gold-glow: rgba(255, 210, 63, 0.42);
 
-  /* Neon de inverno */
-  --neon-cyan: #7fd8ff;   /* gelo */
-  --neon-purple: #a9b8ff; /* aurora */
-  --neon-green: #4fd67e;  /* pinheiro */
+  /* Neon da festa */
+  --neon-cyan: #38d6ff;   /* mar aceso */
+  --neon-purple: #b79bff; /* céu violeta */
+  --neon-green: #3ee08f;  /* verde de fogos */
 
-  /* Nomes próprios do Natal, para código novo */
-  --xmas-red: #e8394a;
-  --xmas-red-light: #ff6b78;
-  --xmas-green: #1f9d55;
-  --xmas-green-light: #4fd67e;
-  --xmas-gold: #f5c242;
-  --snow: #f4f8ff;
-  --ice: #7fd8ff;
-  --night-blue: #0b1a33;
+  /* Nomes próprios da Virada, para código novo (iguais a VIRADA_COLORS) */
+  --virada-gold: #ffd23f;
+  --virada-champagne: #ffe9b0;
+  --virada-pink: #ff4f9a;
+  --virada-coral: #ff7a59;
+  --virada-violet: #9b6bff;
+  --virada-cyan: #38d6ff;
+  --virada-green: #3ee08f;
+  --virada-sea: #0f3b66;
 
-  /* Nomes da Noite do Terror, repintados de Natal (as telas fora de jogo usam) */
-  --pumpkin: #ff5a66;       /* vermelho-bala */
-  --pumpkin-light: #ff8c95;
-  --pumpkin-dark: #c21f33;
-  --pumpkin-glow: rgba(255, 90, 102, 0.42);
-  --slime: #4fd67e;         /* pinheiro */
-  --slime-dark: #1f8f4a;
-  --slime-glow: rgba(79, 214, 126, 0.4);
-  --witch: #2f7fd9;         /* azul-gelo */
-  --witch-light: #7fc4ff;
-  --witch-glow: rgba(47, 127, 217, 0.45);
-  --ghost: #f4f8ff;         /* neve */
-  --blood: #e8394a;
-  --blood-dark: #9e1424;
-  --night: #0b1a33;
+  /* Nomes do Natal, repintados */
+  --xmas-red: #ff4d6d;
+  --xmas-red-light: #ff8098;
+  --xmas-green: #1fae74;
+  --xmas-green-light: #3ee08f;
+  --xmas-gold: #ffd23f;
+  --snow: #fffaf0;
+  --ice: #38d6ff;
+  --night-blue: #10103a;
 
-  /* Text: branco-neve e azuis */
-  --text-primary: #f4f8ff;
-  --text-secondary: #b6c6de;
-  --text-muted: #7f93b3;
+  /* Nomes da Noite do Terror, repintados (as telas fora de jogo usam) */
+  --pumpkin: #ff4f9a;       /* rosa de fogos */
+  --pumpkin-light: #ff8fc0;
+  --pumpkin-dark: #c2266e;
+  --pumpkin-glow: rgba(255, 79, 154, 0.42);
+  --slime: #3ee08f;         /* verde de fogos */
+  --slime-dark: #1f9d68;
+  --slime-glow: rgba(62, 224, 143, 0.4);
+  --witch: #7c4dff;         /* violeta */
+  --witch-light: #b79bff;
+  --witch-glow: rgba(124, 77, 255, 0.45);
+  --ghost: #fffaf0;         /* branco de réveillon */
+  --blood: #ff4d6d;
+  --blood-dark: #b3203f;
+  --night: #10103a;
+
+  /* Text: branco quente e lilases */
+  --text-primary: #fffaf0;
+  --text-secondary: #c9c1ea;
+  --text-muted: #968cc2;
   --text-accent: var(--accent-gold);
 
   /* Status */
-  --status-ready: #4fd67e;      /* pinheiro = pronto */
-  --status-waiting: #f5c242;    /* estrela */
-  --status-eliminated: #e8394a;
-  --status-offline: #5f6f88;
+  --status-ready: #3ee08f;      /* verde = pronto */
+  --status-waiting: #ffd23f;    /* ouro */
+  --status-eliminated: #ff4d6d;
+  --status-offline: #6d6596;
 
   /* Borders */
-  --border-subtle: #1b2e4d;
-  --border-medium: #2a4570;
+  --border-subtle: #2a2560;
+  --border-medium: #443a8c;
 
   /* Typography */
   /* Redonda e fofinha, e lê bem de longe na TV */
   --font-display: 'Fredoka', 'Rajdhani', sans-serif;
-  /* Letra de cartão de Natal: só na marca e em títulos grandes */
-  --font-festive: 'Mountains of Christmas', 'Fredoka', cursive;
+  /* Letra de festa: marca e títulos grandes */
+  --font-festive: 'Fredoka', 'Rajdhani', sans-serif;
   /* Números (placar, relógio, código) */
   --font-numeric: 'Bebas Neue', 'Rajdhani', sans-serif;
   /* Da Noite do Terror: só os jogos de Halloween usam */
@@ -163,16 +170,16 @@ html {
   background: var(--bg-void);
 }
 
-/* O céu da noite fica no body; o cenário animado (neve, estrelas) passa por
+/* O céu da noite fica no body; o cenário animado (praia, fogos) passa por
    cima dele e por baixo das páginas, que têm fundo translúcido. */
 body {
   font-family: var(--font-body);
   font-weight: 500;
   background:
-    radial-gradient(1100px circle at 86% -12%, rgba(127, 196, 255, 0.16), transparent 60%),
-    radial-gradient(900px circle at 8% 112%, rgba(232, 57, 74, 0.1), transparent 60%),
-    radial-gradient(800px circle at 60% 120%, rgba(79, 214, 126, 0.07), transparent 62%),
-    linear-gradient(180deg, #0f2140 0%, #081429 55%, #050c19 100%);
+    radial-gradient(1100px circle at 86% -12%, rgba(155, 107, 255, 0.16), transparent 60%),
+    radial-gradient(900px circle at 8% 112%, rgba(255, 77, 109, 0.1), transparent 60%),
+    radial-gradient(800px circle at 60% 120%, rgba(62, 224, 143, 0.07), transparent 62%),
+    linear-gradient(180deg, #171548 0%, #0c0c30 55%, #070822 100%);
   background-attachment: fixed;
   background-color: var(--bg-void);
   color: var(--text-primary);
@@ -356,11 +363,11 @@ a:hover {
 .animate-wobble  { animation: wobble 2.4s ease-in-out infinite; }
 
 /* ============================================
-   Natal: movimentos pequenos e reaproveitáveis
-   (a neve que cai é do cenário global, SnowBackdrop)
+   Festa: movimentos pequenos e reaproveitáveis
+   (a praia e os fogos são do cenário global, em src/virada)
    ============================================ */
 
-/* Estrelinha/pisca-pisca: acende e apaga devagar */
+/* Estrelinha/luzinha: acende e apaga devagar */
 @keyframes twinkle {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.45; transform: scale(0.82); }
@@ -372,7 +379,7 @@ a:hover {
   50% { transform: rotate(6deg); }
 }
 
-/* Pulinho alegre (boneco de neve, presente) */
+/* Pulinho alegre (mascote, taça) */
 @keyframes hop {
   0%, 100% { transform: translateY(0) scale(1, 1); }
   40% { transform: translateY(-12px) scale(0.97, 1.03); }
@@ -417,7 +424,7 @@ a:hover {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--xmas-green);
+  background: var(--virada-violet);
 }
 
 /* ============================================
@@ -432,7 +439,7 @@ a:hover {
    Selection
    ============================================ */
 ::selection {
-  background: var(--xmas-green);
+  background: var(--virada-violet);
   color: var(--text-primary);
 }
 
@@ -466,8 +473,8 @@ a:hover {
 }
 
 @keyframes pulseGlow {
-  0%, 100% { box-shadow: 0 0 0 0 var(--pulse-color, rgba(255, 90, 102, 0.55)); }
-  50%      { box-shadow: 0 0 26px 6px var(--pulse-color, rgba(255, 90, 102, 0.55)); }
+  0%, 100% { box-shadow: 0 0 0 0 var(--pulse-color, rgba(255, 79, 154, 0.55)); }
+  50%      { box-shadow: 0 0 26px 6px var(--pulse-color, rgba(255, 79, 154, 0.55)); }
 }
 
 @keyframes sweep {
@@ -582,10 +589,10 @@ a:hover {
 /* "E a sua vez": borda que respira, para nao passar batido no celular */
 @keyframes turnBreath {
   0%, 100% {
-    box-shadow: 0 20px 50px rgba(0,0,0,0.45), 0 0 0 0 var(--turn-color, rgba(255,90,102,0.5));
+    box-shadow: 0 20px 50px rgba(0,0,0,0.45), 0 0 0 0 var(--turn-color, rgba(255, 79, 154,0.5));
   }
   50% {
-    box-shadow: 0 20px 50px rgba(0,0,0,0.45), 0 0 34px 6px var(--turn-color, rgba(255,90,102,0.5));
+    box-shadow: 0 20px 50px rgba(0,0,0,0.45), 0 0 34px 6px var(--turn-color, rgba(255, 79, 154,0.5));
   }
 }
 
@@ -596,5 +603,5 @@ a:hover {
 /* Contagem regressiva urgente aplicada a um bloco inteiro */
 @keyframes urgentEdge {
   0%, 100% { border-color: var(--accent-red); }
-  50%      { border-color: rgba(232, 57, 74, 0.35); }
+  50%      { border-color: rgba(255, 77, 109, 0.35); }
 }

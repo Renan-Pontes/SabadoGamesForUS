@@ -115,7 +115,7 @@ export default function Profile() {
         <Box
           sx={{
             height: 96,
-            background: `linear-gradient(120deg, ${color}55, rgba(47, 127, 217, 0.45), rgba(255, 90, 102, 0.3))`,
+            background: `linear-gradient(120deg, ${color}55, rgba(124, 77, 255, 0.45), rgba(255, 79, 154, 0.3))`,
             position: 'relative',
             overflow: 'hidden',
           }}
@@ -136,7 +136,7 @@ export default function Profile() {
               lineHeight: 1,
             }}
           >
-            ❄️ 🎄 ❄️
+            🎆 🥂 🎆
           </Box>
         </Box>
 
@@ -150,7 +150,7 @@ export default function Profile() {
               placeItems: 'center',
               fontFamily: 'var(--font-numeric)',
               fontSize: '3rem',
-              color: '#06101f',
+              color: '#080a24',
               background: `radial-gradient(circle at 32% 28%, ${color}, ${color}b3 70%)`,
               border: '4px solid var(--bg-card)',
               boxShadow: `0 12px 34px rgba(0,0,0,0.5), 0 0 30px ${color}44`,
@@ -173,7 +173,7 @@ export default function Profile() {
             {user?.nickname || 'Jogador'}
           </Typography>
           <Typography sx={{ color: 'var(--text-muted)', fontSize: '0.88rem', fontFamily: 'var(--font-mono)' }}>
-            {user?.isGuest ? 'convidado da Noite Feliz 🎄' : user?.email}
+            {user?.isGuest ? 'convidado da Virada 🥂' : user?.email}
           </Typography>
         </Box>
       </Panel>
@@ -227,7 +227,7 @@ export default function Profile() {
         <Panel title="CONTA DE CONVIDADO" icon="🎟️" accent="var(--neon-cyan)" sx={{ mt: 2.5 }} index={2}>
           <Typography sx={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
             Você entrou só com o apelido, sem e-mail nem senha. A conta vive neste aparelho: se sair ou
-            limpar o navegador, ela derrete feito boneco de neve — e na próxima vez é só digitar o apelido de novo.
+            limpar o navegador, ela some feito onda na areia — e na próxima vez é só digitar o apelido de novo.
           </Typography>
         </Panel>
       ) : (
@@ -303,7 +303,7 @@ export default function Profile() {
           onClick={handleLogout}
           sx={{ borderWidth: 2 }}
         >
-          {user?.isGuest ? 'Sair (e derreter ☃️)' : 'Sair da conta'}
+          {user?.isGuest ? 'Sair da festa 👋' : 'Sair da conta'}
         </Button>
       </Panel>
     </AppShell>

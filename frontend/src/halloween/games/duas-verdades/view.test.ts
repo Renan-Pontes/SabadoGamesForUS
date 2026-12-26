@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PROMPTS } from './content'
+import { BOT_FACTS, PROMPTS } from './content'
 import { MAX_FACT_CHARS, revealSeconds, type DvOutcome } from './engine'
 import {
   PROMPTS_PER_PAGE,
@@ -14,9 +14,8 @@ import {
   problemText,
   promptPage,
   rankColumns,
-  revealNarration,
   revealStartedAt,
-  turnNarration,
+  trackFor,
 } from './view'
 
 const OUTCOMES: DvOutcome[] = ['fooled-all', 'all-right', 'mixed', 'no-votes']
@@ -43,42 +42,34 @@ describe('textos e contas das telas', () => {
     for (const sub of subs) expect(sub).toContain('Ana')
   })
 
-  it('narração da vez lê as três frases; a da revelação diz a mentira', () => {
-    const cards = [
-      { id: 0, text: 'Comi panetone' },
-      { id: 1, text: 'Vi neve' },
-      { id: 2, text: 'Sou duende' },
-    ]
-    const line = turnNarration('Bia', cards, 1)
-    expect(line).toContain('Bia')
-    for (const card of cards) expect(line).toContain(card.text)
-    expect(line).toContain('mentira')
-    expect(revealNarration({ outcome: 'mixed', right: [1], fooled: [2] }, 'Bia', 'Vi neve', 1)).toContain('Vi neve')
-  })
-
-  it('avisos das cartinhas', () => {
+  it('avisos das frases', () => {
     expect(problemText('missing')).toContain('três')
     expect(problemText('duplicate')).toContain('iguais')
     expect(problemText('no-lie')).toContain('mentira')
     expect(problemText(null)).toContain('pronto')
   })
 
-  it('ideias em páginas que dão a volta; Natal primeiro', () => {
+  it('ideias em páginas que dão a volta; retrospectiva e virada primeiro', () => {
     expect(promptPage(0)).toHaveLength(PROMPTS_PER_PAGE)
     expect(promptPage(0)[0]).toBe(PROMPTS[0])
     const pages = Math.ceil(PROMPTS.length / PROMPTS_PER_PAGE)
     expect(promptPage(pages)).toEqual(promptPage(0))
     expect(promptPage(-1)).toEqual(promptPage(pages - 1))
-    expect(PROMPTS.some((prompt) => prompt.includes('amigo secreto'))).toBe(true)
-    expect(PROMPTS.some((prompt) => prompt.includes('Réveillon'))).toBe(true)
+    expect(PROMPTS.some((prompt) => prompt.includes('em 2026') || prompt.includes('Em 2026'))).toBe(true)
+    expect(PROMPTS.some((prompt) => prompt.includes('réveillon'))).toBe(true)
+    expect(new Set(PROMPTS).size).toBe(PROMPTS.length)
+    // Virou o ano: nada do pacote antigo, e sobra espaço para completar.
+    for (const text of [...PROMPTS, ...BOT_FACTS]) expect(text, text).not.toMatch(/natal|noel|panetone|rena\b|amigo secreto|ceia|neve/i)
+    for (const prompt of PROMPTS) expect(prompt.length, prompt).toBeLessThanOrEqual(MAX_FACT_CHARS - 30)
+    for (const fact of BOT_FACTS) expect(Array.from(fact).length, fact).toBeLessThanOrEqual(MAX_FACT_CHARS)
   })
 
   it('a ideia começa a frase sem apagar o que já tinha e respeita o limite', () => {
-    expect(applyPrompt('', 'Na ceia eu sempre')).toBe('Na ceia eu sempre ')
-    expect(applyPrompt('Na ceia eu sempre ', 'Tenho medo de')).toBe('Tenho medo de ')
-    expect(applyPrompt('Oi', 'Na ceia eu sempre')).toBe('Oi Na ceia eu sempre ')
+    expect(applyPrompt('', 'No churrasco da família eu já')).toBe('No churrasco da família eu já ')
+    expect(applyPrompt('No churrasco da família eu já ', 'Tenho medo de')).toBe('Tenho medo de ')
+    expect(applyPrompt('Oi', 'No churrasco da família eu já')).toBe('Oi No churrasco da família eu já ')
     expect(Array.from(applyPrompt('x'.repeat(79), 'Tenho medo de')).length).toBe(MAX_FACT_CHARS)
-    expect(Array.from(limitFact('🎅'.repeat(100))).length).toBe(MAX_FACT_CHARS)
+    expect(Array.from(limitFact('🎆'.repeat(100))).length).toBe(MAX_FACT_CHARS)
   })
 
   it('o celular do autor acha a própria mentira na mesa', () => {
@@ -96,6 +87,12 @@ describe('textos e contas das telas', () => {
     for (const outcome of OUTCOMES) {
       expect(revealStartedAt(100_000, { outcome })).toBe(100_000 - revealSeconds(outcome) * 1000)
     }
+  })
+
+  it('trilha por fase', () => {
+    expect(trackFor('write', false)).toBe('virada')
+    expect(trackFor('reveal', false)).toBe('contagem')
+    expect(trackFor('vote', true)).toBe('festa')
   })
 
   it('efeitos aleatórios seguram na votação e na revelação', () => {

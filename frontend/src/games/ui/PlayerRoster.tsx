@@ -44,7 +44,7 @@ export default function PlayerRoster({
   describe,
   emptyLabel = 'Ninguém na sala ainda.',
 }: PlayerRosterProps) {
-  // O avatar de Natal de cada um: o mesmo da TV e do celular.
+  // O avatar de cada um: o mesmo da TV e do celular.
   const avatarOf = useRosterAvatars(players)
 
   if (players.length === 0) {
@@ -83,7 +83,7 @@ export default function PlayerRoster({
               borderRadius: 'var(--radius-md)',
               background: info.highlight
                 ? `linear-gradient(100deg, ${withAlpha(accent, 0.14)}, rgba(255,255,255,0.02))`
-                : 'rgba(244, 248, 255, 0.04)',
+                : 'rgba(255, 250, 240, 0.04)',
               border: `1px solid ${
                 info.highlight ? accent : isSelf ? 'rgba(255,255,255,0.18)' : 'transparent'
               }`,
@@ -110,7 +110,7 @@ export default function PlayerRoster({
                   aria-label="fora da rodada"
                   sx={{ position: 'absolute', left: -4, bottom: -4, fontSize: '1rem', lineHeight: 1 }}
                 >
-                  ☃️
+                  👋
                 </Box>
               )}
               {info.ready && (
@@ -125,7 +125,7 @@ export default function PlayerRoster({
                     borderRadius: '50%',
                     background: 'var(--status-ready)',
                     border: '2px solid var(--bg-void)',
-                    '--pulse-color': 'rgba(79, 214, 126, 0.6)',
+                    '--pulse-color': 'rgba(62, 224, 143, 0.6)',
                     animation: 'pulseGlow 1.8s ease-in-out infinite',
                   }}
                 />

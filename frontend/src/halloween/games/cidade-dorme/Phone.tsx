@@ -1,31 +1,23 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Box, Button, Chip, TextField, Typography } from '@mui/material'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Box, Button } from '@mui/material'
 import { nameOf } from '../../engine/helpers'
 import type { HPlayer, HalloweenViewProps } from '../../engine/types'
 import { useCountdown, useServerNow } from '../../framework/clockHooks'
-import { SPOOKY_COLORS, XMAS_COLORS, withAlpha } from '../../ui'
-import { GiftTag, WrappedGift } from './art'
-import { CITY_NOTES, KILLER_NOTES, NOBODY_OUT, ROLE_INFO, SNOWMAN_INFO } from './content'
-import { MIN_VOTES, NOTE_MAX, blockedGuard, cleanNote, type Role, type Secret, type State } from './engine'
+import { VIRADA_COLORS, withAlpha } from '../../ui'
+import type { Clue } from './clues'
+import { AWARD_INFO, CAUGHT_DARK, DREAM_DARK, END_INFO, NEWS_TITLE, ROLE_INFO, VERDICT_HOW } from './content'
+import { candidatesOf, clueOf, isOut, lastCoffee, nightTargets, votersOf, type Secret, type State } from './engine'
 import { meta } from './meta'
 import { SUSPENSE_MS } from './narration'
-import { REVEAL_SLOT, aliveActed, buzz, graceFor, namesOf, phaseLabel, plural } from './screens'
+import { REVEAL_SLOT, buzz, clueRule, clueStory, graceFor, hourOf, namesOf, phaseLabel } from './screens'
 
 /**
- * Celular do "Vila Dorme": uma ação clara por tela, 360 px. À noite a tela
- * é IGUAL para todo mundo ("Escolha alguém" + recado opcional) — só a
- * linhazinha de baixo muda com o papel. Segredo (papel, pistas, recados)
- * fica atrás de um toque, para o vizinho não espiar.
+ * Celular da "Cidade Dorme": uma pergunta e uma grade de nomes. No apagão a
+ * tela é IGUAL para todo mundo que está acordado. O segredo (papel, parceiros,
+ * investigações) fica atrás de um botão que todos têm, para o vizinho não espiar.
  */
 
 const ACCENT = meta.accent
-const YOU_ARE: Record<Role, string> = {
-  killer: 'Você é DUENDE TRAVESSO',
-  detective: 'Você é a RENA DETETIVE',
-  angel: 'Você é o ANJO DO NATAL',
-  citizen: 'Você é MORADOR DA VILA',
-}
-
 type Props = HalloweenViewProps<State>
 type PanelProps = Props & { me: HPlayer; secret: Secret | null }
 
@@ -34,20 +26,17 @@ export default function Phone(props: Props) {
   if (!me) return null
   const panel: PanelProps = { ...props, me, secret: mine ?? null }
   if (state.over) return <EndPanel {...panel} />
-  const ghost = !state.alive.includes(me.id)
   return (
-    // Apelido gigante sem espaço quebra a linha em vez de estourar os 360 px.
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pb: 2, minWidth: 0, overflowWrap: 'anywhere' }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.75, pb: 2, minWidth: 0, overflowWrap: 'anywhere' }}>
       <Header state={state} now={props.now} />
-      {/* Fecha sozinho a cada fase: ninguém esquece o papel aberto na mesa. */}
-      {state.phase !== 'roles' && <RolePeek key={`${state.phase}-${state.round}`} {...panel} ghost={ghost} />}
       {state.phase === 'roles' && <RolesPanel {...panel} />}
-      {state.phase === 'night' &&
-        (ghost ? <HauntPanel key={state.inputKey} {...panel} /> : <NightPanel key={state.inputKey} {...panel} />)}
-      {state.phase === 'morning' && <MorningPanel {...panel} ghost={ghost} />}
-      {state.phase === 'day' && <DayPanel {...panel} ghost={ghost} />}
-      {state.phase === 'vote' && (ghost ? <SnowmanNote text="Boneco de neve não vota. Assista à TV e torça ⛄" /> : <VotePanel {...panel} />)}
+      {state.phase === 'night' && <NightPanel key={state.inputKey} {...panel} />}
+      {(state.phase === 'morning' || state.phase === 'clue') && <NewsPanel {...panel} />}
+      {state.phase === 'day' && <DayPanel key={state.inputKey} {...panel} />}
+      {(state.phase === 'vote' || state.phase === 'runoff') && <VotePanel key={state.inputKey} {...panel} />}
       {state.phase === 'verdict' && <VerdictPanel {...panel} />}
+      {/* Fecha sozinho a cada fase: ninguém esquece o papel aberto na mesa. */}
+      {state.phase !== 'roles' && <SecretPeek key={`segredo-${state.inputKey}`} {...panel} />}
     </Box>
   )
 }
@@ -58,128 +47,84 @@ export default function Phone(props: Props) {
 
 function Header({ state, now }: { state: State; now: () => number }) {
   const { seconds } = useCountdown(state.deadline, now, graceFor(state))
+  const timed = graceFor(state) > 0
   return (
-    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-      <Typography sx={{ color: 'var(--text-muted)', fontWeight: 700, letterSpacing: '0.08em' }}>{phaseLabel(state)}</Typography>
-      {seconds !== null && (
-        <Typography
-          sx={{ fontFamily: 'var(--font-numeric)', fontSize: '1.8rem', lineHeight: 1, color: seconds <= 5 ? SPOOKY_COLORS.blood : ACCENT.light }}
-        >
-          ⏳ {seconds}
-        </Typography>
+    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', minHeight: 34 }}>
+      <Box sx={{ color: 'var(--text-secondary)', fontWeight: 800, fontSize: '1rem' }}>
+        {state.phase === 'roles' ? '' : `${hourOf(state, state.round)}h · `}
+        {phaseLabel(state)}
+      </Box>
+      {timed && seconds !== null && (
+        <Box sx={{ fontFamily: 'var(--font-numeric)', fontSize: '2rem', lineHeight: 1, color: seconds <= 5 ? VIRADA_COLORS.coral : ACCENT.light }}>⏳ {seconds}</Box>
       )}
     </Box>
   )
 }
 
-function Title({ children, sub, color }: { children: ReactNode; sub?: ReactNode; color?: string }) {
+function Title({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
   return (
     <Box>
-      <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2.3rem', lineHeight: 1 }}>{children}</Typography>
-      {sub && <Typography sx={{ fontWeight: 700, fontSize: '1.1rem', color: color ?? 'var(--text-secondary)', mt: 0.5 }}>{sub}</Typography>}
+      <Box sx={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '2rem', lineHeight: 1.05 }}>{children}</Box>
+      {sub && <Box sx={{ fontWeight: 700, fontSize: '1.1rem', lineHeight: 1.25, color: 'var(--text-secondary)', mt: 0.5 }}>{sub}</Box>}
     </Box>
   )
 }
 
-function BigButton({ children, onClick, disabled = false }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
+function Center({ icon, title, children }: { icon: string; title: ReactNode; children?: ReactNode }) {
+  return (
+    <Box sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, py: 2 }}>
+      <Box className="hw-float" sx={{ fontSize: '4rem', lineHeight: 1 }}>{icon}</Box>
+      <Box sx={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '2rem', lineHeight: 1.1 }}>{title}</Box>
+      {children && <Box sx={{ fontSize: '1.15rem', fontWeight: 600, lineHeight: 1.3, color: 'var(--text-secondary)' }}>{children}</Box>}
+    </Box>
+  )
+}
+
+function BigButton({ children, onClick, color = ACCENT.main }: { children: ReactNode; onClick: () => void; color?: string }) {
   return (
     <Button
       fullWidth
       variant="contained"
-      disabled={disabled}
       onClick={onClick}
-      sx={{
-        minHeight: 60,
-        fontSize: '1.25rem',
-        fontWeight: 800,
-        textTransform: 'none',
-        borderRadius: 'var(--radius-lg)',
-        background: ACCENT.main,
-        color: '#fff',
-        '&:hover': { background: ACCENT.main, filter: 'brightness(1.12)' },
-      }}
+      sx={{ minHeight: 64, fontSize: '1.3rem', fontWeight: 800, textTransform: 'none', borderRadius: 'var(--radius-lg)', background: color, color: ACCENT.contrast, '&:hover': { background: color, filter: 'brightness(1.1)' } }}
     >
       {children}
     </Button>
   )
 }
 
-function Waiting({ done, total, text = 'Esperando os outros' }: { done: number; total: number; text?: string }) {
+/** Botões grandes com os nomes (2 por linha; 3 na festa cheia, para caber sem rolar). Tocou, valeu — e dá para trocar. */
+function NameGrid({ ids, players, selected, onPick }: { ids: readonly number[]; players: HPlayer[]; selected: number | null; onPick: (id: number) => void }) {
+  const crowded = ids.length > 10
   return (
-    <Typography sx={{ textAlign: 'center', color: 'var(--text-secondary)', fontWeight: 700 }}>
-      ⏳ {text} ({done}/{total})
-    </Typography>
-  )
-}
-
-function Card({ icon, title, color, children }: { icon: string; title: ReactNode; color: string; children?: ReactNode }) {
-  return (
-    <Box
-      className="animate-pop-in"
-      sx={{ p: 2, borderRadius: 'var(--radius-lg)', border: `2px solid ${withAlpha(color, 0.7)}`, background: withAlpha(color, 0.1), textAlign: 'center' }}
-    >
-      <Typography sx={{ fontSize: '2.4rem', lineHeight: 1 }}>{icon}</Typography>
-      <Typography sx={{ fontWeight: 800, fontSize: '1.2rem', color, mt: 0.5 }}>{title}</Typography>
-      {children && <Box sx={{ mt: 0.5, color: 'var(--text-secondary)' }}>{children}</Box>}
-    </Box>
-  )
-}
-
-/** Quem saiu do jogo vira boneco de neve: não vota, não fala, mas joga bola de neve à noite. */
-function SnowmanNote({ text }: { text: string }) {
-  return (
-    <Box sx={{ textAlign: 'center' }}>
-      <Typography className="hw-float" sx={{ fontSize: '3.5rem', lineHeight: 1 }}>
-        ⛄
-      </Typography>
-      <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2rem' }}>Você virou boneco de neve</Typography>
-      <Typography sx={{ color: 'var(--text-secondary)' }}>{text}</Typography>
-    </Box>
-  )
-}
-
-/** Botões grandes com os nomes (2 por linha). */
-function NameGrid({
-  ids,
-  players,
-  me,
-  selected,
-  blocked,
-  onPick,
-}: {
-  ids: number[]
-  players: HPlayer[]
-  me: number
-  selected: number | null
-  blocked: number | null
-  onPick: (id: number) => void
-}) {
-  return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
+    <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(${crowded ? 3 : 2}, minmax(0, 1fr))`, gap: 1 }}>
       {ids.map((id) => {
         const active = selected === id
         return (
           <Button
             key={id}
-            variant={active ? 'contained' : 'outlined'}
-            disabled={blocked === id}
-            onClick={() => onPick(id)}
+            aria-pressed={active}
+            onClick={() => {
+              onPick(id)
+              buzz()
+            }}
             sx={{
-              minHeight: 56,
-              fontSize: '1.05rem',
-              fontWeight: 700,
+              minWidth: 0,
+              px: 0.75,
+              minHeight: crowded ? 52 : 58,
+              fontSize: crowded ? '1.05rem' : '1.15rem',
+              fontWeight: 800,
               textTransform: 'none',
-              lineHeight: 1.15,
-              borderWidth: 2,
-              borderColor: active ? ACCENT.main : 'var(--border-medium)',
-              color: active ? '#fff' : 'var(--text-primary)',
-              background: active ? ACCENT.main : 'rgba(255, 255, 255, 0.03)',
-              '&:hover': { background: active ? ACCENT.main : `${ACCENT.main}22`, borderWidth: 2 },
+              lineHeight: 1.1,
+              borderRadius: 'var(--radius-lg)',
+              border: `2px solid ${active ? VIRADA_COLORS.gold : 'var(--border-medium)'}`,
+              color: active ? '#1b1440' : 'var(--text-primary)',
+              background: active ? VIRADA_COLORS.gold : 'rgba(10, 14, 44, 0.72)',
+              '&:hover': { background: active ? VIRADA_COLORS.gold : 'rgba(40, 48, 96, 0.8)' },
             }}
           >
+            {active && '✓ '}
             {nameOf(players, id)}
-            {id === me ? ' (eu)' : ''}
-            {blocked === id ? ' 🚫' : ''}
           </Button>
         )
       })}
@@ -187,8 +132,18 @@ function NameGrid({
   )
 }
 
-/** "Meu papel": escondido até tocar (e fecha sozinho na troca de fase). */
-function RolePeek({ state, players, me, secret, ghost }: PanelProps & { ghost: boolean }) {
+/** Linha fixa embaixo da grade: mesma altura para todos, com ou sem resposta. */
+function Foot({ children }: { children: ReactNode }) {
+  return <Box sx={{ minHeight: 44, display: 'grid', placeItems: 'center', textAlign: 'center', fontSize: '1rem', fontWeight: 700, lineHeight: 1.25, color: 'var(--text-secondary)' }}>{children}</Box>
+}
+
+function chosen(input: Props['myInput'], field: string): number | null {
+  const value = input?.[field]
+  return typeof value === 'number' ? value : null
+}
+
+/** Meu papel e o que só eu sei — escondido até tocar. */
+function SecretPeek({ state, players, me, secret }: PanelProps) {
   const [open, setOpen] = useState(false)
   if (!secret) return null
   const info = ROLE_INFO[secret.role]
@@ -197,582 +152,297 @@ function RolePeek({ state, players, me, secret, ghost }: PanelProps & { ghost: b
       <Button
         fullWidth
         onClick={() => setOpen((value) => !value)}
-        sx={{
-          minHeight: 44,
-          justifyContent: 'space-between',
-          textTransform: 'none',
-          fontWeight: 700,
-          color: 'var(--text-secondary)',
-          border: '1px dashed var(--border-medium)',
-          borderRadius: 'var(--radius-lg)',
-          px: 2,
-        }}
+        sx={{ minHeight: 48, justifyContent: 'space-between', textTransform: 'none', fontWeight: 700, fontSize: '1rem', color: 'var(--text-secondary)', border: '2px dashed var(--border-medium)', borderRadius: 'var(--radius-lg)', px: 2, background: 'rgba(10, 14, 44, 0.5)' }}
       >
-        <span>{open ? `${info.icon} ${info.name}${ghost ? ' ⛄' : ''}` : '👁 Meu papel e minhas pistas'}</span>
+        <span>{open ? `${info.icon} ${info.full}` : '👁 Meu segredo'}</span>
         <span>{open ? 'esconder' : 'ver'}</span>
       </Button>
       {open && (
-        <Box sx={{ mt: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <RoleCard secret={secret} players={players} me={me} compact />
-          <Intel state={state} players={players} me={me} secret={secret} />
+        <Box sx={{ mt: 1, p: 1.5, borderRadius: 'var(--radius-lg)', background: 'rgba(10, 14, 44, 0.8)', border: `2px solid ${withAlpha(info.color, 0.6)}`, fontSize: '1.05rem', fontWeight: 600, lineHeight: 1.35 }}>
+          {state.phase === 'night' && !isOut(state, me.id) && <Box sx={{ color: info.color, fontWeight: 800 }}>{info.dark}</Box>}
+          <Knowledge state={state} players={players} me={me} secret={secret} />
+          {state.phase === 'night' && <Box>{darkSecret(state, players, me, secret)}</Box>}
         </Box>
       )}
     </Box>
   )
 }
 
-function RoleCard({ secret, players, me, compact = false }: { secret: Secret; players: HPlayer[]; me: HPlayer; compact?: boolean }) {
-  const info = ROLE_INFO[secret.role]
-  const partners = (secret.team ?? []).filter((id) => id !== me.id)
-  // O papel é uma etiqueta de presente: "Para: você · De: Papai Noel".
-  return (
-    <GiftTag role={secret.role} to={me.name} icon={info.icon} title={YOU_ARE[secret.role]} color={info.color} compact={compact}>
-      <Typography sx={{ fontSize: '1.05rem', color: 'inherit' }}>{info.mission}</Typography>
-      {secret.role === 'killer' && (
-        <Typography sx={{ mt: 1.5, fontWeight: 800, color: '#c21f33' }}>
-          {partners.length ? `🤝 Parceiros: ${namesOf(players, partners)}` : '🤫 Você age sozinho.'}
-        </Typography>
-      )}
-    </GiftTag>
-  )
-}
-
-/** O que só eu sei: parceiros e recados, investigações, proteções ou apostas. */
-function Intel({ state, players, me, secret }: { state: State; players: HPlayer[]; me: HPlayer; secret: Secret }) {
-  const name = (id: number) => nameOf(players, id)
-  const line = { fontSize: '1rem' }
-  const muted = { fontSize: '0.9rem', color: 'var(--text-muted)' }
+function Knowledge({ state, players, me, secret }: { state: State; players: HPlayer[]; me: HPlayer; secret: Secret }) {
+  const at = (round: number) => `${hourOf(state, round)}h`
   switch (secret.role) {
-    case 'killer': {
+    case 'crasher': {
       const partners = (secret.team ?? []).filter((id) => id !== me.id)
-      return (
-        <Box sx={{ p: 1.5, borderRadius: 'var(--radius-lg)', background: 'rgba(255, 255, 255, 0.04)' }}>
-          {partners.length > 0 && (
-            <Typography sx={line}>
-              🤝 {partners.map((id) => `${name(id)}${state.alive.includes(id) ? '' : ' ⛄'}`).join(', ')}
-            </Typography>
-          )}
-          <Inbox notes={secret.inbox ?? []} />
-        </Box>
-      )
+      return <>🤝 Penetras com você: <b>{partners.length ? namesOf(players, partners) : 'ninguém'}</b></>
     }
-    case 'detective': {
-      const clues = secret.clues ?? []
-      return (
-        <Box sx={{ p: 1.5, borderRadius: 'var(--radius-lg)', background: 'rgba(255, 255, 255, 0.04)' }}>
-          {clues.length === 0 && <Typography sx={muted}>Nenhuma investigação ainda.</Typography>}
-          {clues.map((clue) => (
-            <Typography key={clue.round} sx={line}>
-              Noite {clue.round}: {name(clue.target)} —{' '}
-              {clue.killer ? <b style={{ color: SPOOKY_COLORS.blood }}>DUENDE TRAVESSO 🧝</b> : 'inocente ✅'}
-            </Typography>
+    case 'gossip':
+      return secret.gossip?.length ? (
+        <>
+          {secret.gossip.map((entry) => (
+            <Box key={entry.round}>
+              {at(entry.round)} · {nameOf(players, entry.target)}: <b style={{ color: entry.crasher ? ROLE_INFO.crasher.color : VIRADA_COLORS.green }}>{entry.crasher ? 'É PENETRA 🕶️' : 'não é penetra ✅'}</b>
+            </Box>
           ))}
-        </Box>
+        </>
+      ) : (
+        <>Você ainda não investigou ninguém.</>
       )
-    }
-    case 'angel': {
-      const guards = secret.guards ?? []
-      const blocked = blockedGuard(secret, state.phase === 'night' ? state.round : state.round + 1)
-      return (
-        <Box sx={{ p: 1.5, borderRadius: 'var(--radius-lg)', background: 'rgba(255, 255, 255, 0.04)' }}>
-          {guards.length === 0 && <Typography sx={muted}>Ninguém protegido ainda.</Typography>}
-          {guards.map((guard) => (
-            <Typography key={guard.round} sx={line}>
-              Noite {guard.round}: protegeu {name(guard.target)}
-            </Typography>
+    case 'coffee':
+      return secret.coffee?.length ? (
+        <>
+          {secret.coffee.map((cup) => (
+            <Box key={cup.round}>
+              {at(cup.round)} · café para {nameOf(players, cup.target)} {cup.saved && <b style={{ color: VIRADA_COLORS.green }}>— salvou!</b>}
+            </Box>
           ))}
-          {blocked !== null && (
-            <Typography sx={muted}>
-              {state.phase === 'night' ? 'Esta noite' : 'Na próxima noite'} não pode repetir {name(blocked)}.
-            </Typography>
-          )}
-        </Box>
+        </>
+      ) : (
+        <>Você ainda não serviu café.</>
       )
-    }
-    default: {
-      const bets = secret.bets ?? []
-      return (
-        <Box sx={{ p: 1.5, borderRadius: 'var(--radius-lg)', background: 'rgba(255, 255, 255, 0.04)' }}>
-          {bets.length === 0 && <Typography sx={muted}>Nenhuma aposta ainda.</Typography>}
-          {bets.map((bet) => (
-            <Typography key={bet.round} sx={line}>
-              Noite {bet.round}: apostou em {name(bet.target)}
-            </Typography>
-          ))}
-          <Typography sx={muted}>Os acertos de faro só aparecem no fim.</Typography>
-        </Box>
-      )
-    }
+    case 'guest':
+      return <>Você não tem nada a esconder. Fora a segunda sobremesa.</>
   }
 }
 
-function Inbox({ notes }: { notes: string[] }) {
-  if (!notes.length) return <Typography sx={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>📭 Nenhum recado na última noite.</Typography>
+// ---------------------------------------------------------------------------
+// Papel
+// ---------------------------------------------------------------------------
+
+function RolesPanel({ state, players, me, secret, myInput, send }: PanelProps) {
+  const [open, setOpen] = useState(false)
+  if (myInput) {
+    return (
+      <Center icon="🤫" title="Guardado!">
+        Seu papel fica no botão “👁 Meu segredo”.
+        <br />
+        {state.acted.length} de {state.roster.length} já olharam.
+      </Center>
+    )
+  }
+  if (!open || !secret) {
+    return (
+      <Button
+        onClick={() => {
+          setOpen(true)
+          buzz(20)
+        }}
+        sx={{ minHeight: 320, borderRadius: 'var(--radius-xl)', border: `3px dashed ${VIRADA_COLORS.gold}`, display: 'flex', flexDirection: 'column', gap: 1.5, color: 'var(--text-primary)', textTransform: 'none', background: `linear-gradient(160deg, ${withAlpha(VIRADA_COLORS.violet, 0.4)}, rgba(10, 14, 44, 0.85))` }}
+      >
+        <Box className="hw-float" sx={{ fontSize: '5rem', lineHeight: 1 }}>💌</Box>
+        <Box sx={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '2rem', lineHeight: 1.1 }}>Toque para abrir seu convite</Box>
+        <Box sx={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--text-secondary)' }}>Esconda a tela de quem está do lado</Box>
+      </Button>
+    )
+  }
+  const info = ROLE_INFO[secret.role]
+  const partners = (secret.team ?? []).filter((id) => id !== me.id)
   return (
-    <Box sx={{ mt: 0.5 }}>
-      <Typography sx={{ fontWeight: 800, color: ROLE_INFO.killer.color }}>📨 {plural(notes.length, 'recado anônimo', 'recados anônimos')}</Typography>
-      {notes.map((note, index) => (
-        <Typography key={`${index}-${note}`} sx={{ fontStyle: 'italic', wordBreak: 'break-word', mt: 0.5 }}>
-          “{note}”
-        </Typography>
+    <>
+      <Box className="animate-pop-in" sx={{ minHeight: 250, p: 2.5, textAlign: 'center', borderRadius: 'var(--radius-xl)', border: `3px solid ${info.color}`, background: `linear-gradient(160deg, ${withAlpha(info.color, 0.28)}, rgba(10, 14, 44, 0.9))` }}>
+        <Box sx={{ fontSize: '4.5rem', lineHeight: 1 }}>{info.icon}</Box>
+        <Box sx={{ fontWeight: 700, color: 'var(--text-secondary)', mt: 1 }}>Você é</Box>
+        <Box sx={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '2.1rem', lineHeight: 1.05, color: info.color }}>{info.full}</Box>
+        <Box sx={{ mt: 1.5, fontSize: '1.2rem', fontWeight: 600, lineHeight: 1.3 }}>{info.mission}</Box>
+        {partners.length > 0 && <Box sx={{ mt: 1.5, fontSize: '1.2rem', fontWeight: 800, color: info.color }}>🤝 Com você: {namesOf(players, partners)}</Box>}
+      </Box>
+      <BigButton
+        onClick={() => {
+          send({ ok: true })
+          buzz([30, 40, 30])
+        }}
+      >
+        Entendi 👍
+      </BigButton>
+    </>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Apagão
+// ---------------------------------------------------------------------------
+
+/**
+ * Quem está acordado vê exatamente a mesma tela, seja qual for o papel: mesma
+ * grade, mesma legenda, mesmos avisos. Nada aqui pode depender do segredo a
+ * não ser a recusa de um nome, que também não diz o motivo.
+ */
+function NightPanel({ state, players, me, secret, myInput, send }: PanelProps) {
+  const [refused, setRefused] = useState(false)
+  const target = chosen(myInput, 'target')
+  const valid = nightTargets(state, me.id, secret)
+  const pickName = (id: number) => {
+    const ok = valid.includes(id)
+    setRefused(!ok)
+    if (ok) send({ target: id })
+  }
+  return (
+    <>
+      <Title sub={isOut(state, me.id) ? (secret?.role === 'crasher' ? CAUGHT_DARK : DREAM_DARK) : 'Cada papel tem o seu motivo:'}>Escolha um nome</Title>
+      {!isOut(state, me.id) && <DarkLegend />}
+      <NameGrid ids={state.awake.filter((id) => id !== me.id)} players={players} selected={target} onPick={pickName} />
+      <Foot>{refused ? 'Esse não vale agora. Toque em outro.' : target !== null ? '✓ Anotado. Dá para trocar.' : '🤫 Disfarça: todo mundo está tocando na tela'}</Foot>
+    </>
+  )
+}
+
+/** O que o toque de cada papel faz: a mesma lista para todos. */
+function DarkLegend() {
+  return (
+    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 0.5, fontSize: '0.95rem', fontWeight: 700, lineHeight: 1.25 }}>
+      {(['crasher', 'gossip', 'coffee', 'guest'] as const).map((role) => (
+        <Box key={role}>
+          {ROLE_INFO[role].icon} {ROLE_INFO[role].does}
+        </Box>
       ))}
     </Box>
   )
 }
 
+/** Dentro do segredo, no apagão: o que os parceiros tocaram, ou quem já tomou café. */
+function darkSecret(state: State, players: HPlayer[], me: HPlayer, secret: Secret): string | null {
+  if (secret.role === 'crasher') {
+    const picks = Object.entries(secret.picks ?? {}).filter(([id]) => Number(id) !== me.id)
+    return picks.length ? picks.map(([id, target]) => `${nameOf(players, Number(id))} escolheu ${nameOf(players, target)}`).join(' · ') : null
+  }
+  if (secret.role !== 'coffee' || isOut(state, me.id)) return null
+  const last = lastCoffee(secret, state.round)
+  return last !== null && state.awake.includes(last) ? `${nameOf(players, last)} já tomou café na última: escolha outra pessoa` : null
+}
+
 // ---------------------------------------------------------------------------
-// Papéis
+// A luz voltou, pista e conversa
 // ---------------------------------------------------------------------------
 
-function RolesPanel({ state, players, me, secret, myInput, send }: PanelProps) {
-  const [flipped, setFlipped] = useState(false)
-  if (myInput !== null) {
-    // Depois do "Entendi" a carta some: celular largado na mesa não entrega ninguém.
-    return (
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, textAlign: 'center' }}>
-        <Typography sx={{ fontSize: '3.5rem', lineHeight: 1 }}>🤫</Typography>
-        <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2.2rem', lineHeight: 1 }}>Guardado!</Typography>
-        <Typography sx={{ color: 'var(--text-secondary)' }}>Seu papel fica no botão 👁 durante o jogo.</Typography>
-        <Waiting done={state.acted.length} total={state.roster.length} />
-      </Box>
-    )
+function NewsPanel({ state, me }: PanelProps) {
+  const { news } = state
+  if (news?.id === me.id) {
+    if (news.kind === 'slept') {
+      return (
+        <>
+          <Center icon="😴" title="Você capotou de sono!">Mas a festa não acabou. Agora você é sonâmbulo:</Center>
+          <Powers />
+        </>
+      )
+    }
+    return <Center icon="🥱" title="Você quase capotou!">Agora todo mundo sabe que você não é penetra. Use isso.</Center>
   }
+  return <Center icon={state.phase === 'clue' ? '🔎' : '💡'} title="Olhe para a TV">{state.phase === 'clue' ? 'Saiu uma pista!' : news ? NEWS_TITLE[news.kind] : ''}</Center>
+}
+
+/** O que o sonâmbulo faz, em três linhas. */
+function Powers() {
+  const lines = [
+    ['🌙', 'No apagão, escolhe de quem a pista vai falar'],
+    ['💬', 'Na conversa, murmura um nome na TV'],
+    ['🗳️', 'Na votação, vale meio voto'],
+  ]
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-      {!flipped ? (
-        <Button
-          onClick={() => {
-            setFlipped(true)
-            buzz(20)
-          }}
-          sx={{
-            minHeight: 280,
-            borderRadius: 'var(--radius-xl)',
-            border: `3px dashed ${XMAS_COLORS.gold}`,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 1,
-            color: 'var(--text-primary)',
-            textTransform: 'none',
-            background: `repeating-linear-gradient(45deg, ${withAlpha(ACCENT.main, 0.14)} 0 14px, rgba(6, 16, 31, 0.7) 14px 28px)`,
-          }}
-        >
-          <WrappedGift />
-          <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2rem', lineHeight: 1.1 }}>Toque para abrir seu presente</Typography>
-          <Typography sx={{ color: 'var(--text-muted)' }}>Dentro tem seu papel secreto. Esconda a tela 👀</Typography>
-        </Button>
-      ) : secret ? (
-        <RoleCard secret={secret} players={players} me={me} />
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+      {lines.map(([icon, text]) => (
+        <Box key={icon} sx={{ display: 'flex', gap: 1.5, alignItems: 'center', p: 1.25, borderRadius: 'var(--radius-lg)', background: 'rgba(10, 14, 44, 0.72)', fontSize: '1.1rem', fontWeight: 700, lineHeight: 1.2 }}>
+          <Box sx={{ fontSize: '1.7rem', lineHeight: 1 }}>{icon}</Box>
+          {text}
+        </Box>
+      ))}
+    </Box>
+  )
+}
+
+function ClueNote({ state, clue, players, today }: { state: State; clue: Clue; players: HPlayer[]; today: boolean }) {
+  return (
+    <Box sx={{ p: 1.5, borderRadius: 'var(--radius-lg)', background: 'rgba(10, 14, 44, 0.78)', border: `2px solid ${today ? VIRADA_COLORS.gold : 'var(--border-subtle)'}`, lineHeight: 1.25 }}>
+      {today ? (
+        <Box sx={{ fontSize: '0.95rem', fontWeight: 700, color: VIRADA_COLORS.champagne }}>
+          {clueStory(clue).icon} {clueStory(clue).title}
+        </Box>
       ) : (
-        <Typography sx={{ textAlign: 'center', color: 'var(--text-muted)' }}>Buscando seu presente no Polo Norte…</Typography>
+        <Box sx={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-muted)' }}>Pista das {hourOf(state, clue.round)}h</Box>
       )}
-      {flipped && (
-        <BigButton
-          onClick={() => {
-            send({ ok: true })
-            buzz([30, 40, 30])
-          }}
-        >
-          Entendi 👍
-        </BigButton>
-      )}
+      <Box sx={{ fontSize: today ? '1.25rem' : '1.05rem', fontWeight: 800 }}>{namesOf(players, clue.ids)}</Box>
+      <Box sx={{ fontSize: today ? '1.1rem' : '1rem', fontWeight: 700, color: VIRADA_COLORS.gold }}>{clueRule(clue, players)}</Box>
     </Box>
   )
 }
 
-// ---------------------------------------------------------------------------
-// Noite
-// ---------------------------------------------------------------------------
-
-function NightPanel({ state, players, me, secret, myInput, send }: PanelProps) {
-  const role = secret?.role ?? 'citizen'
-  const info = ROLE_INFO[role]
-  const sentTarget = typeof myInput?.target === 'number' ? myInput.target : null
-  const sentNote = typeof myInput?.note === 'string' ? myInput.note : ''
-  const [editing, setEditing] = useState(sentTarget === null)
-  const [choice, setChoice] = useState<number | null>(sentTarget)
-  const [note, setNote] = useState(sentNote)
-  const confirmRef = useRef<HTMLDivElement | null>(null)
-  const blocked = role === 'angel' ? blockedGuard(secret, state.round) : null
-  const team = secret?.team ?? []
-  // Assassino não escolhe parceiro; o anjo pode se proteger; o resto escolhe outra pessoa.
-  const candidates = state.alive.filter((id) => (role === 'killer' ? !team.includes(id) : role === 'angel' || id !== me.id))
-  const progress = <Waiting done={aliveActed(state)} total={state.alive.length} />
-  const tip = <NightTip state={state} players={players} me={me} secret={secret} />
-
-  if (!editing && sentTarget !== null) {
+function DayPanel({ state, players, me, myInput, send }: PanelProps) {
+  const today = clueOf(state)
+  const older = state.clues.filter((clue) => clue !== today).reverse()
+  if (isOut(state, me.id)) {
+    const murmur = chosen(myInput, 'murmur')
     return (
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, textAlign: 'center' }}>
-        <Typography className="hw-float" sx={{ fontSize: '3.5rem', lineHeight: 1 }}>
-          🌙
-        </Typography>
-        <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2.3rem', lineHeight: 1 }}>Feito!</Typography>
-        <Typography sx={{ fontSize: '1.15rem' }}>
-          Você escolheu <b>{nameOf(players, sentTarget)}</b>
-        </Typography>
-        {sentNote && <Typography sx={{ fontStyle: 'italic', color: 'var(--text-secondary)', wordBreak: 'break-word' }}>“{sentNote}”</Typography>}
-        {tip}
-        <Button variant="outlined" onClick={() => setEditing(true)} sx={{ minHeight: 48, textTransform: 'none', fontWeight: 700 }}>
-          Mudar
-        </Button>
-        {progress}
-      </Box>
-    )
-  }
-
-  const pickName = (id: number) => {
-    setChoice(id)
-    // Com 15 nomes o "Confirmar" fica abaixo da dobra: sem isto, tem gente que
-    // toca no nome, larga o celular e a escolha (até a do assassino) não vale.
-    window.setTimeout(() => {
-      try {
-        confirmRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      } catch {
-        // Navegador sem rolagem suave: tudo bem, o botão continua lá.
-      }
-    }, 60)
-  }
-
-  const confirm = () => {
-    if (choice === null) return
-    send({ target: choice, note: cleanNote(note) })
-    buzz([30, 40, 30])
-    setEditing(false)
-  }
-
-  return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-      {/* Mesma cor para todos os papéis: de longe, a tela de ninguém se destaca. */}
-      <Title sub={`${info.icon} ${info.night}`}>Escolha alguém</Title>
-      {tip}
-      <NameGrid ids={candidates} players={players} me={me.id} selected={choice} blocked={blocked} onPick={pickName} />
-      <NoteField value={note} onChange={setNote} placeholder={info.notePlaceholder} suggestions={role === 'killer' ? KILLER_NOTES : CITY_NOTES} />
-      <Box ref={confirmRef}>
-        <BigButton disabled={choice === null} onClick={confirm}>
-          {choice === null ? 'Escolha alguém acima' : `Confirmar: ${nameOf(players, choice)}`}
-        </BigButton>
-      </Box>
-      {progress}
-    </Box>
-  )
-}
-
-function NoteField({
-  value,
-  onChange,
-  placeholder,
-  suggestions,
-}: {
-  value: string
-  onChange: (value: string) => void
-  placeholder: string
-  suggestions: readonly string[]
-}) {
-  return (
-    <Box>
-      <TextField
-        fullWidth
-        multiline
-        maxRows={3}
-        label="Recado (opcional)"
-        placeholder={placeholder}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        slotProps={{ htmlInput: { maxLength: NOTE_MAX } }}
-      />
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 1 }}>
-        {suggestions.slice(0, 4).map((text) => (
-          <Chip key={text} label={text} variant="outlined" onClick={() => onChange(text)} sx={{ fontSize: '0.85rem' }} />
-        ))}
-      </Box>
-    </Box>
-  )
-}
-
-/**
- * A caixinha do topo da noite. TODO papel tem uma, igualzinha por fora: de
- * longe, a tela do assassino (com os parceiros ao vivo) ou do anjo (com o
- * "não pode repetir") parece a de qualquer cidadão.
- */
-function NightTip({ state, players, me, secret }: { state: State; players: HPlayer[]; me: HPlayer; secret: Secret | null }) {
-  const role = secret?.role ?? 'citizen'
-  const line = { fontSize: '1rem' }
-  let body: ReactNode
-  if (role === 'killer') {
-    const partners = (secret?.team ?? []).filter((id) => id !== me.id && state.alive.includes(id))
-    const picks = secret?.picks ?? {}
-    body = partners.length ? (
       <>
-        {partners.map((id) => {
-          const target = picks[String(id)]
-          return (
-            <Typography key={id} sx={line}>
-              🤝 {nameOf(players, id)} → {typeof target === 'number' ? <b>{nameOf(players, target)}</b> : <i>escolhendo…</i>}
-            </Typography>
-          )
-        })}
-        <Typography sx={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Vale o mais escolhido; empate é sorteado.</Typography>
+        <Title sub="Ele aparece na TV. Falar mesmo, só dormindo.">Murmure um nome 💬</Title>
+        <NameGrid ids={state.awake} players={players} selected={murmur} onPick={(id) => send({ murmur: id })} />
+        {today && <ClueNote state={state} clue={today} players={players} today />}
       </>
-    ) : (
-      <Typography sx={line}>🤫 Você age sozinho: a escolha é toda sua.</Typography>
     )
-  } else if (role === 'angel') {
-    const blocked = blockedGuard(secret, state.round)
-    body = (
-      <Typography sx={line}>
-        {blocked !== null ? `🤫 Ontem você protegeu ${nameOf(players, blocked)} — hoje não pode repetir.` : '🤫 Pode proteger você mesmo.'}
-      </Typography>
-    )
-  } else if (role === 'detective') {
-    body = <Typography sx={line}>🤫 De manhã você descobre, em segredo, se é duende travesso.</Typography>
-  } else {
-    body = <Typography sx={line}>🤫 Acertou o duende? Vale ponto de faro no fim.</Typography>
   }
   return (
-    <Box
-      sx={{
-        p: 1.5,
-        borderRadius: 'var(--radius-lg)',
-        border: '1px solid var(--border-medium)',
-        background: 'rgba(255, 255, 255, 0.04)',
-        textAlign: 'left',
-        color: 'var(--text-secondary)',
-      }}
-    >
-      {body}
-    </Box>
-  )
-}
-
-function HauntPanel({ state, players, me, myInput, send }: PanelProps) {
-  const target = typeof myInput?.target === 'number' ? myInput.target : null
-  return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-      <Title sub={`${SNOWMAN_INFO.icon} ${SNOWMAN_INFO.night}`} color={XMAS_COLORS.ice}>
-        Escolha alguém
-      </Title>
-      <NameGrid
-        ids={state.alive}
-        players={players}
-        me={me.id}
-        selected={target}
-        blocked={null}
-        onPick={(id) => {
-          send({ target: id })
-          buzz(30)
-        }}
-      />
-      {target !== null && (
-        <Typography sx={{ textAlign: 'center', fontWeight: 700, color: XMAS_COLORS.ice }}>
-          ✓ Bola de neve em {nameOf(players, target)} ❄️ — dá para trocar.
-        </Typography>
-      )}
-      <Waiting done={aliveActed(state)} total={state.alive.length} text="A vila está escolhendo" />
-    </Box>
-  )
-}
-
-// ---------------------------------------------------------------------------
-// Manhã e dia
-// ---------------------------------------------------------------------------
-
-function MorningPanel({ state, players, me, secret, ghost }: PanelProps & { ghost: boolean }) {
-  const [open, setOpen] = useState(false)
-  const news = state.news
-  const iDied = news !== null && news.killed === me.id
-  // Virou boneco de neve: o celular treme (uma vez, ao abrir a manhã).
-  useEffect(() => {
-    if (iDied) buzz([200, 100, 300])
-  }, [iDied])
-  return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <Box sx={{ textAlign: 'center' }}>
-        <Typography sx={{ fontSize: '3rem', lineHeight: 1 }}>☀️</Typography>
-        <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2.3rem', lineHeight: 1 }}>Bom dia, vila!</Typography>
-        <Typography sx={{ color: 'var(--text-secondary)' }}>Olhe a TV 📺</Typography>
-      </Box>
-      {iDied && news && (
-        <Card icon="⛄" title="Você virou boneco de neve!" color={XMAS_COLORS.ice}>
-          “{news.epitaph}” — agora você não vota e não fala 🤫, mas joga bola de neve à noite.
-        </Card>
-      )}
-      {/* Todo mundo tem a mesma "manhã secreta" — o vizinho não sabe quem tem pista. */}
-      {!open ? (
-        <Button
-          fullWidth
-          variant="outlined"
-          onClick={() => setOpen(true)}
-          sx={{ minHeight: 56, textTransform: 'none', fontWeight: 800, fontSize: '1.05rem', borderWidth: 2 }}
-        >
-          👁 Toque para ver sua manhã (em segredo)
-        </Button>
-      ) : (
-        <SecretMorning state={state} players={players} me={me} secret={secret} ghost={ghost} />
-      )}
-    </Box>
-  )
-}
-
-function SecretMorning({ state, players, me, secret, ghost }: { state: State; players: HPlayer[]; me: HPlayer; secret: Secret | null; ghost: boolean }) {
-  const news = state.news
-  const round = news?.round ?? state.round
-  const name = (id: number) => nameOf(players, id)
-  if (!secret || !news) return <Typography sx={{ textAlign: 'center', color: 'var(--text-muted)' }}>Nada de novo para você. 😴</Typography>
-  const saved = secret.savedAt === round
-  const blocks: ReactNode[] = []
-  if (saved) {
-    blocks.push(
-      <Card key="saved" icon="😇" title="Você foi atacado…" color={ROLE_INFO.angel.color}>
-        …e o anjo te salvou! Guarde segredo (ou não).
-      </Card>,
-    )
-  }
-  if (secret.role === 'killer' && state.alive.includes(me.id)) {
-    blocks.push(
-      <Box key="inbox" sx={{ p: 2, borderRadius: 'var(--radius-lg)', border: `2px solid ${withAlpha(ROLE_INFO.killer.color, 0.6)}` }}>
-        <Inbox notes={secret.inbox ?? []} />
-      </Box>,
-    )
-  }
-  const clue = secret.clues?.find((entry) => entry.round === round)
-  if (clue) {
-    blocks.push(
-      <Card
-        key="clue"
-        icon="🦌"
-        title={clue.killer ? `${name(clue.target)} É DUENDE TRAVESSO!` : `${name(clue.target)} não é duende`}
-        color={clue.killer ? SPOOKY_COLORS.blood : SPOOKY_COLORS.toxic}
-      >
-        {clue.killer ? 'Convença a vila sem se entregar.' : 'Pode riscar da lista.'}
-      </Card>,
-    )
-  }
-  const guard = secret.guards?.find((entry) => entry.round === round)
-  if (guard) {
-    blocks.push(
-      <Card key="guard" icon="😇" title={`Você protegeu ${name(guard.target)}`} color={ROLE_INFO.angel.color}>
-        {news.saved ? 'E salvou! Os duendes foram nele.' : 'Amanhã escolha outra pessoa.'}
-      </Card>,
-    )
-  }
-  const bet = secret.bets?.find((entry) => entry.round === round)
-  if (bet) {
-    blocks.push(
-      <Card key="bet" icon="🎲" title={`Você apostou em ${name(bet.target)}`} color={ROLE_INFO.citizen.color}>
-        Acertou? Só no fim você descobre.
-      </Card>,
-    )
-  }
-  if (!blocks.length) {
-    blocks.push(
-      <Typography key="nothing" sx={{ textAlign: 'center', color: 'var(--text-muted)' }}>
-        {ghost ? '⛄ Boneco de neve não tem segredo. Só frio.' : 'Nada de novo para você. 😴'}
-      </Typography>,
-    )
-  }
-  return <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>{blocks}</Box>
-}
-
-function DayPanel({ state, myInput, send, ghost }: PanelProps & { ghost: boolean }) {
-  if (ghost) return <SnowmanNote text="Boneco de neve não vota nem fala 🤫 — mas pode fazer careta." />
-  const ready = myInput !== null
-  return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <Box sx={{ textAlign: 'center' }}>
-        <Typography sx={{ fontSize: '3rem', lineHeight: 1 }}>🗣️</Typography>
-        <Title sub="Quem tem cara de duende travesso? Acuse, defenda, blefe.">Conversem!</Title>
-      </Box>
-      {ready ? (
-        <Waiting done={aliveActed(state)} total={state.alive.length} text="Pronto para votar! Esperando os outros" />
+    <>
+      <Title sub="Larga o celular e olha no olho.">Quem é penetra?</Title>
+      {today && <ClueNote state={state} clue={today} players={players} today />}
+      {myInput ? (
+        <Foot>
+          ✓ Pronto! Faltam {Math.max(0, state.awake.length - state.acted.length)} para abrir a votação.
+        </Foot>
       ) : (
         <BigButton
+          color={VIRADA_COLORS.green}
           onClick={() => {
             send({ ready: true })
-            buzz(30)
+            buzz()
           }}
         >
-          ✋ Pronto para votar
+          Pronto para votar
         </BigButton>
       )}
-      <Typography sx={{ fontSize: '0.9rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-        A votação abre quando todos estiverem prontos — ou quando a vela apagar.
-      </Typography>
-    </Box>
+      {older.map((clue) => (
+        <ClueNote key={clue.round} state={state} clue={clue} players={players} today={false} />
+      ))}
+    </>
   )
 }
 
 // ---------------------------------------------------------------------------
-// Votação e veredito
+// Votação e resultado
 // ---------------------------------------------------------------------------
 
 function VotePanel({ state, players, me, myInput, send }: PanelProps) {
-  const voted = myInput !== null && 'vote' in myInput
-  const choice = voted ? myInput.vote : undefined
-  const others = state.alive.filter((id) => id !== me.id)
-  const vote = (target: number | null) => {
-    send({ vote: target })
-    buzz(30)
+  if (!votersOf(state).includes(me.id)) {
+    return <Center icon="🚪" title="Penetra expulso não vota">Mas no próximo apagão você ajuda a escolher quem capota.</Center>
   }
+  const runoff = state.phase === 'runoff'
+  const vote = chosen(myInput, 'vote')
+  const out = isOut(state, me.id)
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-      <Title sub={`Precisa de ${MIN_VOTES} votos · empate: ninguém sai`}>Quem vai pro Polo Norte? 🛷</Title>
-      <NameGrid
-        ids={others}
-        players={players}
-        me={me.id}
-        selected={typeof choice === 'number' ? choice : null}
-        blocked={null}
-        onPick={(id) => vote(id)}
-      />
-      {/* "Ninguém sai" concorre como um nome: se empatar ou vencer o mais votado, ninguém sai. */}
-      <Button
-        fullWidth
-        variant={voted && choice === null ? 'contained' : 'outlined'}
-        onClick={() => vote(null)}
-        sx={{ minHeight: 52, textTransform: 'none', fontWeight: 700, fontSize: '1.05rem', borderWidth: 2 }}
-      >
-        🤷 Ninguém sai hoje
-      </Button>
-      <Typography sx={{ textAlign: 'center', fontWeight: 700, color: voted ? ACCENT.light : 'var(--text-secondary)' }}>
-        {voted
-          ? `✓ ${typeof choice === 'number' ? `Voto em ${nameOf(players, choice)}` : 'Voto: ninguém sai'} — dá para trocar. (${aliveActed(state)}/${state.alive.length} votaram)`
-          : 'Toque em quem vai de trenó.'}
-      </Typography>
-    </Box>
+    <>
+      <Title sub={out ? 'Sonâmbulo vale meio voto.' : runoff ? 'Só entre os empatados. Rápido!' : 'O mais votado vai embora.'}>{runoff ? 'Deu empate!' : 'Quem sai da festa?'}</Title>
+      <NameGrid ids={candidatesOf(state).filter((id) => id !== me.id)} players={players} selected={vote} onPick={(id) => send({ vote: id })} />
+      <Foot>{vote === null ? 'Toque em um nome' : `✓ Voto em ${nameOf(players, vote)}. Dá para trocar.`}</Foot>
+    </>
   )
 }
 
 function VerdictPanel({ state, players, me, now }: PanelProps) {
   const clock = useServerNow(now)
-  const verdict = state.verdict
-  const myVote = state.votes[String(me.id)]
+  const { verdict } = state
   // O resultado aparece junto com a TV, depois do rufar.
-  const revealed = verdict !== null && clock >= state.since + SUSPENSE_MS
-  let headline: ReactNode = 'Olhe a TV… 🥁'
-  let detail: ReactNode = null
-  if (revealed && verdict) {
-    if (verdict.out === null) {
-      headline = 'Ninguém saiu'
-      detail = NOBODY_OUT[verdict.reason === 'out' ? 'few' : verdict.reason]
-    } else if (verdict.out === me.id) {
-      headline = '🛷 Você foi pro Polo Norte!'
-      detail = 'Lá você virou boneco de neve: não vota, mas joga bola de neve à noite.'
-    } else {
-      headline = `${nameOf(players, verdict.out)} foi pro Polo Norte`
-      detail = verdict.role ? `${ROLE_INFO[verdict.role].icon} ${ROLE_INFO[verdict.role].was}` : 'Papel: segredo 🤫'
-    }
+  if (!verdict || clock < state.since + SUSPENSE_MS) return <Center icon="🥁" title="Olhe para a TV" />
+  if (verdict.out === null || !verdict.role) return <Center icon="🤷" title={VERDICT_HOW.none} />
+  if (verdict.out === me.id) {
+    if (verdict.role === 'crasher') return <Center icon="🕶️" title="Pegaram você!">Do portão, você ainda ajuda os outros penetras no apagão.</Center>
+    return (
+      <>
+        <Center icon="🚪" title="Expulsaram você!">Que injustiça. Mas você continua no jogo:</Center>
+        <Powers />
+      </>
+    )
   }
+  const caught = verdict.role === 'crasher'
   return (
-    <Box sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-      <Typography sx={{ fontSize: '3rem', lineHeight: 1 }}>⚖️</Typography>
-      <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2.2rem', lineHeight: 1.05 }}>{headline}</Typography>
-      {detail && <Typography sx={{ color: 'var(--text-secondary)', fontSize: '1.1rem' }}>{detail}</Typography>}
-      {myVote !== undefined && (
-        <Typography sx={{ color: 'var(--text-muted)' }}>
-          {myVote === null ? 'Você votou: ninguém sai' : `Você votou em ${nameOf(players, myVote)}`}
-        </Typography>
-      )}
-    </Box>
+    <Center icon={caught ? '🎯' : '🙈'} title={`${nameOf(players, verdict.out)} saiu da festa`}>
+      <Box sx={{ color: caught ? VIRADA_COLORS.green : VIRADA_COLORS.coral, fontWeight: 800 }}>{ROLE_INFO[verdict.role].was}</Box>
+    </Center>
   )
 }
 
@@ -781,65 +451,50 @@ function VerdictPanel({ state, players, me, now }: PanelProps) {
 // ---------------------------------------------------------------------------
 
 function EndPanel({ state, players, me, secret, slots, sendSlot }: PanelProps) {
-  const final = state.final
+  const { final } = state
   const role = final?.roles[String(me.id)] ?? secret?.role ?? null
-  const info = role ? ROLE_INFO[role] : null
   const told = slots[REVEAL_SLOT]?.[me.id]?.role
-  // "⏹ Encerrar" do host: o motor não revelou ninguém, então o celular conta
-  // o próprio papel para a TV (só ela recebe o slot) — uma vez só.
+  // "⏹ Encerrar" do host: o motor não revelou ninguém; o celular conta o
+  // próprio papel para a TV (só ela recebe o slot) — uma vez só.
   useEffect(() => {
     if (final || !secret || told === secret.role) return
     sendSlot(REVEAL_SLOT, { role: secret.role })
   }, [final, secret, told, sendSlot])
+  const was = role && (
+    <Box sx={{ p: 1.5, textAlign: 'center', borderRadius: 'var(--radius-lg)', border: `2px solid ${ROLE_INFO[role].color}`, background: 'rgba(10, 14, 44, 0.75)', fontSize: '1.2rem', fontWeight: 800 }}>
+      Você era {ROLE_INFO[role].icon} <span style={{ color: ROLE_INFO[role].color }}>{ROLE_INFO[role].full}</span>
+    </Box>
+  )
   if (!final) {
     return (
-      <Box sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 2, pt: 2 }}>
-        <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2.4rem', lineHeight: 1 }}>Partida encerrada</Typography>
-        {info && (
-          <Typography sx={{ fontSize: '1.2rem' }}>
-            Você era {info.icon} <b>{info.name}</b>
-          </Typography>
-        )}
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pb: 2 }}>
+        <Center icon="👋" title="A festa acabou mais cedo" />
+        {was}
       </Box>
     )
   }
-  const won = final.winner === (role === 'killer' ? 'killers' : 'city')
-  const killers = state.roster.filter((id) => final.roles[String(id)] === 'killer')
-  const faro = final.faro.find((entry) => entry.id === me.id)
-  const place = faro ? final.faro.findIndex((entry) => entry.hits === faro.hits) + 1 : 0
+  const won = (role === 'crasher') === (final.winner === 'crashers')
+  const crashers = state.roster.filter((id) => final.roles[String(id)] === 'crasher')
+  const mine = final.awards.filter((award) => award.ids.includes(me.id))
   return (
-    <Box sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <Typography sx={{ fontSize: '4rem', lineHeight: 1 }}>{won ? '🏆' : '🥶'}</Typography>
-      <Typography
-        sx={{ fontFamily: 'var(--font-display)', fontSize: '2.6rem', lineHeight: 1, color: won ? SPOOKY_COLORS.toxic : SPOOKY_COLORS.blood }}
-      >
-        {won ? 'Você venceu!' : 'Você perdeu…'}
-      </Typography>
-      <Typography sx={{ fontSize: '1.2rem', fontWeight: 700 }}>
-        {final.winner === 'killers' ? '🧝 Os duendes travessos venceram' : '🎄 A vila venceu'}
-      </Typography>
-      {info && (
-        <Box sx={{ p: 2, borderRadius: 'var(--radius-lg)', border: `2px solid ${info.color}` }}>
-          <Typography sx={{ color: 'var(--text-muted)' }}>Você era</Typography>
-          <Typography sx={{ fontWeight: 800, fontSize: '1.4rem', color: info.color }}>
-            {info.icon} {info.name}
-          </Typography>
-        </Box>
-      )}
-      <Box sx={{ p: 2, borderRadius: 'var(--radius-lg)', border: '2px solid var(--border-medium)' }}>
-        <Typography sx={{ color: 'var(--text-muted)' }}>{killers.length > 1 ? 'Os duendes eram' : 'O duende era'}</Typography>
-        <Typography sx={{ fontWeight: 800, fontSize: '1.3rem', color: SPOOKY_COLORS.blood }}>{namesOf(players, killers)}</Typography>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.75, pb: 2, overflowWrap: 'anywhere' }}>
+      <Center icon={won ? '🍾' : '🥲'} title={<span style={{ color: won ? VIRADA_COLORS.gold : VIRADA_COLORS.coral }}>{won ? 'Você venceu!' : 'Não foi dessa vez'}</span>}>
+        {END_INFO[final.reason].text}
+      </Center>
+      {was}
+      <Box sx={{ p: 1.5, textAlign: 'center', borderRadius: 'var(--radius-lg)', background: 'rgba(10, 14, 44, 0.75)', fontWeight: 700 }}>
+        <Box sx={{ color: 'var(--text-secondary)' }}>Os penetras eram</Box>
+        <Box sx={{ fontSize: '1.3rem', fontWeight: 800, color: ROLE_INFO.crasher.color }}>{namesOf(players, crashers)}</Box>
       </Box>
-      {faro && (
-        <Box sx={{ p: 2, borderRadius: 'var(--radius-lg)', border: `2px solid ${ROLE_INFO.citizen.color}` }}>
-          <Typography sx={{ color: 'var(--text-muted)' }}>👃 Seu faro</Typography>
-          <Typography sx={{ fontWeight: 800, fontSize: '1.3rem' }}>
-            {faro.bets === 0
-              ? 'Você não apostou 😴'
-              : `${faro.hits} de ${plural(faro.bets, 'aposta certa', 'apostas certas')}${faro.hits > 0 ? ` · ${place}º lugar` : ''}`}
-          </Typography>
+      {mine.map((award) => (
+        <Box key={award.key} className="animate-pop-in" sx={{ p: 1.5, display: 'flex', gap: 1.5, alignItems: 'center', borderRadius: 'var(--radius-lg)', border: `2px solid ${VIRADA_COLORS.gold}`, background: withAlpha(VIRADA_COLORS.gold, 0.12) }}>
+          <Box sx={{ fontSize: '2.2rem', lineHeight: 1 }}>{AWARD_INFO[award.key].icon}</Box>
+          <Box>
+            <Box sx={{ fontWeight: 800, fontSize: '1.2rem', lineHeight: 1.15 }}>{AWARD_INFO[award.key].title}</Box>
+            <Box sx={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{AWARD_INFO[award.key].detail(award.value)}</Box>
+          </Box>
         </Box>
-      )}
+      ))}
     </Box>
   )
 }

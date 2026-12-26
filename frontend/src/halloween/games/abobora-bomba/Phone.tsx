@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Box, TextField, Typography } from '@mui/material'
-import { Snowman } from '../../../components/ui/LoadingScreen'
 import { listNames, nameOf } from '../../engine/helpers'
 import type { HPlayer, HalloweenViewProps } from '../../engine/types'
 import { useCountdown, useServerNow } from '../../framework/clockHooks'
@@ -23,34 +22,33 @@ import {
   type AbbState,
 } from './engine'
 import FuseRope from './FuseRope'
-import GiftBox from './GiftBox'
 import HoldButton from './HoldButton'
 import { meta } from './meta'
+import Rojao from './Rojao'
 import { TICK_FROM_MS, buzz, fuseFraction, heartsText, heatLabel, moodFor, prizeFor, savedText, secondsOf, shakeLevel } from './view'
 import { useWakeLock } from './wakeLock'
 
 /**
- * Celular do Presente-Bomba: a sua mão. Com o presente na mão, a tela vira
- * papel de presente vermelho com fita dourada, o presente tremendo, o pavio
- * gigante e a bola de árvore "SEGURE PARA PASSAR"; sem ele, quem está com o
- * presente e o meu pavio.
+ * Celular do Rojão-Bomba: a sua mão. Com o rojão na mão, a tela pega
+ * fogo: o rojão tremendo, o pavio gigante e o botão "SEGURE PARA PASSAR"; sem ele, quem está com o
+ * rojão e o meu pavio.
  */
 
 const ACCENT = meta.accent
-const GOLD = '#ffd166'
+const GOLD = '#ffd23f'
 const CREAM = '#fff6dc'
 
 type Props = HalloweenViewProps<AbbState>
 
 export default function Phone(props: Props) {
   const { state, me } = props
-  // Tela acesa a partida inteira: celular bloqueado não vê o presente chegar.
+  // Tela acesa a partida inteira: celular bloqueado não vê o rojão chegar.
   useWakeLock(me !== null && !state.over)
   if (!me) return null
   if (state.over) return <FinalPanel {...props} />
   if (state.phase === 'theme') return <ThemePanel {...props} />
   if (state.phase === 'boom') return <BoomPanel {...props} />
-  if (!isAlive(state, me.id)) return <SnowmanPanel {...props} />
+  if (!isAlive(state, me.id)) return <OutPanel {...props} />
   // Uma tela nova por posse: o rascunho e o aperto não passam de uma para outra.
   if (state.holder === me.id) return <HolderPanel key={state.inputKey} {...props} />
   return <WaitPanel {...props} />
@@ -64,7 +62,7 @@ function Header({ state, me }: { state: AbbState; me: HPlayer }) {
   return (
     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
       <Typography sx={{ color: 'var(--text-muted)', fontWeight: 700, letterSpacing: '0.08em' }}>
-        🎁 RODADA {state.round}/{state.totalRounds}
+        🧨 RODADA {state.round}/{state.totalRounds}
       </Typography>
       <Typography sx={{ fontSize: '1.25rem', letterSpacing: '0.04em' }}>
         {heartsText(livesOf(state, me.id), state.maxLives)}
@@ -102,9 +100,9 @@ function Card({ children, accent = false, glow = false }: { children: ReactNode;
         borderRadius: 'var(--radius-lg)',
         textAlign: 'center',
         border: `2px solid ${accent ? GOLD : 'var(--border-medium)'}`,
-        background: accent ? `linear-gradient(160deg, ${ACCENT.main}, #b81d33)` : 'rgba(255, 255, 255, 0.04)',
+        background: accent ? `linear-gradient(160deg, ${ACCENT.main}, #8a1450)` : 'rgba(255, 255, 255, 0.04)',
         color: accent ? CREAM : 'var(--text-primary)',
-        // O <p> do Typography pega a cor global; no cartão vermelho, vale o creme.
+        // O <p> do Typography pega a cor global; no cartão colorido, vale o creme.
         ...(accent ? { '& p': { color: 'inherit' } } : {}),
       }}
     >
@@ -157,17 +155,17 @@ function ThemePanel({ state, players, me, now }: Props) {
       <ThemeLine state={state} />
       {out ? (
         <Card>
-          <Typography sx={{ fontSize: '2.6rem', lineHeight: 1 }}>☃️</Typography>
-          <Typography sx={{ fontWeight: 700 }}>Você é boneco de neve: assista pela TV e torça (ou zoe) a mesa.</Typography>
+          <Typography sx={{ fontSize: '2.6rem', lineHeight: 1 }}>🌊</Typography>
+          <Typography sx={{ fontWeight: 700 }}>Você foi pular ondinha: assista pela TV e torça (ou zoe) a mesa.</Typography>
         </Card>
       ) : starts ? (
         <Card accent glow>
-          <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2rem', lineHeight: 1 }}>🎁 VOCÊ COMEÇA!</Typography>
+          <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2rem', lineHeight: 1 }}>🧨 VOCÊ COMEÇA!</Typography>
           <Typography sx={{ fontWeight: 700, mt: 0.5 }}>Já pense numa palavra do tema.</Typography>
         </Card>
       ) : (
         <Card>
-          <Typography sx={{ color: 'var(--text-muted)', fontWeight: 700 }}>🎁 O presente começa com</Typography>
+          <Typography sx={{ color: 'var(--text-muted)', fontWeight: 700 }}>🧨 O rojão começa com</Typography>
           <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2rem', lineHeight: 1.05, color: ACCENT.main, wordBreak: 'break-word' }}>
             {nameOf(players, state.holder)}
           </Typography>
@@ -186,7 +184,7 @@ function ThemePanel({ state, players, me, now }: Props) {
   )
 }
 
-/** O pavio gigante de quem segura: o presente tremendo, segundos até o POF e a corda queimando. */
+/** O pavio gigante de quem segura: o rojão tremendo, segundos até o POF e a corda queimando. */
 function BigFuse({ state, me, now, frozenAt }: { state: AbbState; me: HPlayer; now: () => number; frozenAt: number | null }) {
   const live = useServerNow(now, 100)
   // Depois do passe o pavio para no horário do toque (é ele que vale).
@@ -199,13 +197,13 @@ function BigFuse({ state, me, now, frozenAt }: { state: AbbState; me: HPlayer; n
   return (
     <Box sx={{ width: '100%' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1.5 }}>
-        <GiftBox
+        <Rojao
           size={56}
           fuse={fuseFraction(state, me.id, t)}
           lit={burning}
           mood={frozenAt !== null ? 'happy' : out ? 'surprised' : moodFor(level)}
           shake={level}
-          paper="#1f9d55"
+          body="#7c3ff2"
         />
         <Typography
           className={urgent ? 'animate-urgent' : undefined}
@@ -221,16 +219,16 @@ function BigFuse({ state, me, now, frozenAt }: { state: AbbState; me: HPlayer; n
           {secondsOf(msLeft)}
         </Typography>
       </Box>
-      <FuseRope fraction={fuseFraction(state, me.id, t)} burning={burning} width="100%" height={20} color="#1f9d55" />
+      <FuseRope fraction={fuseFraction(state, me.id, t)} burning={burning} width="100%" height={20} color="#7c3ff2" />
       <Typography sx={{ fontWeight: 700, mt: 0.5, color: CREAM }}>
         {frozenAt !== null
           ? '⏸ seu pavio parou'
           : out
-            ? '🎊 sem pavio…'
+            ? '💥 sem pavio…'
             : burning
               ? '🔥 seu pavio está queimando'
               : '⏳ o pavio já vai acender'}
-        {state.heat > 0 ? ` · presente quente ${heatLabel(state.heat)}` : ''}
+        {state.heat > 0 ? ` · rojão quente ${heatLabel(state.heat)}` : ''}
       </Typography>
     </Box>
   )
@@ -239,7 +237,7 @@ function BigFuse({ state, me, now, frozenAt }: { state: AbbState; me: HPlayer; n
 function HolderPanel({ state, me, myInput, send, now }: Props) {
   const t = useServerNow(now, 250)
   const [draft, setDraft] = useState('')
-  // O presente chegou: o celular avisa na mão.
+  // O rojão chegou: o celular avisa na mão.
   useEffect(() => {
     buzz([90, 60, 90])
   }, [])
@@ -261,9 +259,9 @@ function HolderPanel({ state, me, myInput, send, now }: Props) {
     buzz([40, 40, 140])
   }
 
-  const label = sent ? '✓ PASSOU!' : out ? '🎊 POF!' : typed && !word ? 'ESCREVA UMA PALAVRA' : 'SEGURE PARA PASSAR'
+  const label = sent ? '✓ PASSOU!' : out ? '💥 POF!' : typed && !word ? 'ESCREVA UMA PALAVRA' : 'SEGURE PARA PASSAR'
   const hint = sent
-    ? 'Lá vai o presente… ufa!'
+    ? 'Lá vai o rojão… ufa!'
     : out
       ? 'O pavio acabou…'
       : typed
@@ -281,12 +279,10 @@ function HolderPanel({ state, me, myInput, send, now }: Props) {
         pb: 3,
         minHeight: '80vh',
         borderRadius: '28px 28px 0 0',
-        // Papel de presente: vermelho com bolinhas creme e uma fita dourada descendo pelo meio.
+        // Rótulo de rojão: vermelho quente com faixas na diagonal.
         background: [
-          'linear-gradient(90deg, transparent calc(50% - 16px), rgba(255, 209, 102, 0.28) calc(50% - 16px), rgba(255, 209, 102, 0.28) calc(50% + 16px), transparent calc(50% + 16px))',
-          'radial-gradient(circle, rgba(255, 246, 220, 0.16) 3px, transparent 3.5px) 0 0 / 26px 26px',
-          'radial-gradient(circle, rgba(255, 246, 220, 0.16) 3px, transparent 3.5px) 13px 13px / 26px 26px',
-          `linear-gradient(180deg, #ff5a6b 0%, ${ACCENT.main} 35%, #b81d33 100%)`,
+          'repeating-linear-gradient(135deg, rgba(255, 210, 63, 0.1) 0 22px, transparent 22px 52px)',
+          `linear-gradient(180deg, #ff6a3d 0%, ${ACCENT.main} 35%, #8a1450 100%)`,
         ].join(', '),
         boxShadow: `0 0 60px ${ACCENT.glow}`,
         color: CREAM,
@@ -304,7 +300,7 @@ function HolderPanel({ state, me, myInput, send, now }: Props) {
         </Typography>
         <Typography sx={{ fontSize: '1.2rem' }}>{heartsText(livesOf(state, me.id), state.maxLives)}</Typography>
       </Box>
-      {/* A fita dourada atravessando: "o presente é seu!" */}
+      {/* A faixa dourada atravessando: "o rojão é seu!" */}
       <Box
         className="animate-pop-in"
         sx={{
@@ -316,7 +312,7 @@ function HolderPanel({ state, me, myInput, send, now }: Props) {
           boxShadow: '0 4px 12px rgba(0, 0, 0, 0.25)',
         }}
       >
-        <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '1.95rem', lineHeight: 1, color: '#2a0509' }}>🎁 O PRESENTE É SEU!</Typography>
+        <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '1.95rem', lineHeight: 1, color: '#2a0509' }}>🧨 O ROJÃO É SEU!</Typography>
       </Box>
       <ThemeLine state={state} onPaper />
 
@@ -396,7 +392,7 @@ function WaitPanel({ state, players, me, now }: Props) {
       <Header state={state} me={me} />
       <ThemeLine state={state} />
       <Card>
-        <Typography sx={{ color: 'var(--text-muted)', fontWeight: 700 }}>🎁 O presente está com</Typography>
+        <Typography sx={{ color: 'var(--text-muted)', fontWeight: 700 }}>🧨 O rojão está com</Typography>
         <Typography
           key={state.inputKey}
           className="animate-pop-in"
@@ -412,7 +408,7 @@ function WaitPanel({ state, players, me, now }: Props) {
         </Card>
       ) : (
         <Typography sx={{ textAlign: 'center', fontWeight: 700, color: iPassed ? 'var(--status-ready, #4fd67e)' : 'var(--text-secondary)' }}>
-          {iPassed ? '✓ Você passou! Respira, toma um gole de chocolate quente…' : 'Prepare uma palavra: o presente pode vir rápido.'}
+          {iPassed ? '✓ Você passou! Respira, pega uma água de coco…' : 'Prepare uma palavra: o rojão pode vir rápido.'}
         </Typography>
       )}
       <MyFuse state={state} me={me} now={now} />
@@ -421,18 +417,18 @@ function WaitPanel({ state, players, me, now }: Props) {
   )
 }
 
-function SnowmanPanel({ state, players, me }: Props) {
+function OutPanel({ state, players, me }: Props) {
   if (!me) return null
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, textAlign: 'center', alignItems: 'stretch' }}>
       <Header state={state} me={me} />
       <Box className="hw-float" sx={{ display: 'flex', justifyContent: 'center' }}>
-        <Snowman size={110} />
+        <Typography sx={{ fontSize: '5.5rem', lineHeight: 1 }}>🌊</Typography>
       </Box>
-      <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2.2rem', lineHeight: 1.05 }}>Você virou boneco de neve</Typography>
-      <Typography sx={{ color: 'var(--text-secondary)' }}>Assista pela TV e torça (ou zoe) quem ainda está com o presente.</Typography>
+      <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2.2rem', lineHeight: 1.05 }}>Você foi pular ondinha</Typography>
+      <Typography sx={{ color: 'var(--text-secondary)' }}>Assista pela TV e torça (ou zoe) quem ainda está com o rojão.</Typography>
       <Card>
-        <Typography sx={{ color: 'var(--text-muted)', fontWeight: 700 }}>🎁 O presente está com</Typography>
+        <Typography sx={{ color: 'var(--text-muted)', fontWeight: 700 }}>🧨 O rojão está com</Typography>
         <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2rem', color: ACCENT.main, wordBreak: 'break-word' }}>
           {nameOf(players, state.holder)}
         </Typography>
@@ -458,7 +454,7 @@ function BoomPanel({ state, players, me, now }: Props) {
       <Header state={state} me={me} />
       <Box className="animate-pop-in">
         <Typography sx={{ fontSize: '4.5rem', lineHeight: 1 }}>
-          {victim === null ? '🎅' : mine && boom?.eliminated ? '☃️' : mine ? prize : '🎊'}
+          {victim === null ? '🧯' : mine && boom?.eliminated ? '🌊' : mine ? prize : '💥'}
         </Typography>
         <Typography
           sx={{
@@ -474,13 +470,13 @@ function BoomPanel({ state, players, me, now }: Props) {
         </Typography>
         <Typography sx={{ color: 'var(--text-secondary)', mt: 1, fontSize: '1.1rem' }}>
           {victim === null
-            ? 'O host salvou o Natal: ninguém perde vida.'
+            ? 'O host apagou o pavio: ninguém perde vida.'
             : mine
               ? boom?.eliminated
-                ? 'Acabaram suas vidas: agora você é boneco de neve ☃️'
-                : `Perdeu uma vida (e ganhou ${prize} de presente). Sobrou ${boom?.livesLeft ?? 0}.`
+                ? 'Acabaram suas vidas: vai pular ondinha 🌊'
+                : `Perdeu uma vida (e levou ${prize} na cabeça). Sobrou ${boom?.livesLeft ?? 0}.`
               : boom?.eliminated
-                ? 'Virou boneco de neve ☃️'
+                ? 'Foi pular ondinha 🌊'
                 : 'Perdeu uma vida.'}
         </Typography>
       </Box>
@@ -505,7 +501,7 @@ function FinalPanel({ state, players, me }: Props) {
   const names = (ids: number[]) => listNames(ids.map((id) => nameOf(players, id)))
   return (
     <Box sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 2 }}>
-      <Typography sx={{ fontSize: '4rem', lineHeight: 1 }}>{iWon ? '🏆' : '🎁'}</Typography>
+      <Typography sx={{ fontSize: '4rem', lineHeight: 1 }}>{iWon ? '🏆' : '🧨'}</Typography>
       <Typography sx={{ fontFamily: 'var(--font-display)', fontSize: '2.4rem', lineHeight: 1 }}>
         {iWon ? 'Você sobreviveu!' : 'Fim de jogo'}
       </Typography>
@@ -521,12 +517,12 @@ function FinalPanel({ state, players, me }: Props) {
         </Typography>
       </Card>
       <Card>
-        <Typography sx={{ color: 'var(--text-muted)', fontWeight: 700 }}>🎊 Ímã de presente-bomba</Typography>
+        <Typography sx={{ color: 'var(--text-muted)', fontWeight: 700 }}>💥 Ímã de rojão</Typography>
         <Typography sx={{ fontWeight: 800, fontSize: '1.3rem', wordBreak: 'break-word' }}>
           {worst.ids.length ? `${names(worst.ids)} (${worst.count}×)` : 'Ninguém fez POF'}
         </Typography>
       </Card>
-      <Typography sx={{ color: 'var(--text-muted)', fontWeight: 700 }}>Feliz Natal! 🎄</Typography>
+      <Typography sx={{ color: 'var(--text-muted)', fontWeight: 700 }}>Feliz ano novo! 🎆</Typography>
     </Box>
   )
 }
