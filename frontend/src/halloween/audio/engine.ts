@@ -2,7 +2,7 @@ import { narrationWorthIt, speak } from '../../lib/narrator'
 import { hasRecordedVoice, playRecordedVoice } from '../../virada/voice'
 import { MUSIC_LEVEL, applyVolumes, buildGraph as buildAudioGraph, hushMusicOn, playSfxOn } from './graph'
 import { isLoudSfx } from './loud'
-import { MEMES, createMemePicker, memeUrl } from './memes'
+import { MASSACRE, MEMES, createMemePicker, memeUrl } from './memes'
 import type { MemeName } from './memes'
 import type { AudioGraph } from './graph'
 import { createMusicStack } from './musicStack'
@@ -49,6 +49,8 @@ const musicStack = createMusicStack<MusicTrack>()
 
 const memePicker = createMemePicker()
 const memeBuffers = new Map<MemeName, AudioBuffer>()
+const memeGains = new Map<MemeName, GainNode>()
+let massacres = 0
 let memesAsked = false
 
 function audioConstructor(): typeof AudioContext | null {
@@ -242,7 +244,11 @@ async function loadMemes() {
  * Toca um meme gravado (só na TV). Devolve a duração, ou 0 se não tocou: aí
  * quem chamou toca o efeito sintetizado.
  */
-export function playMeme(name: MemeName, options: Pick<SfxOptions, 'volume' | 'delay'> = {}): number {
+export function playMeme(
+  name: MemeName,
+  /** `gap: false`: não conta para a folga, o próximo efeito ainda pode virar meme. */
+  options: Pick<SfxOptions, 'volume' | 'delay'> & { gap?: boolean } = {},
+): number {
   const s = getSoundState()
   const g = graph
   const buffer = memeBuffers.get(name)
@@ -258,11 +264,26 @@ export function playMeme(name: MemeName, options: Pick<SfxOptions, 'volume' | 'd
   source.addEventListener('ended', () => {
     source.disconnect()
     gain.disconnect()
+    if (memeGains.get(name) === gain) memeGains.delete(name)
   }, { once: true })
   source.start(at)
-  memePicker.played(at)
+  memeGains.set(name, gain)
+  if (options.gap !== false) memePicker.played(at)
   sfxEnds.push(at + buffer.duration)
   return buffer.duration
+}
+
+/** Alguém foi massacrado: "pobre Carlitos" e "não sobrou nada pro betinha", um de cada vez. */
+export function playMassacre(options: Pick<SfxOptions, 'volume' | 'delay'> = {}): number {
+  const seconds = playMeme(MASSACRE[massacres % MASSACRE.length], options)
+  if (seconds > 0) massacres += 1
+  return seconds
+}
+
+/** Some com um meme que ainda está tocando (os compridos, quando a cena anda). */
+export function fadeMeme(name: MemeName): void {
+  const gain = memeGains.get(name)
+  if (gain && graph) gain.gain.setTargetAtTime(0, graph.ctx.currentTime, 0.12)
 }
 
 export type SfxOptions = {

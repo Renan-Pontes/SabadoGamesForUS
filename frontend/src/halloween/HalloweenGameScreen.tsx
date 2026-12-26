@@ -3,8 +3,9 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Box, Button, Typography } from '@mui/material'
 import { restartRoom } from '../lib/api'
 import { RoomAvatarsProvider } from '../natal/avatars'
-import { useMusic } from './audio'
+import { hushMusic, playMeme, useMusic } from './audio'
 import type { BaseState, HalloweenGameModule, HalloweenView, HalloweenViewProps } from './engine/types'
+import { noteChampions, topScorers } from './framework/champions'
 import { CenterMessage, HalloweenFrame } from './framework/Frame'
 import { EndBar, HostBar } from './framework/HostControls'
 import PhaseFlourish from './framework/PhaseFlourish'
@@ -72,6 +73,18 @@ function GameRunner({ code, view, game }: { code: string; view: HalloweenView; g
   // Tela acesa durante a partida: celular bloqueado vira "offline" e perde a
   // vez; notebook ligado na TV apaga no descanso de tela.
   useWakeLock(status === 'live')
+
+  // O mesmo campeão de novo no mesmo jogo: depois da fanfarra, a TV avisa.
+  const matchId = room.roomState._m ?? null
+  useEffect(() => {
+    if (!isTv || !over || !state || matchId === null) return
+    const ids = game.champions?.(state) ?? topScorers(state)
+    if (!noteChampions(meta.slug, `${code}:${matchId}`, ids, state, room.players)) return
+    const timer = setTimeout(() => hushMusic(playMeme('denovo')), 2200)
+    return () => clearTimeout(timer)
+    // Uma vez por partida: o estado muda, o campeão não.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isTv, over, matchId])
 
   // A sala voltou para o lobby (ou fechou), ou trocou de jogo: cada tela
   // volta para o seu lugar.

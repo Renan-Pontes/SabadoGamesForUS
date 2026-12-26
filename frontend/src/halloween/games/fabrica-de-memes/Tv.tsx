@@ -1,7 +1,7 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { Box, Typography } from '@mui/material'
 import { launchFireworks } from '../../../virada/fireworks'
-import { playSfx, speakFestive } from '../../audio'
+import { hushMusic, playMeme, playSfx, speakFestive } from '../../audio'
 import { GRACE_MS, nameOf } from '../../engine/helpers'
 import type { HPlayer, HalloweenViewProps } from '../../engine/types'
 import { useCountdown } from '../../framework/clockHooks'
@@ -74,6 +74,7 @@ function useMoments(state: FdmState, now: () => number) {
   const phase = state.over ? 'final' : state.phase
   const moment = `${phase}-${state.round}-${phase === 'vote' || phase === 'result' ? state.scene : ''}`
   const speech = speechFor(state)
+  const opening = state.round === 1
   const hasCrown = state.parade.some((meme) => meme.crown)
   const best = Math.max(0, ...state.results.map((meme) => (meme.votes[2] * 2 >= sum(meme.votes) && sum(meme.votes) > 0 ? 2 : meme.votes[1] + meme.votes[2] > meme.votes[0] ? 1 : 0)))
 
@@ -86,8 +87,14 @@ function useMoments(state: FdmState, now: () => number) {
     }
     switch (phase) {
       case 'write':
-        playSfx('horn', { volume: 0.5 })
-        say(1200)
+        // A partida abre com a batidinha; nas outras rodadas, só a corneta.
+        if (opening && playMeme('hub') > 0) {
+          hushMusic(3)
+          say(3300)
+        } else {
+          playSfx('horn', { volume: 0.5 })
+          say(1200)
+        }
         later(16_000, () => triggerScare('cameo'))
         break
       case 'intro':
@@ -104,7 +111,11 @@ function useMoments(state: FdmState, now: () => number) {
         say(450)
         break
       case 'crown':
-        playSfx(hasCrown ? 'drumroll' : 'fail', { volume: 0.8 })
+        if (hasCrown) {
+          const song = playMeme('morty')
+          if (song > 0) hushMusic(song)
+          else playSfx('drumroll', { volume: 0.8 })
+        } else playSfx('fail', { volume: 0.8 })
         if (hasCrown) {
           later(900, () => {
             playSfx('cork')
@@ -129,7 +140,7 @@ function useMoments(state: FdmState, now: () => number) {
       for (const timer of timers) window.clearTimeout(timer)
       stopVoice?.()
     }
-  }, [moment, phase, speech, hasCrown, best])
+  }, [opening, moment, phase, speech, hasCrown, best])
 
   // Estalinho a cada pessoa que termina (só dentro da mesma fase).
   const answering = phase === 'write' || phase === 'vote'

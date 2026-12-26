@@ -7,7 +7,7 @@ describe('efeitos de meme', () => {
     for (const name of MEMES) {
       const size = fs.statSync(new URL(`../../../public/sfx/${name}.mp3`, import.meta.url)).size
       expect(size, name).toBeGreaterThan(1000)
-      expect(size, name).toBeLessThan(60_000)
+      expect(size, name).toBeLessThan(90_000)
     }
     for (const entry of Object.values(MEME_FOR)) for (const name of entry.names) expect(MEMES).toContain(name)
   })
@@ -19,13 +19,13 @@ describe('efeitos de meme', () => {
   it('respeita a folga e percorre a lista antes de repetir', () => {
     const picker = createMemePicker(() => 0)
     const heard: (string | null)[] = []
-    for (let i = 0; i < 3; i += 1) {
+    for (let i = 0; i < 5; i += 1) {
       const now = i * MEME_GAP_SECONDS
       heard.push(picker.pick('win', now))
       picker.played(now)
       expect(picker.pick('fail', now + 1)).toBeNull()
     }
-    expect(heard).toEqual(['receba', 'uepa', 'animewow'])
+    expect(heard).toEqual(['receba', 'wheels', 'uepa', 'animewow', 'receba'])
   })
 
   it('efeito sem meme e sorteio perdido seguem no som de sempre', () => {

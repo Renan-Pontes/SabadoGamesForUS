@@ -9,19 +9,42 @@ import type { SfxName } from './types'
  */
 export const MEMES = [
   'faaah', 'bruh', 'calma', 'xiii', 'rapaz', 'morreu', 'brincadeira',
-  'receba', 'uepa', 'animewow', 'vineboom', 'bonk', 'cano', 'grilo',
-  // Pobre Carlitos: só para quem foi massacrado (última vida, eliminação, erro gigante).
-  'carlitos',
+  'receba', 'uepa', 'animewow', 'vineboom', 'punch', 'cano', 'grilo',
+  // Só para quem foi massacrado (última vida, eliminação, erro gigante): ver MASSACRE.
+  'carlitos', 'brutal',
+  // Dexter: o suspense de quando alguém duvida.
+  'dexter',
+  // O Mentalista: o time matou a dica inteira no Palavra-Chave.
+  'mentalista',
+  // Homem-Aranha: a lista do Duvido! abrindo uma por uma.
+  'aranha',
+  // Rizz: a carta vencedora do Foi Sem Querer. De novo: o mesmo campeão repetiu o jogo (framework/champions.ts).
+  'rizz', 'denovo',
+  // A batidinha que abre a Fábrica de Memes.
+  'hub',
+  // Agora fudeu: viraram a palavra morta.
+  'fudeu',
+  // Burning Memory: repetiu o que já tinham falado no Duvido! Evil Morty: o meme coroado da rodada.
+  'memoria', 'morty',
+  // Giorno: virada épica (NA MOSCA; acusado na última vida que estava certo). To be continued: expulsaram um inocente.
+  'giorno', 'continua',
+  // Toguro triste: alguém caiu durante a noite na Cidade Dorme.
+  'toguro',
+  // Vitória do Happy Wheels.
+  'wheels',
 ] as const
 
 export type MemeName = (typeof MEMES)[number]
+
+/** Alguém foi massacrado: os dois se revezam. */
+export const MASSACRE: readonly MemeName[] = ['carlitos', 'brutal']
 
 export const memeUrl = (name: MemeName) => `${import.meta.env.BASE_URL}sfx/${name}.mp3`
 
 /** Que memes podem entrar no lugar de cada efeito, e com que chance. O primeiro da lista abre a noite. */
 export const MEME_FOR: Partial<Record<SfxName, { chance: number; names: readonly MemeName[] }>> = {
   fail: { chance: 1, names: ['faaah', 'bruh', 'calma', 'xiii', 'faaah', 'rapaz', 'morreu', 'brincadeira'] },
-  win: { chance: 0.5, names: ['receba', 'uepa', 'animewow'] },
+  win: { chance: 0.7, names: ['receba', 'wheels', 'uepa', 'animewow'] },
   boom: { chance: 0.5, names: ['vineboom'] },
   clang: { chance: 0.5, names: ['cano'] },
 }
