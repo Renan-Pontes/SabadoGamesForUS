@@ -55,7 +55,7 @@ export const meta: HalloweenGameMeta = {
         { value: 0, label: 'Nenhuma' },
         { value: 2, label: 'Até 2' },
         { value: 3, label: 'Até 3' },
-        { value: 8, label: 'Todas' },
+        { value: 5, label: 'Todas' },
       ],
       default: 3,
     },

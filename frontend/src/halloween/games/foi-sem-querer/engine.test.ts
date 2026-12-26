@@ -45,7 +45,7 @@ function atVote(state: FsqState): FsqState {
 const posOf = (state: FsqState, id: number) => state.private[String(id)].pos!
 
 describe('mão e baralho', () => {
-  it('dá 8 cartas diferentes para cada um, sem repetir entre as mãos', () => {
+  it('dá 5 cartas diferentes para cada um, sem repetir entre as mãos', () => {
     const state = atPlay(15)
     const all = state.roster.flatMap((id) => hand(state, id))
     expect(all.length).toBe(15 * HAND_SIZE)
@@ -97,7 +97,7 @@ describe('mão e baralho', () => {
 describe('troca de cartas', () => {
   const swapCtx = (state: FsqState, id: number, cards: unknown, k = state.inputKey) => ctxOf(state, {}, { slots: { [SWAP_SLOT]: { [id]: { k, c: cards } } } })
 
-  it('troca até o limite, uma vez por rodada, e mantém 8 cartas', () => {
+  it('troca até o limite, uma vez por rodada, e mantém 5 cartas', () => {
     const state = atPlay(4, { swap: 2 })
     const before = hand(state, 2)
     const ctx = swapCtx(state, 2, before.slice(0, 5))
@@ -234,7 +234,7 @@ describe('votação', () => {
     expect(Object.values(silent.scores).every((score) => score === 0)).toBe(true)
   })
 
-  it('na rodada seguinte todos voltam a ter 8 cartas', () => {
+  it('na rodada seguinte todos voltam a ter 5 cartas', () => {
     let state = atVote(atPlay(5))
     while (state.phase !== 'play') state = skip(state)
     expect(state.round).toBe(2)
