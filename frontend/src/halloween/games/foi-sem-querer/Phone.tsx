@@ -183,7 +183,7 @@ function PlayPanel({ state, me, mine, myInput, slots, send, sendSlot, now }: Pro
 
       <Box
         className="fsq-hand"
-        sx={{ mx: -2, px: 2, py: 1.5, display: 'grid', gridAutoFlow: 'column', gridTemplateRows: 'repeat(2, 144px)', gridAutoColumns: '150px', gap: '10px', overflowX: 'auto', scrollSnapType: 'x proximity', scrollPaddingLeft: 16, opacity: swapPending ? 0.5 : 1 }}
+        sx={{ py: 1.5, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gridAutoRows: '92px', gap: '10px', opacity: swapPending ? 0.5 : 1 }}
       >
         {hand.map((card) => {
           const order = picked.indexOf(card)

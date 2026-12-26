@@ -40,9 +40,9 @@ describe('cartas', () => {
     }
   })
 
-  it('brancas: minúscula, sem ponto no fim, até 62 letras', () => {
+  it('brancas: minúscula, sem ponto no fim, curtas (nome ou coisa simples)', () => {
     for (const { id, t } of ALL_WHITES) {
-      expect(t.length, `${id}: ${t}`).toBeLessThanOrEqual(62)
+      expect(t.length, `${id}: ${t}`).toBeLessThanOrEqual(34)
       expect(t, `${id}: ${t}`).not.toMatch(/[.!?_]$|_|\s{2}|^\s|\s$/)
       expect(t, `${id}: ${t}`).toMatch(/^([a-zà-ú]|[A-Z][a-zà-ú]+)/)
     }

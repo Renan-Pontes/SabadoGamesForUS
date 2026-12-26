@@ -31,7 +31,7 @@ import { blackDeck, isWild, pickOf, whiteDeck, type PackId } from './cards'
  * (`held` guarda quem estava nas mãos nessa hora e por isso fica de fora).
  */
 
-export const HAND_SIZE = 8
+export const HAND_SIZE = 5
 export const OPENING_SECONDS = 8
 export const VOTE_SECONDS = 30
 export const RESULT_SECONDS = 9
@@ -130,7 +130,7 @@ export function drawCards(pile: Pile, count: number, out: readonly number[]): { 
       const held = [...out, ...cards]
       const next = { ...current, cycle: current.cycle + 1, pos: 0, held }
       const fresh = pileOrder(next)
-      if (!fresh.length) break // baralho todo na mão da mesa (não acontece com 15 × 8)
+      if (!fresh.length) break // baralho todo na mão da mesa (não acontece com 15 × 5)
       current = next
       order = fresh
     }
