@@ -151,6 +151,8 @@ export type HalloweenViewProps<S extends BaseState = BaseState> = {
 export type HalloweenGameModule<S extends BaseState = BaseState> = {
   meta: HalloweenGameMeta
   engine: HalloweenEngine<S>
+  /** Quem venceu a partida (ids). Só para o jogo que não decide por `scores`. */
+  champions?(state: S): number[]
   Tv: ComponentType<HalloweenViewProps<S>>
   Phone: ComponentType<HalloweenViewProps<S>>
 }

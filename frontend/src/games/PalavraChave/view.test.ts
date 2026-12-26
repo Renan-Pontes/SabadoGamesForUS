@@ -1,9 +1,33 @@
 import { describe, expect, it } from 'vitest'
 import type { Room } from '../../lib/types'
 import { CLUE_LOG, KEY, WORDS, board, guess, makeRoom, rooms } from './fixtures'
-import { agentsOf, clueHistory, clueProblem, countLabel, fingersOn, funnyStats, guessesLabel, membersOf, momentOf, nextDue, readKey, readTable, roleOf, undoLabel, wordSize } from './view'
+import { agentsOf, clueHistory, clueProblem, countLabel, fingersOn, funnyStats, guessesLabel, membersOf, momentOf, nailedClue, nextDue, readKey, readTable, roleOf, undoLabel, wordSize } from './view'
 
 const log = (...entries: object[]) => readTable(makeRoom({ phase: 'guess', board: board(), log: entries }))
+
+describe('mentalista: a dica inteira acertada', () => {
+  const clue = (count: number) => ({ ...CLUE_LOG, count })
+  const mine = WORDS.map((_, index) => index).filter((index) => KEY[index] === CLUE_LOG.team)
+  const other = KEY.findIndex((owner) => owner !== CLUE_LOG.team)
+  const nailed = (...entries: object[]) => nailedClue(log(...entries))
+
+  it('só na carta que fecha a dica', () => {
+    expect(nailed(clue(2), guess(2, mine[0]))).toBe(false)
+    const table = log(clue(2), guess(2, mine[0]), guess(3, mine[1]))
+    expect(nailedClue(table)).toBe(true)
+    expect(momentOf(table, table.log[2])?.title).toBe('Mentalista!')
+    // O palpite extra não repete a festa.
+    expect(nailed(clue(2), guess(2, mine[0]), guess(3, mine[1]), guess(4, mine[2]))).toBe(false)
+  })
+
+  it('erro no meio, dica de uma palavra e vez passada não contam', () => {
+    expect(nailed(clue(2), guess(2, mine[0]), guess(3, other))).toBe(false)
+    expect(nailed(clue(1), guess(2, mine[0]))).toBe(false)
+    expect(nailed(clue(0), guess(2, mine[0]))).toBe(false)
+    expect(nailed(clue(2), guess(2, mine[0]), guess(3, mine[1]), { id: 9, type: 'pass', team: CLUE_LOG.team })).toBe(false)
+    expect(nailed()).toBe(false)
+  })
+})
 
 describe('leitura do estado', () => {
   it('sala vazia, nula ou do formato antigo não quebra', () => {

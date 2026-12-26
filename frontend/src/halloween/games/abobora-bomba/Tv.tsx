@@ -2,7 +2,7 @@ import { memo, useEffect, useRef } from 'react'
 import { Box, Typography } from '@mui/material'
 import { paceDelay } from '../../../lib/spokenLines'
 import { launchFireworks } from '../../../virada/fireworks'
-import { playMeme, playSfx, speakFestive, useMusic } from '../../audio'
+import { playMassacre, playSfx, speakFestive, useMusic } from '../../audio'
 import { listNames, nameOf } from '../../engine/helpers'
 import type { HPlayer, HalloweenViewProps } from '../../engine/types'
 import { useServerNow } from '../../framework/clockHooks'
@@ -117,7 +117,7 @@ function useTvSounds(state: AbbState, players: HPlayer[], now: () => number) {
       playSfx('boom', { volume: 0.8, delay: 0.05 })
       launchFireworks({ size: 'big', count: eliminated ? 5 : 3, sound: false })
       playSfx('firework', { volume: 0.8, delay: 0.35 })
-      const sad = (eliminated && playMeme('carlitos', { delay: 1 })) || playSfx('fail', { volume: 0.8, delay: 1 })
+      const sad = (eliminated && playMassacre({ delay: 1 })) || playSfx('fail', { volume: 0.8, delay: 1 })
       if (eliminated) say(1000 + Math.round(sad * 1000), outSpoken(round))
       // Visita só nos momentos grandes, depois da tela do POF: o POF que decide
       // o jogo traz uma surpresa e, de vez em quando, um desconfiado espia

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { playSfx } from '../../halloween/audio'
+import { hushMusic, playMeme, playSfx } from '../../halloween/audio'
 import { launchFireworks } from '../../virada/fireworks'
 import { palavraChaveTick } from '../../lib/api'
 import type { Room } from '../../lib/types'
 import { haptic, useNow } from '../utils'
 import { OWNER_TONE } from './look'
 import type { Table } from './types'
-import { momentOf, nextDue, teamOf, type Moment } from './view'
+import { momentOf, nailedClue, nextDue, teamOf, type Moment } from './view'
 
 /**
  * Hora do servidor, em segundos. A diferença entre os relógios é medida uma
@@ -97,6 +97,7 @@ export function useTableSounds(table: Table) {
       else if (moment.kind === 'hit') {
         playSfx('whoosh', { volume: 0.4 })
         playSfx('chime', { delay: 0.25 })
+        if (nailedClue(now)) hushMusic(playMeme('mentalista', { delay: 0.5 }))
         launchFireworks({ size: 'small', count: 2, colors: [tone.main, tone.light, '#fffaf0'], ...at })
       } else if (moment.kind === 'rival') {
         playSfx('whoosh', { volume: 0.4 })
@@ -107,7 +108,9 @@ export function useTableSounds(table: Table) {
         playSfx('pop', { volume: 0.6, delay: 0.25 })
       } else if (moment.kind === 'dead') {
         playSfx('gong', { volume: 0.9, delay: 0.2 })
-        playSfx('fail', { volume: 0.7, delay: 1.2 })
+        const song = playMeme('fudeu', { delay: 0.7 })
+        if (song > 0) hushMusic(song + 0.7)
+        else playSfx('fail', { volume: 0.7, delay: 1.2 })
       } else if (moment.kind === 'timeout') playSfx('buzzer', { volume: 0.6 })
       else if (moment.kind === 'undo') playSfx('ding', { volume: 0.6 })
       else playSfx('pop', { volume: 0.6 })
@@ -121,6 +124,7 @@ export function useTableSounds(table: Table) {
       const timer = window.setTimeout(() => {
         playSfx('win')
         playSfx('cheer', { delay: 0.6 })
+        if (now.winner && now.wins[now.winner] > 1) hushMusic(playMeme('denovo', { delay: 2.2 }))
         launchFireworks({ size: 'finale', colors: [tone.main, tone.light, '#fffaf0', '#ff4f9a'] })
       }, wait)
       return () => window.clearTimeout(timer)

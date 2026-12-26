@@ -3,7 +3,7 @@ import { Box, Typography } from '@mui/material'
 import { paceDelay } from '../../../lib/spokenLines'
 import { ChristmasAvatar, useAvatar } from '../../../natal/avatars'
 import { launchFireworks } from '../../../virada/fireworks'
-import { playMeme, playSfx, speakFestive, useMusic } from '../../audio'
+import { fadeMeme, hushMusic, playMassacre, playMeme, playSfx, speakFestive, useMusic } from '../../audio'
 import { GRACE_MS, listNames, nameOf } from '../../engine/helpers'
 import type { HPlayer, HalloweenViewProps } from '../../engine/types'
 import { useCountdown, useServerNow } from '../../framework/clockHooks'
@@ -28,7 +28,7 @@ const TEAL = '#2fd4c4'
 const TITLE = { fontFamily: FESTIVE_ROUND_FONT, fontWeight: 700, lineHeight: 1.05, color: C.white } as const
 const SHADOW = '0 5px 0 rgba(0,0,0,0.35)'
 /** Intervalo entre uma posição e outra na revelação (do 10º ao 1º). */
-const OPEN_MS = 380
+const OPEN_MS = 650
 
 export default function Tv(props: Props) {
   const { state } = props
@@ -61,6 +61,8 @@ function Sounds({ state }: { state: State }) {
   const doubled = state.verdict?.item ?? null
   /** Perdeu a última vida: está fora. */
   const out = state.verdict?.loser != null && livesOf(state, state.verdict.loser) <= 0
+  /** Acusado na última vida, e estava certo: virada. */
+  const comeback = kind === 'in' && state.verdict?.winner != null && livesOf(state, state.verdict.winner) === 1
   useEffect(() => {
     const [phase, over] = moment.split('-')
     if (over === 'true') {
@@ -70,6 +72,11 @@ function Sounds({ state }: { state: State }) {
       return
     }
     const timers: ReturnType<typeof setTimeout>[] = []
+    if (phase !== 'reveal') fadeMeme('aranha')
+    if (phase !== 'result') {
+      fadeMeme('memoria')
+      fadeMeme('giorno')
+    }
     if (phase === 'intro') {
       lembraLista(listId)
       playSfx('whoosh', { volume: 0.6 })
@@ -77,22 +84,32 @@ function Sounds({ state }: { state: State }) {
     } else if (phase === 'turn') playSfx('pop', { volume: 0.6 })
     else if (phase === 'last') playSfx('horn', { volume: 0.5 })
     else if (phase === 'doubt') {
-      playSfx('gong', { volume: 0.9 })
-      playSfx('boom', { volume: 0.7, delay: 0.1 })
-    } else if (phase === 'suspense') playSfx('drumroll', { volume: 0.8 })
-    else if (phase === 'result') {
+      const dexter = playMeme('dexter', { gap: false })
+      if (dexter > 0) hushMusic(dexter)
+      else {
+        playSfx('gong', { volume: 0.9 })
+        playSfx('boom', { volume: 0.7, delay: 0.1 })
+      }
+    } else if (phase === 'suspense') {
+      fadeMeme('dexter')
+      playSfx('drumroll', { volume: 0.8 })
+    } else if (phase === 'result') {
       if (kind === 'in') {
         playSfx('ding')
         playSfx('cheer', { volume: 0.7, delay: 0.3 })
+        if (comeback) hushMusic(playMeme('giorno', { delay: 0.2 }))
         launchFireworks({ size: 'small', x: 0.75, y: 0.35 })
       } else if (kind === 'all') {
         playSfx('cheer')
         launchFireworks({ size: 'big' })
       } else if (kind !== 'cancel') {
         playSfx('buzzer', { volume: 0.8 })
-        if (!out || !playMeme('carlitos', { delay: 0.5 })) playSfx('fail', { volume: 0.6, delay: 0.5 })
+        const seconds = out ? playMassacre({ delay: 0.5 }) : kind === 'repeat' ? playMeme('memoria', { delay: 0.5 }) : 0
+        if (seconds > 0) hushMusic(seconds + 0.5)
+        else playSfx('fail', { volume: 0.6, delay: 0.5 })
       }
     } else if (phase === 'reveal') {
+      hushMusic(playMeme('aranha'))
       for (let index = 9; index >= 0; index -= 1) {
         if (index === doubled) continue
         timers.push(setTimeout(() => playSfx(index === 0 ? 'ding' : 'tick', { volume: 0.6 }), (9 - index) * OPEN_MS))

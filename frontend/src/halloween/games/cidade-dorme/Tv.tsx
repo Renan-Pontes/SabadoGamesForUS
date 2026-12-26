@@ -3,7 +3,7 @@ import { Box } from '@mui/material'
 import { paceDelay } from '../../../lib/spokenLines'
 import { launchFireworks } from '../../../virada/fireworks'
 import { ChristmasAvatar, useAvatar } from '../../../natal/avatars'
-import { playSfx, speakFestive, useMusic } from '../../audio'
+import { fadeMeme, hushMusic, playMeme, playSfx, speakFestive, useMusic } from '../../audio'
 import { nameOf } from '../../engine/helpers'
 import type { HPlayer, HalloweenViewProps } from '../../engine/types'
 import { useCountdown, useServerNow } from '../../framework/clockHooks'
@@ -129,6 +129,8 @@ function useTvCue(state: State) {
 }
 
 function playStinger(stinger: Stinger, later: (ms: number, run: () => void) => void) {
+  if (stinger !== 'innocent') fadeMeme('continua')
+  if (stinger !== 'slept') fadeMeme('toguro')
   switch (stinger) {
     case 'roles':
       playSfx('cork')
@@ -142,6 +144,7 @@ function playStinger(stinger: Stinger, later: (ms: number, run: () => void) => v
       playSfx('ding', { volume: 0.6 })
       playSfx('boing', { delay: 0.5 })
       playSfx('pop', { delay: 1 })
+      hushMusic(playMeme('toguro', { delay: 1.2 }))
       break
     case 'awake':
       playSfx('ding', { volume: 0.6 })
@@ -166,7 +169,11 @@ function playStinger(stinger: Stinger, later: (ms: number, run: () => void) => v
       break
     case 'innocent':
       playSfx('drumroll')
-      later(SUSPENSE_MS, () => playSfx('fail'))
+      later(SUSPENSE_MS, () => {
+        const song = playMeme('continua')
+        if (song > 0) hushMusic(song)
+        else playSfx('fail')
+      })
       break
     case 'nobody':
       playSfx('boing')

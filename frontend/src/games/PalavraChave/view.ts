@@ -349,10 +349,20 @@ export type Moment = {
   index: number | null
 }
 
+/** A última carta fechou a dica: acertaram todas as palavras dela (dica de duas ou mais), sem errar nenhuma. */
+export function nailedClue(table: Table): boolean {
+  const from = table.log.map((entry) => entry.type).lastIndexOf('clue')
+  const clue = table.log[from]
+  if (!clue || clue.count < 2 || table.log[table.log.length - 1].type !== 'guess') return false
+  const guesses = table.log.slice(from + 1).filter((entry) => entry.type === 'guess')
+  return guesses.length === clue.count && guesses.every((entry) => entry.owner === clue.team)
+}
+
 /** A frase grande da TV para a última linha do histórico. */
 export function momentOf(table: Table, entry: LogEntry | undefined): Moment | null {
   if (!entry) return null
   const base = { id: entry.id, team: entry.team, index: entry.index }
+  const nailed = entry === table.log[table.log.length - 1] && nailedClue(table)
   const who = nameOf(table, entry.playerId)
   const pick = (options: string[]) => options[entry.id % options.length]
   switch (entry.type) {
@@ -362,7 +372,7 @@ export function momentOf(table: Table, entry: LogEntry | undefined): Moment | nu
       const detail = `${entry.word} · dedo de ${who}`
       if (entry.owner === 'assassino') return { ...base, kind: 'dead', title: 'Palavra morta!', detail }
       if (entry.owner === entry.team) {
-        return { ...base, kind: 'hit', title: pick(['É essa!', 'Acertou!', 'Boa demais!', 'Aí sim!']), detail }
+        return { ...base, kind: 'hit', title: nailed ? 'Mentalista!' : pick(['É essa!', 'Acertou!', 'Boa demais!', 'Aí sim!']), detail }
       }
       if (entry.owner === 'neutro') {
         return { ...base, kind: 'neutral', title: pick(['Nada a ver…', 'Era de ninguém.', 'Passou longe.']), detail }

@@ -97,6 +97,7 @@ function useMoments(state: FsqState, now: () => number) {
           later(900, () => {
             playSfx('cork')
             playSfx('cheer', { delay: 0.2 })
+            playMeme('rizz', { delay: 0.5 })
             launchFireworks({ size: 'big', count: 5 })
           })
           later(4500, () => launchFireworks({ size: 'big', count: 3 }))
