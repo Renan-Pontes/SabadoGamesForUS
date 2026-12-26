@@ -14,6 +14,10 @@ import { game as perguntaTrocada } from './games/pergunta-trocada'
 import { game as duasVerdades } from './games/duas-verdades'
 import { game as cozinhaDaCeia } from './games/cozinha-da-ceia'
 import { game as fabricaDePresentes } from './games/fabrica-de-presentes'
+import { game as fabricaDeMemes } from './games/fabrica-de-memes'
+import { game as intrusoNoGrupo } from './games/intruso-no-grupo'
+import { game as fingeQueSabe } from './games/finge-que-sabe'
+import { game as estouraNoZero } from './games/estoura-no-zero'
 
 /**
  * Os jogos completos (os dez da Noite do Terror e os de Natal): { meta, engine, Tv, Phone }. As telas vêm por
@@ -36,6 +40,10 @@ export const HALLOWEEN_REGISTRY: Record<HalloweenSlug, HalloweenGameModule> = {
   'duas-verdades': duasVerdades,
   'cozinha-da-ceia': cozinhaDaCeia,
   'fabrica-de-presentes': fabricaDePresentes,
+  'fabrica-de-memes': fabricaDeMemes,
+  'intruso-no-grupo': intrusoNoGrupo,
+  'finge-que-sabe': fingeQueSabe,
+  'estoura-no-zero': estouraNoZero,
 }
 
 export const HALLOWEEN_MODULES: HalloweenGameModule[] = HALLOWEEN_SLUGS.map((slug) => HALLOWEEN_REGISTRY[slug])

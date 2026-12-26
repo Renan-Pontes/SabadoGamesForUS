@@ -17,6 +17,10 @@ export const MUSIC_TRACKS = [
   'natal',
   'jingle',
   'wish',
+  // Virada 2027: 'virada' (festa na praia, durante o jogo), 'contagem' (tensão subindo) e 'festa' (vitória).
+  'virada',
+  'contagem',
+  'festa',
 ] as const
 
 export type MusicTrack = (typeof MUSIC_TRACKS)[number]
@@ -67,6 +71,12 @@ export const SFX_NAMES = [
   // Risadas de Natal (síntese de formantes): Papai Noel e duende.
   'hohoho',
   'giggle',
+  // Virada 2027: rojão subindo, fogo estourando, rolha, multidão e corneta.
+  'rocket',
+  'firework',
+  'cork',
+  'cheer',
+  'horn',
 ] as const
 
 export type SfxName = (typeof SFX_NAMES)[number]

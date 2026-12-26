@@ -941,6 +941,12 @@ const RAW: Record<SfxName, SfxFn> = {
   gallop,
   hohoho,
   giggle,
+  // Provisórios: a arte sonora da Virada troca cada um pelo som de verdade.
+  rocket: whoosh,
+  firework: explosion,
+  cork: pop,
+  cheer: win,
+  horn: gong,
 }
 
 export const SFX = Object.fromEntries(

@@ -25,6 +25,11 @@ HALLOWEEN_SLUGS = (
     "duas-verdades",
     "cozinha-da-ceia",
     "fabrica-de-presentes",
+    # Virada 2027
+    "fabrica-de-memes",
+    "intruso-no-grupo",
+    "finge-que-sabe",
+    "estoura-no-zero",
 )
 
 _HALLOWEEN_SET = frozenset(HALLOWEEN_SLUGS)

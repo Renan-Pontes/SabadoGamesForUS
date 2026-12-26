@@ -1,3 +1,4 @@
+import { isRecordedVoicePlaying } from '../../virada/voice'
 import type { RandomScareDecision } from './randomScares'
 
 /**
@@ -29,9 +30,10 @@ export function canRollRareScare(state: AutoScareState): boolean {
   return randomScareDecision(state) === 'fire'
 }
 
-/** A voz do navegador está falando agora (narração dos jogos usa speechSynthesis). */
+/** A TV está falando agora (fala gravada ou voz do navegador). */
 export function isNarrating(): boolean {
   try {
+    if (isRecordedVoicePlaying()) return true
     return typeof window !== 'undefined' && Boolean(window.speechSynthesis?.speaking)
   } catch {
     return false

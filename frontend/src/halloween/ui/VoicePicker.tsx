@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Box, Button, MenuItem, TextField, Typography } from '@mui/material'
+import { RECORDED_COUNT, playRecordedVoice } from '../../virada/voice'
+import { VOICE_TEST_LINE } from '../../virada/commonVoice'
 import {
   currentVoiceName,
   hasChosenVoice,
@@ -23,6 +25,9 @@ const AUTO = '__auto__'
 /**
  * Escolha da voz da narração, no controle do canto da TV.
  *
+ * As falas da temporada são gravadas (virada/voice.ts) e tocam iguais em toda
+ * TV; a voz escolhida aqui só lê o que não tem gravação (jogos "Old").
+ *
  * Cada TV tem vozes diferentes (o Edge traz as neurais "Natural", que soam
  * como gente; o Chrome tem a do Google; o resto costuma ser robótico). Aqui
  * dá para ver a lista, testar e fixar a melhor. Sem voz boa e sem escolha, a
@@ -41,8 +46,9 @@ export default function VoicePicker() {
   }
 
   const test = () => {
-    // Direto pelo narrador: o teste fala mesmo com voz robótica (é para ouvir antes de escolher).
-    speak('Oi, gente! Essa é a voz que vai narrar os jogos de Natal.')
+    // Automática = a voz gravada; escolhida na mão, testa a do navegador (mesmo robótica: é para ouvir antes).
+    if (chosen === AUTO && playRecordedVoice(VOICE_TEST_LINE)) return
+    speak(VOICE_TEST_LINE)
   }
 
   const auto = voices[0]
@@ -58,7 +64,7 @@ export default function VoicePicker() {
         onChange={(event) => choose(event.target.value)}
       >
         <MenuItem value={AUTO}>
-          Automática{auto ? ` (${shortName(auto.name)} · ${QUALITY_LABEL[auto.quality]})` : ''}
+          {RECORDED_COUNT > 0 ? '🎙️ Voz do Sábado (gravada)' : `Automática${auto ? ` (${shortName(auto.name)} · ${QUALITY_LABEL[auto.quality]})` : ''}`}
         </MenuItem>
         {voices.map((voice) => (
           <MenuItem key={voice.name} value={voice.name}>
@@ -66,10 +72,10 @@ export default function VoicePicker() {
           </MenuItem>
         ))}
       </TextField>
-      <Button size="small" variant="outlined" onClick={test} disabled={voices.length === 0}>
+      <Button size="small" variant="outlined" onClick={test} disabled={voices.length === 0 && RECORDED_COUNT === 0}>
         🔊 Testar voz
       </Button>
-      {!good && (
+      {!good && RECORDED_COUNT === 0 && (
         <Typography sx={{ fontSize: '0.75rem', color: 'var(--status-waiting)', lineHeight: 1.35 }}>
           Esta TV só tem voz robótica, então a narração fica quieta. Abra a TV no{' '}
           <b>Microsoft Edge</b> para ter a voz natural — ou escolha uma voz aqui mesmo assim.

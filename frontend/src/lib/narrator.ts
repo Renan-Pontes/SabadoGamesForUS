@@ -138,7 +138,9 @@ export function currentVoiceName(): string | null {
 
 /** Este aparelho tem alguma voz em português que não soa robótica? */
 export function hasGoodVoice(): boolean {
-  return portugueseVoices().some((voice) => voice.quality !== 'robotica')
+  // Só as neurais: a do Google também virou reclamação na mesa. As falas da
+  // temporada são gravadas (virada/voice.ts); isto vale para o que sobrou.
+  return portugueseVoices().some((voice) => voice.quality === 'otima')
 }
 
 /**

@@ -13,10 +13,10 @@ class Command(BaseCommand):
             # Nome sem emoji: o ícone de cada jogo vem do frontend.
             {
                 "slug": "espiao-assombrado",
-                "name": "Espião de Natal",
+                "name": "Espião da Virada",
                 "description": (
-                    "Todo mundo sabe o lugar assombrado, menos o espião. "
-                    "Perguntem, desconfiem e acusem antes que ele descubra onde está."
+                    "Todo mundo sabe o lugar, menos o espião. Do Cruzeiro do Neymar "
+                    "à fila do banheiro químico: perguntem, desconfiem e acusem."
                 ),
                 "min_players": 3,
                 "max_players": 15,
@@ -24,10 +24,10 @@ class Command(BaseCommand):
             },
             {
                 "slug": "cidade-dorme",
-                "name": "Vila Dorme",
+                "name": "Cidade Dorme",
                 "description": (
-                    "Assassinos, detetive e anjo à solta, e ninguém fecha o olho: "
-                    "de noite todos mexem no celular, de dia a cidade vota em quem sai."
+                    "Tem penetra na festa fazendo os convidados dormirem antes da meia-noite. "
+                    "Descubram quem é antes da virada."
                 ),
                 "min_players": 5,
                 "max_players": 15,
@@ -35,7 +35,7 @@ class Command(BaseCommand):
             },
             {
                 "slug": "retrato-assombrado",
-                "name": "Retrato de Natal",
+                "name": "Retrato da Virada",
                 "description": (
                     "Todos desenham a mesma palavra ao mesmo tempo. "
                     "O impostor só sabe a categoria e precisa disfarçar."
@@ -79,9 +79,9 @@ class Command(BaseCommand):
             },
             {
                 "slug": "abobora-bomba",
-                "name": "Presente-Bomba",
+                "name": "Rojão-Bomba",
                 "description": (
-                    "Batata quente de Natal: fale uma palavra do tema e passe o presente. "
+                    "Batata quente da virada: fale uma palavra do tema e passe o rojão. "
                     "Seu pavio só queima com ele na mão: acabou, POF!"
                 ),
                 "min_players": 2,
@@ -134,7 +134,7 @@ class Command(BaseCommand):
             },
             {
                 "slug": "cozinha-da-ceia",
-                "name": "Cozinha da Ceia",
+                "name": "Ceia da Virada",
                 "description": (
                     "Dois times, duas cozinhas na TV: cada um cuida de uma estação pelo celular. "
                     "Corte, cozinhe, tire antes de queimar e entregue a ceia antes do outro time."
@@ -145,10 +145,10 @@ class Command(BaseCommand):
             },
             {
                 "slug": "fabrica-de-presentes",
-                "name": "Fábrica de Presentes",
+                "name": "Fábrica de Fogos",
                 "description": (
-                    "Time contra time na esteira do Papai Noel: cada um tem só algumas peças no "
-                    "celular. Gritem quem tem o laço dourado e encham o trenó antes do outro time."
+                    "Time contra time na esteira dos fogos: cada um tem só algumas peças no "
+                    "celular. Gritem quem tem o pavio dourado e montem o show antes do outro time."
                 ),
                 "min_players": 2,
                 "max_players": 15,
@@ -165,10 +165,51 @@ class Command(BaseCommand):
                 "max_players": 15,
                 "is_active": True,
             },
+            # --- Virada 2027 ------------------------------------------------
+            {
+                "slug": "fabrica-de-memes",
+                "name": "Fábrica de Memes",
+                "description": (
+                    "Todo mundo ganha uma imagem e inventa a legenda. A mesa vota no melhor meme."
+                ),
+                "min_players": 3,
+                "max_players": 15,
+                "is_active": True,
+            },
+            {
+                "slug": "intruso-no-grupo",
+                "name": "Intruso no Grupo",
+                "description": (
+                    "Um grupo de zap onde todos sabem o assunto, menos o intruso. Descubram quem está fingindo e removam do grupo."
+                ),
+                "min_players": 3,
+                "max_players": 15,
+                "is_active": True,
+            },
+            {
+                "slug": "finge-que-sabe",
+                "name": "Finge que Sabe",
+                "description": (
+                    "Três, dois, um, já! Todo mundo faz o gesto da pergunta, menos um que não sabe qual é e tem que fingir."
+                ),
+                "min_players": 3,
+                "max_players": 15,
+                "is_active": True,
+            },
+            {
+                "slug": "estoura-no-zero",
+                "name": "Estoura no Zero",
+                "description": (
+                    "A contagem some no meio e só o seu instinto sabe a hora. Estoure a champanhe exatamente no zero."
+                ),
+                "min_players": 2,
+                "max_players": 15,
+                "is_active": True,
+            },
             # --- Catálogo de sempre -----------------------------------------
             {
                 "slug": "read-my-mind",
-                "name": "Mente Natalina",
+                "name": "Mente da Virada",
                 "description": (
                     "Ordene cartas em silêncio. Co-op: sobrevivam até a rodada 10; "
                     "Versus: elimine quem cortar a sequência."

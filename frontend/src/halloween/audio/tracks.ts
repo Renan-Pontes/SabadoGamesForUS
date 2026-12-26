@@ -821,6 +821,9 @@ export const TRACKS: Record<MusicTrack, TrackDef> = {
   natal,
   jingle,
   wish,
+  virada: jingle,
+  contagem: tension,
+  festa: wish,
 }
 
 // ---------------------------------------------------------------------------

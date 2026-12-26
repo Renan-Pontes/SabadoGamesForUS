@@ -675,25 +675,29 @@ class VersionBumpTests(DepositoTestBase):
 
 class CatalogTests(TestCase):
     EXPECTED = {
-        "espiao-assombrado": ("Espião de Natal", 3, 15),
-        "cidade-dorme": ("Vila Dorme", 5, 15),
-        "retrato-assombrado": ("Retrato de Natal", 3, 15),
+        "espiao-assombrado": ("Espião da Virada", 3, 15),
+        "cidade-dorme": ("Cidade Dorme", 5, 15),
+        "retrato-assombrado": ("Retrato da Virada", 3, 15),
         "mentira-macabra": ("Mentira Macabra", 3, 15),
         "resposta-do-alem": ("Resposta do Além", 3, 15),
         "quem-morre-primeiro": ("Quem Morre Primeiro?", 3, 15),
-        "abobora-bomba": ("Presente-Bomba", 2, 15),
+        "abobora-bomba": ("Rojão-Bomba", 2, 15),
         "portas-do-alem": ("Portas do Além", 2, 15),
         "quiz-do-terror": ("Quiz do Terror", 1, 15),
         "corrida-de-vassouras": ("Corrida de Vassouras", 2, 15),
         "pergunta-trocada": ("Pergunta Trocada", 3, 15),
         "duas-verdades": ("Duas Verdades, Uma Mentira", 3, 15),
-        "cozinha-da-ceia": ("Cozinha da Ceia", 2, 15),
-        "fabrica-de-presentes": ("Fábrica de Presentes", 2, 15),
+        "cozinha-da-ceia": ("Ceia da Virada", 2, 15),
+        "fabrica-de-presentes": ("Fábrica de Fogos", 2, 15),
+        "fabrica-de-memes": ("Fábrica de Memes", 3, 15),
+        "intruso-no-grupo": ("Intruso no Grupo", 3, 15),
+        "finge-que-sabe": ("Finge que Sabe", 3, 15),
+        "estoura-no-zero": ("Estoura no Zero", 2, 15),
     }
 
     def test_seed_creates_the_ten_halloween_games(self):
         call_command("seed_games", stdout=io.StringIO())
-        self.assertEqual(Game.objects.count(), 39, "10 de Halloween + 4 de Natal + os 25 de sempre")
+        self.assertEqual(Game.objects.count(), 43, "10 de Halloween + 4 de Natal + 4 da Virada + os 25 de sempre")
         for slug, (name, low, high) in self.EXPECTED.items():
             game = Game.objects.get(slug=slug)
             self.assertEqual((game.name, game.min_players, game.max_players), (name, low, high))
@@ -702,7 +706,7 @@ class CatalogTests(TestCase):
             self.assertTrue(all(ord(char) < 0x2000 for char in game.name), f"{name}: sem emoji")
         # Rodar de novo não duplica nada.
         call_command("seed_games", stdout=io.StringIO())
-        self.assertEqual(Game.objects.count(), 39)
+        self.assertEqual(Game.objects.count(), 43)
 
     def test_slug_list_matches_the_table(self):
         self.assertEqual(list(HALLOWEEN_SLUGS), list(self.EXPECTED))

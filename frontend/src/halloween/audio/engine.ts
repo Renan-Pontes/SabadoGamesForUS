@@ -1,4 +1,5 @@
 import { narrationWorthIt, speak } from '../../lib/narrator'
+import { hasRecordedVoice, playRecordedVoice } from '../../virada/voice'
 import { MUSIC_LEVEL, applyVolumes, buildGraph as buildAudioGraph, hushMusicOn, playSfxOn } from './graph'
 import { isLoudSfx } from './loud'
 import type { AudioGraph } from './graph'
@@ -304,7 +305,10 @@ function narrate(text: string, voiceOptions: { pitch: number; rate: number }): (
   const s = getSoundState()
   // Narração desligada no controle da TV, ou só voz robótica e ninguém escolheu
   // uma: os jogos seguem só com texto e efeitos.
-  if (s.muted || !s.voice || !narrationWorthIt() || !text.trim()) return () => undefined
+  if (s.muted || !s.voice || !text.trim()) return () => undefined
+  // A fala gravada (voz natural) vale sempre; a do navegador, só se não soar robótica.
+  const recorded = hasRecordedVoice(text)
+  if (!recorded && !narrationWorthIt()) return () => undefined
   // Chrome só deixa falar depois de algum gesto na página.
   if (!s.unlocked && !hasUserActivation()) return () => undefined
 
@@ -320,13 +324,15 @@ function narrate(text: string, voiceOptions: { pitch: number; rate: number }): (
   applyDuck()
   // Se a voz nunca avisar que terminou, a música volta sozinha.
   const safety = window.setTimeout(release, Math.min(20000, 3000 + text.length * 120))
-  const cancel = speak(text, {
-    pitch: options.pitch,
-    rate: options.rate,
-    onEnd: release,
-    onStop: release,
-    onError: release,
-  })
+  const cancel =
+    (recorded ? playRecordedVoice(text, { volume: s.volume, onStop: release }) : null) ??
+    speak(text, {
+      pitch: options.pitch,
+      rate: options.rate,
+      onEnd: release,
+      onStop: release,
+      onError: release,
+    })
   return () => {
     cancel()
     release()

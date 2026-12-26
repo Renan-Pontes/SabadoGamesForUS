@@ -33,7 +33,7 @@ export { default as CandyRain } from './CandyRain'
 export { default as SpiderSvg } from './SpiderSvg'
 export { SoundToggle, PhoneSoundButton, AudioUnlockPrompt } from './SoundControls'
 
-export { CREEPY_FONT, BLOODY_FONT, SPOOKY_COLORS, FESTIVE_ROUND_FONT, XMAS_COLORS } from './fonts'
+export { CREEPY_FONT, BLOODY_FONT, SPOOKY_COLORS, FESTIVE_ROUND_FONT, VIRADA_COLORS, XMAS_COLORS } from './fonts'
 export { withAlpha } from './color'
 export { useReducedMotion, scatter } from './motion'
 export { useHideFloatingSoundButton } from './soundButtons'

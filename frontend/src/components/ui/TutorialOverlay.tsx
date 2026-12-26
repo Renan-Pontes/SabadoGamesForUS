@@ -5,7 +5,8 @@ import VolumeUpRoundedIcon from '@mui/icons-material/VolumeUpRounded'
 import VolumeOffRoundedIcon from '@mui/icons-material/VolumeOffRounded'
 import ArrowForwardRoundedIcon from '@mui/icons-material/ArrowForwardRounded'
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded'
-import { canNarrate, speak, stopNarration } from '../../lib/narrator'
+import { canNarrate, narrationWorthIt, speak, stopNarration } from '../../lib/narrator'
+import { hasRecordedVoice, playRecordedVoice, stopRecordedVoice } from '../../virada/voice'
 import { withAlpha } from './surfaces'
 
 type TutorialOverlayProps = {
@@ -56,19 +57,19 @@ export default function TutorialOverlay({
   const text = clamped === 0 ? `${title}. ${pitch}` : steps[clamped - 1] ?? ''
   const isLast = clamped >= steps.length
 
-  const shouldNarrate = open && narrate && !muted && canNarrate()
+  const recorded = hasRecordedVoice(text)
+  const shouldNarrate = open && narrate && !muted && (recorded || (canNarrate() && narrationWorthIt()))
 
   // O estado "falando" so muda pelos callbacks da voz — o efeito em si nao
   // toca em estado, so dispara e cancela a fala.
   useEffect(() => {
     if (!shouldNarrate) {
       stopNarration()
+      stopRecordedVoice()
       return
     }
-    cancelRef.current = speak(text, {
-      onStart: () => setSpeaking(true),
-      onStop: () => setSpeaking(false),
-    })
+    const callbacks = { onStart: () => setSpeaking(true), onStop: () => setSpeaking(false) }
+    cancelRef.current = playRecordedVoice(text, callbacks) ?? speak(text, callbacks)
     return () => cancelRef.current()
   }, [shouldNarrate, text])
 

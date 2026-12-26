@@ -38,7 +38,21 @@ export const SPOOKY_COLORS = {
   moon: '#fffbe8',
 } as const
 
-/** Paleta de Natal com nomes próprios, para código novo. */
+/** Paleta da Virada 2027: noite de praia, ouro de champanhe e cores de fogos. Use esta em código novo. */
+export const VIRADA_COLORS = {
+  gold: '#ffd23f',
+  champagne: '#ffe9b0',
+  pink: '#ff4f9a',
+  coral: '#ff7a59',
+  violet: '#9b6bff',
+  cyan: '#38d6ff',
+  green: '#3ee08f',
+  white: '#fffaf0',
+  sea: '#0f3b66',
+  night: '#080a24',
+} as const
+
+/** Paleta de Natal com nomes próprios (telas antigas). */
 export const XMAS_COLORS = {
   red: '#e8394a',
   candy: '#ff5a66',

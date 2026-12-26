@@ -1,36 +1,40 @@
 /**
- * Temporada do Sábado Games: Natal 2026.
+ * Temporada do Sábado Games: Virada 2027 (Ano Novo).
  *
  * O catálogo foi enxugado de propósito — "o povo gosta de jogo simples de
- * entender". Os jogos desta lista são a vitrine de Natal; os outros não foram
+ * entender". Os jogos desta lista são a vitrine da Virada; os outros não foram
  * apagados: vão para a gaveta "Old" do catálogo (fechada por padrão).
  *
  * A ordem é a da vitrine: o primeiro já vem selecionado no lobby.
  */
 export const SEASON_SLUGS = [
-  'espiao-assombrado', // Espião de Natal
+  'espiao-assombrado', // Espião da Virada
+  'fabrica-de-memes', // novo
+  'intruso-no-grupo', // novo
+  'finge-que-sabe', // novo
+  'cidade-dorme', // Cidade Dorme (refeito)
+  'estoura-no-zero', // novo
   'pergunta-trocada',
+  'abobora-bomba', // Rojão-Bomba (batata quente)
+  'retrato-assombrado', // Retrato da Virada (espião desenhado)
   'duas-verdades', // Duas Verdades, Uma Mentira
-  'cozinha-da-ceia', // time contra time
-  'fabrica-de-presentes', // time contra time
-  'abobora-bomba', // Presente-Bomba (batata quente)
-  'retrato-assombrado', // Retrato de Natal (espião desenhado)
-  'cidade-dorme', // Vila Dorme
-  'read-my-mind', // o das cartas de 1 a 100, jogadas em ordem sem falar
+  'cozinha-da-ceia', // Ceia da Virada (time contra time)
+  'fabrica-de-presentes', // Fábrica de Fogos (time contra time)
+  'read-my-mind', // Mente da Virada: cartas de 1 a 100 em ordem, sem falar
   'a-cacada',
 ] as const
 
 /**
- * Sustos automáticos da TV (o de 4–9 min e o raro). Desligados no Natal: o
+ * Sustos automáticos da TV (o de 4–9 min e o raro). Desligados na Virada: o
  * host ainda solta efeitos na mão pelo painel.
  */
 export const AUTO_SCARES = false
 
 /**
- * Visitas de Natal automáticas na TV: de tempos em tempos (≈1–2,5 min) uma
- * visita fofa aparece num canto ou no fundo (biscoito, Papai Noel lá no céu,
- * pinguim...). Respeita revelações/votações e a narração, e dá para desligar
- * no controle do canto da TV ("Visitas de Natal").
+ * Visitas automáticas na TV: de tempos em tempos (≈1–2,5 min) uma
+ * visita fofa aparece num canto ou no fundo (caramelo de óculos de 2027,
+ * cruzeiro no fundo...). Respeita revelações/votações e a narração, e dá para desligar
+ * no controle do canto da TV .
  */
 export const AMBIENT_CAMEOS = true
 
@@ -47,7 +51,7 @@ export function seasonGames<T extends { slug: string }>(games: T[]): T[] {
   )
 }
 
-/** Separa a vitrine de Natal (na ordem dela) dos jogos "Old" (na ordem do servidor). */
+/** Separa a vitrine (na ordem dela) dos jogos "Old" (na ordem do servidor). */
 export function splitSeason<T extends { slug: string }>(games: T[]): { season: T[]; old: T[] } {
   return { season: seasonGames(games), old: games.filter((game) => !isSeasonSlug(game.slug)) }
 }

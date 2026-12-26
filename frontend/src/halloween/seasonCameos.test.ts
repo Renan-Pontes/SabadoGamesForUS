@@ -23,6 +23,10 @@ const SEASON_FOLDERS = [
   './games/abobora-bomba/',
   './games/retrato-assombrado/',
   './games/cidade-dorme/',
+  './games/fabrica-de-memes/',
+  './games/intruso-no-grupo/',
+  './games/finge-que-sabe/',
+  './games/estoura-no-zero/',
   '../games/ReadMyMind/',
 ]
 
