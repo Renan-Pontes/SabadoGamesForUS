@@ -30,6 +30,7 @@ const SEASON_FOLDERS = [
   './games/estoura-no-zero/',
   './games/duvido-top-10/',
   './games/nem-a-pau/',
+  './games/foi-sem-querer/',
   './games/quem-e-mais-provavel/',
   '../games/ReadMyMind/',
 ]
