@@ -1,5 +1,10 @@
 {
+     "redirects": [
+          {"source": "/", "has": [{"type": "host", "value": "dn.sabadogames.app"}], "destination": "/dn", "permanent": false},
+          {"source": "/:tela(tv|play)", "has": [{"type": "host", "value": "dn.sabadogames.app"}], "destination": "/dn/:tela", "permanent": false}
+     ],
      "rewrites": [
+          {"source" : "/dn/(.*)", "destination" : "/dn/index.html"},
           {"source" : "/(.*)", "destination" : "/"}
      ]
 }

@@ -5,3 +5,5 @@
 #*.csproj text eol=crlf
 #*.vcxproj text eol=crlf
 #*.vcxproj.filters text eol=crlf   
+# Obituário já compilado (vem do repositório DeathNoteGame)
+frontend/public/dn/** -text
