@@ -64,6 +64,15 @@ export function toHPlayers(players: readonly SyncPlayer[]): HPlayer[] {
     }))
 }
 
+/** Os mesmos jogadores, para as telas: com o avatar que cada um montou. */
+export function toViewPlayers(players: readonly SyncPlayer[]): HPlayer[] {
+  const avatars = new Map(players.map((player) => [player.id, player.avatar]))
+  return toHPlayers(players).map((player) => {
+    const avatar = avatars.get(player.id)
+    return avatar ? { ...player, avatar } : player
+  })
+}
+
 export function isInput(value: unknown): value is HInput {
   return isObject(value) && typeof value.k === 'string'
 }

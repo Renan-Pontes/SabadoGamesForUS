@@ -45,7 +45,6 @@ export function isHalloweenSlug(slug: string | null | undefined): slug is Hallow
  */
 export const HALLOWEEN_WIP: readonly HalloweenSlug[] = [
   'foi-sem-querer',
-  'duvido-top-10',
   'nem-a-pau',
 ]
 

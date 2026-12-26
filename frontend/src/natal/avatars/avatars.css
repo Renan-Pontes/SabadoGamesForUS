@@ -13,8 +13,22 @@
   animation-delay: var(--xa-blink-delay, 0s);
 }
 
+/* Brilho das estrelinhas e paetês; órbita dos foguinhos do Zênite. */
+.xa-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: xaTwinkle 2.4s ease-in-out infinite;
+}
+
+.xa-orbit {
+  transform-origin: 32px 27px;
+  animation: xaOrbit 16s linear infinite;
+}
+
 /* Parado (sem `animated`, ou congelado): nem pisca. */
-.xa-off .xa-blink {
+.xa-off .xa-blink,
+.xa-off .xa-twinkle,
+.xa-off .xa-orbit {
   animation: none;
 }
 
@@ -39,9 +53,29 @@
   }
 }
 
+@keyframes xaTwinkle {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.62);
+    opacity: 0.65;
+  }
+}
+
+@keyframes xaOrbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .xa-bob,
-  .xa-blink {
+  .xa-blink,
+  .xa-twinkle,
+  .xa-orbit {
     animation: none !important;
   }
 }

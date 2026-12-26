@@ -104,6 +104,10 @@ class Player(models.Model):
 class Profile(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile")
     nickname = models.CharField(max_length=80, unique=True)
+    # Avatar montado pela pessoa ({} = mascote); lista fechada em avatar.py.
+    avatar = models.JSONField(default=dict, blank=True)
+    # Avatares exclusivos liberados (só o servidor grava; só o dono da conta vê).
+    avatar_grants = models.JSONField(default=list, blank=True)
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:

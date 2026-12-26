@@ -20,6 +20,8 @@ export type SyncPlayer = {
   ready: boolean
   online: boolean
   joined_at: string
+  /** Avatar montado pela pessoa; sem a chave, ela é o mascote. */
+  avatar?: unknown
   /** Com `mine=1`, vem null para todo mundo menos eu. */
   state: Record<string, unknown> | null
 }

@@ -85,11 +85,11 @@ export const GAME_ACCENTS = {
     sigil: '✶',
   },
   'palavra-chave': {
-    main: '#60a5fa',
-    light: '#f87171',
-    glow: 'rgba(96, 165, 250, 0.42)',
+    main: '#4b93ff',
+    light: '#ffc21f',
+    glow: 'rgba(75, 147, 255, 0.45)',
     contrast: '#04101f',
-    sigil: '▦',
+    sigil: '🗝️',
   },
   'o-infiltrado': {
     main: '#a855f7',

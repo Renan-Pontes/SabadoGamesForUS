@@ -13,6 +13,7 @@ import {
 } from '../lib/api'
 import type { AuthResponse } from '../lib/api'
 import type { AuthUser } from '../lib/types'
+import { parseLook } from '../natal/avatars/look'
 
 /** A conta fica guardada junto do token: abrir o app não espera o servidor. */
 const USER_KEY = 'sabado_user'
@@ -39,7 +40,13 @@ function toUser(data: AuthUser): User {
     email: isGuest ? '' : data.email,
     nickname: data.profile?.nickname || 'Jogador',
     isGuest,
+    avatar: parseLook(data.profile?.avatar),
+    exclusives: readGrants(data.profile?.avatar_grants),
   }
+}
+
+function readGrants(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item) => typeof item === 'string') : []
 }
 
 function readCachedUser(): User | null {
@@ -53,6 +60,8 @@ function readCachedUser(): User | null {
       email: typeof parsed.email === 'string' ? parsed.email : '',
       nickname: parsed.nickname,
       isGuest: Boolean(parsed.isGuest),
+      avatar: parseLook(parsed.avatar),
+      exclusives: readGrants(parsed.exclusives),
     }
   } catch {
     return null

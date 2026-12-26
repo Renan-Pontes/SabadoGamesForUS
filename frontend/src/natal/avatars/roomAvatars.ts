@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo } from 'react'
-import { assignAvatars, avatarFor, avatarForName, nameKey, type AvatarInfo } from './avatars'
+import { assignAvatars, avatarFor, avatarForName, nameKey, type AvatarInfo, type AvatarSeat } from './avatars'
 
 /**
  * Os avatares da mesa inteira, para quem só sabe o nome (o PlayerBadge dos
@@ -11,7 +11,7 @@ export type RoomAvatars = {
   byName: ReadonlyMap<string, AvatarInfo>
 }
 
-export type AvatarPlayer = { id: number; name?: string | null }
+export type AvatarPlayer = AvatarSeat & { name?: string | null }
 
 export function buildRoomAvatars(players: ReadonlyArray<AvatarPlayer>): RoomAvatars {
   const byId = assignAvatars(players)

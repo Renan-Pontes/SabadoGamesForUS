@@ -72,6 +72,16 @@ def bump_version(room, **fields) -> None:
             room.version += 1
 
 
+def bump_user_rooms(user_id) -> None:
+    """
+    Sobe a versão de toda sala em que a pessoa está (apelido ou avatar novo),
+    num UPDATE só. Não mexe em last_activity_at: trocar de avatar não
+    ressuscita sala velha. Chame DEPOIS de gravar o perfil.
+    """
+    rooms = Player.objects.filter(user_id=user_id).values("room_id")
+    Room.objects.filter(pk__in=rooms).update(version=F("version") + 1)
+
+
 def is_online(last_seen, now) -> bool:
     return bool(last_seen) and now - last_seen <= ONLINE_WINDOW
 
@@ -201,21 +211,23 @@ def sync_payload(code, *, viewer=None, known_version=None, mine=False, tv=False,
     rows = (
         Player.objects.filter(room_id=room_id)
         .order_by("joined_at", "id")
-        .values("id", "name", "is_host", "ready", "joined_at", "last_seen_at", "state")
+        .values("id", "name", "is_host", "ready", "joined_at", "last_seen_at", "state", "user__profile__avatar")
     )
     for row in rows:
         visible = show_states and (not mine or row["id"] == me)
-        players.append(
-            {
-                "id": row["id"],
-                "name": row["name"],
-                "is_host": row["is_host"],
-                "ready": row["ready"],
-                "online": is_online(row["last_seen_at"], now),
-                "joined_at": _iso(row["joined_at"]),
-                "state": row["state"] if visible else None,
-            }
-        )
+        player = {
+            "id": row["id"],
+            "name": row["name"],
+            "is_host": row["is_host"],
+            "ready": row["ready"],
+            "online": is_online(row["last_seen_at"], now),
+            "joined_at": _iso(row["joined_at"]),
+            "state": row["state"] if visible else None,
+        }
+        # Só quem montou avatar carrega a chave; os outros são mascotes.
+        if row["user__profile__avatar"]:
+            player["avatar"] = row["user__profile__avatar"]
+        players.append(player)
 
     return {
         "same": False,

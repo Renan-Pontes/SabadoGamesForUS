@@ -1,7 +1,8 @@
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { Box, Typography } from '@mui/material'
-import { RoomAvatarsProvider } from '../natal/avatars'
+import { randomLook, RoomAvatarsProvider } from '../natal/avatars'
 import { useMusic } from '../halloween/audio'
+import { seededRng } from '../halloween/engine/helpers'
 import { runSimulation } from '../halloween/engine/testkit'
 import type { BaseState, HInput, HPlayer, HalloweenViewProps } from '../halloween/engine/types'
 import { CenterMessage, HalloweenFrame } from '../halloween/framework/Frame'
@@ -22,7 +23,7 @@ import { SEASON_SLUGS } from '../season'
  * verdade (os efeitos rodam, ao contrário do teste de fumaça). Serve para
  * conferir o visual de cada fase sem montar uma sala com 15 celulares.
  *
- *   /dev/preview?game=pergunta-trocada&players=8&view=tv&step=12&auto=1
+ *   /dev/preview?game=pergunta-trocada&players=8&view=tv&step=12&auto=1&avatars=1
  */
 
 const NAMES = [
@@ -32,12 +33,19 @@ const NAMES = [
 
 const PREVIEW_SLUGS = SEASON_SLUGS.filter((slug) => slug in HALLOWEEN_REGISTRY) as (keyof typeof HALLOWEEN_REGISTRY)[]
 
-function previewPlayers(n: number): HPlayer[] {
+/** Com `looks`, dois de cada três jogadores têm avatar montado (e o primeiro é o Zênite). */
+function previewPlayers(n: number, looks: boolean): HPlayer[] {
+  const rng = seededRng(2027)
+  const avatar = (index: number) => {
+    const look = randomLook(rng)
+    return !looks || index % 3 === 2 ? {} : { avatar: index === 0 ? { special: 'zenite' } : look }
+  }
   return Array.from({ length: n }, (_, index) => ({
     id: index + 1,
     name: NAMES[index] ?? `Jogador ${index + 1}`,
     isHost: index === 0,
     online: true,
+    ...avatar(index),
   }))
 }
 
@@ -52,6 +60,7 @@ function readParams() {
     view: params.get('view') ?? 'tv',
     step: Number(params.get('step')) || 0,
     auto: params.get('auto') === '1',
+    looks: params.get('avatars') === '1',
     seed: Number(params.get('seed')) || 7,
   }
 }
@@ -71,9 +80,10 @@ export default function Preview() {
   const [view, setView] = useState(initial.view)
   const [step, setStep] = useState(initial.step)
   const [auto, setAuto] = useState(initial.auto)
+  const [looks, setLooks] = useState(initial.looks)
   const [cameo, setCameo] = useState<LiveCameo>('caramelo')
   const game = HALLOWEEN_REGISTRY[slug]
-  const players = useMemo(() => previewPlayers(count), [count])
+  const players = useMemo(() => previewPlayers(count, looks), [count, looks])
 
   // Uma partida inteira com bots; cada estado diferente vira um "momento".
   const moments = useMemo<Moment[]>(() => {
@@ -92,7 +102,7 @@ export default function Preview() {
   const index = Math.min(step, moments.length - 1)
   const full = moments[index].state
 
-  useEffect(() => writeParams({ game: slug, players: count, view, step: index, auto: auto ? 1 : 0 }), [slug, count, view, index, auto])
+  useEffect(() => writeParams({ game: slug, players: count, view, step: index, auto: auto ? 1 : 0, avatars: looks ? 1 : 0 }), [slug, count, view, index, auto, looks])
 
   // Modo automático: avança um momento a cada 5 s (dá tempo de a animação e o som rodarem).
   useEffect(() => {
@@ -173,6 +183,9 @@ export default function Preview() {
         </span>
         <label>
           <input type="checkbox" checked={auto} onChange={(event) => setAuto(event.target.checked)} /> auto
+        </label>
+        <label>
+          <input type="checkbox" checked={looks} onChange={(event) => setLooks(event.target.checked)} /> avatares
         </label>
         <select value={cameo} onChange={(event) => setCameo(event.target.value as LiveCameo)} aria-label="visita da TV">
           {CAMEOS.map((kind) => (

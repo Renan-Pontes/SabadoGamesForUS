@@ -13,7 +13,14 @@ import type { MusicTrack } from '../audio'
  */
 
 /** Uma pessoa da sala, como o motor enxerga. */
-export type HPlayer = { id: number; name: string; isHost: boolean; online: boolean }
+export type HPlayer = {
+  id: number
+  name: string
+  isHost: boolean
+  online: boolean
+  /** Avatar montado pela pessoa. Só as telas recebem; o motor nunca vê. */
+  avatar?: unknown
+}
 
 /** Resposta de um jogador. `k` é o `inputKey` que ela responde. */
 export type HInput = { k: string; [field: string]: unknown }

@@ -1,7 +1,10 @@
+import { lookLabel, parseLook, type AvatarLook } from './look'
+
 /**
  * Avatares da Virada: cada pessoa da mesa vira um personagem do réveillon com uma
- * cor própria, e é o MESMO na TV e no celular. Nada fica guardado no
- * backend: tudo sai do id do jogador (e da mesa, para não repetir).
+ * cor própria, e é o MESMO na TV e no celular. Mascote e cor saem do id do
+ * jogador (e da mesa, para não repetir). Quem montou um avatar na conta
+ * aparece como ele (`look`), mantendo a cor da mesa.
  *
  *   const avatars = assignAvatars(room.players)   // Map id → avatar
  *   avatarFor(player, room.players)               // um só
@@ -36,6 +39,20 @@ export type AvatarInfo = {
   color: string
   /** Posição em AVATARS. */
   index: number
+  /** Avatar montado pela pessoa: desenhado no lugar do mascote. */
+  look?: AvatarLook
+}
+
+/** Jogador como o sync (`avatar`) ou o GET da sala (`user.profile.avatar`) trazem. */
+export type AvatarSeat = {
+  id: number
+  avatar?: unknown
+  user?: { profile?: { avatar?: unknown } | null } | null
+}
+
+function dress(info: AvatarInfo, player: AvatarSeat): AvatarInfo {
+  const look = parseLook(player.avatar ?? player.user?.profile?.avatar)
+  return look ? { ...info, look, label: lookLabel(look), article: 'o' } : info
 }
 
 /**
@@ -83,10 +100,11 @@ export function preferredAvatarIndex(playerId: number): number {
  * avatar de quem já estava sentado. Com mais de 15, volta a repetir,
  * sempre pelo menos usado.
  */
-export function assignAvatars(players: ReadonlyArray<{ id: number }>): Map<number, AvatarInfo> {
+export function assignAvatars(players: ReadonlyArray<AvatarSeat>): Map<number, AvatarInfo> {
   const ids = [...new Set(players.map((player) => player.id))].sort((a, b) => a - b)
   const uses = new Array<number>(COUNT).fill(0)
   const result = new Map<number, AvatarInfo>()
+  const seats = new Map(players.map((player) => [player.id, player]))
 
   for (const id of ids) {
     const start = preferredAvatarIndex(id)
@@ -100,7 +118,7 @@ export function assignAvatars(players: ReadonlyArray<{ id: number }>): Map<numbe
       }
     }
     uses[slot] += 1
-    result.set(id, AVATARS[slot])
+    result.set(id, dress(AVATARS[slot], seats.get(id) ?? { id }))
   }
   return result
 }
@@ -109,12 +127,12 @@ export function assignAvatars(players: ReadonlyArray<{ id: number }>): Map<numbe
  * O avatar de uma pessoa. Com a mesa (`roster`), evita repetir; sem ela,
  * fica no preferido pelo id — ainda o mesmo em todas as telas.
  */
-export function avatarFor(player: { id: number }, roster?: ReadonlyArray<{ id: number }>): AvatarInfo {
+export function avatarFor(player: AvatarSeat, roster?: ReadonlyArray<AvatarSeat>): AvatarInfo {
   if (roster && roster.some((item) => item.id === player.id)) {
     const assigned = assignAvatars(roster).get(player.id)
     if (assigned) return assigned
   }
-  return AVATARS[preferredAvatarIndex(player.id)]
+  return dress(AVATARS[preferredAvatarIndex(player.id)], player)
 }
 
 /** Chave de nome para casar o mesmo jogador entre telas ("  Ana " = "ana"). */

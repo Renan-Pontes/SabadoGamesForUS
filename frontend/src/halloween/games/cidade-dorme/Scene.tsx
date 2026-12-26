@@ -247,7 +247,7 @@ export function Guest({
         {!asleep && !face && <Body color={avatar.color} raised={mood === 'dance'} size={size} top={head * 0.82} />}
         <Box sx={{ position: 'absolute', left: (size - head) / 2, top: 0, borderRadius: '50%', boxShadow: glow ? `0 0 0 6px ${glow}, 0 0 34px 8px ${withAlpha(glow, 0.7)}` : '0 4px 12px rgba(0,0,0,0.35)' }}>
           <ChristmasAvatar avatar={avatar} size={head} animated={!asleep} title="" />
-          {asleep && <SleepFace size={head} />}
+          {asleep && <SleepFace size={head} person={Boolean(avatar.look)} />}
         </Box>
         {phone && (
           <Box
@@ -306,18 +306,21 @@ function Body({ color, raised, size, top }: { color: string; raised: boolean; si
 }
 
 /** Máscara de dormir, bigode de canetinha e a boca do ronco. */
-function SleepFace({ size }: { size: number }) {
+function SleepFace({ size, person }: { size: number; person: boolean }) {
   return (
     <svg aria-hidden viewBox="0 0 64 64" width={size} height={size} style={{ position: 'absolute', inset: 0 }}>
       <circle cx="32" cy="32" r="32" fill="rgba(20, 24, 70, 0.22)" />
+      {/* Avatar montado: o rosto fica mais alto que o dos mascotes, e a boca é a dele. */}
+      <g transform={person ? 'translate(0 -4)' : undefined}>
       <path d="M2 27 H62" stroke="#3b2a78" strokeWidth="4" />
       <path d="M9 30 Q9 20 20 20 H44 Q55 20 55 30 Q55 41 44 41 Q37 41 32 36 Q27 41 20 41 Q9 41 9 30 Z" fill="#7a5cf0" stroke="#3b2a78" strokeWidth="2" />
       <g stroke="#fffaf0" strokeWidth="2.6" fill="none" strokeLinecap="round">
         <path d="M15 29 q5.5 5 11 0" />
         <path d="M38 29 q5.5 5 11 0" />
       </g>
-      <path d="M32 47 q-5 -5 -10 -1 q-4 3 -7 -1 M32 47 q5 -5 10 -1 q4 3 7 -1" stroke="#14102e" strokeWidth="3" fill="none" strokeLinecap="round" />
-      <ellipse cx="32" cy="54" rx="3.2" ry="4" fill="#14102e" />
+      </g>
+      <path transform={person ? 'translate(0 -7.5)' : undefined} d="M32 47 q-5 -5 -10 -1 q-4 3 -7 -1 M32 47 q5 -5 10 -1 q4 3 7 -1" stroke="#14102e" strokeWidth="3" fill="none" strokeLinecap="round" />
+      {!person && <ellipse cx="32" cy="54" rx="3.2" ry="4" fill="#14102e" />}
     </svg>
   )
 }

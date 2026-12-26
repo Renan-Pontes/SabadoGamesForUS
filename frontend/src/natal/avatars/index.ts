@@ -17,6 +17,8 @@ export {
   preferredAvatarIndex,
 } from './avatars'
 export { buildRoomAvatars, resolveAvatar, useAvatar, useRoomAvatars, useRosterAvatars } from './roomAvatars'
-export type { AvatarId, AvatarInfo } from './avatars'
+export { isSpecial, lookLabel, parseLook, randomLook, sameLook } from './look'
+export type { AvatarId, AvatarInfo, AvatarSeat } from './avatars'
+export type { AvatarLook, PersonLook, SpecialId } from './look'
 export type { ChristmasAvatarProps } from './ChristmasAvatar'
 export type { RoomAvatars, AvatarPlayer } from './roomAvatars'

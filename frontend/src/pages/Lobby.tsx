@@ -13,6 +13,7 @@ import { gameRoute, getGameMeta, gameName } from '../lib/gameCatalog'
 import type { Game } from '../lib/types'
 import { AppShell, Brand, GameShelves, LoadingScreen, MIST, Panel } from '../components/ui'
 import { avatarColor } from '../games/utils'
+import { AVATARS, ChristmasAvatar, preferredAvatarIndex } from '../natal/avatars'
 
 type ResumeInfo = {
   code: string
@@ -191,7 +192,11 @@ export default function Lobby() {
                 background: `radial-gradient(circle at 32% 28%, ${color}, ${color}b3 70%)`,
               }}
             >
-              {nickname.charAt(0).toUpperCase()}
+              {user?.avatar ? (
+                <ChristmasAvatar avatar={{ ...AVATARS[preferredAvatarIndex(user.id)], look: user.avatar }} size={34} title="" />
+              ) : (
+                nickname.charAt(0).toUpperCase()
+              )}
             </Box>
             <Box sx={{ textAlign: 'left', minWidth: 0 }}>
               <Typography
@@ -208,7 +213,7 @@ export default function Lobby() {
                 {nickname}
               </Typography>
               <Typography sx={{ fontSize: '0.68rem', lineHeight: 1, color: 'var(--text-muted)' }}>
-                {user?.isGuest ? 'Convidado · ver perfil' : 'Ver perfil'}
+                {!user?.avatar ? 'Montar meu avatar' : user.isGuest ? 'Convidado · ver perfil' : 'Ver perfil'}
               </Typography>
             </Box>
           </Button>

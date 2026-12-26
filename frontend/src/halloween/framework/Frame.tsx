@@ -113,7 +113,7 @@ function MeTag({ me }: { me: HPlayer }) {
   const avatar = useAvatar({ id: me.id, name: me.name })
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 0.6, mt: 0.4 }}>
-      <ChristmasAvatar avatar={avatar} size={22} title={`Você é ${avatar.label}`} />
+      <ChristmasAvatar avatar={avatar} size={22} title={avatar.look ? 'Seu avatar' : `Você é ${avatar.label}`} />
       <Typography noWrap sx={{ fontSize: '0.85rem', color: 'var(--text-muted)', maxWidth: 120 }}>
         {me.isHost ? '👑 ' : ''}
         {me.name}
