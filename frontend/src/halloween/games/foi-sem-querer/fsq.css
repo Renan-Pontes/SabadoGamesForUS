@@ -1,0 +1,55 @@
+/* Foi Sem Querer: só transform e opacity nos laços (barato para a TV). */
+
+/* A carta vira: começa de lado (invisível) e abre */
+.fsq-flip { animation: fsq-flip 620ms cubic-bezier(0.2, 1.1, 0.4, 1) both; transform-origin: center; backface-visibility: hidden; }
+@keyframes fsq-flip {
+  from { opacity: 0; transform: perspective(1600px) rotateY(-95deg) scale(0.92); }
+  35% { opacity: 1; }
+  to { opacity: 1; transform: perspective(1600px) rotateY(0) rotate(var(--fsq-tilt, 0deg)); }
+}
+
+/* A carta é jogada na mesa */
+.fsq-deal { animation: fsq-deal 520ms cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+@keyframes fsq-deal {
+  from { opacity: 0; transform: translateY(-40vh) rotate(-24deg); }
+  to { opacity: 1; transform: rotate(var(--fsq-tilt, 0deg)); }
+}
+
+/* O texto da branca entra na lacuna depois que a carta virou */
+.fsq-fill { animation: fsq-fill 380ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+@keyframes fsq-fill { from { opacity: 0; } to { opacity: 1; } }
+
+.fsq-pop { animation: fsq-pop 420ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+@keyframes fsq-pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+
+.fsq-stamp { animation: fsq-stamp 420ms cubic-bezier(0.3, 0, 0.2, 1) both; }
+@keyframes fsq-stamp {
+  from { opacity: 0; transform: rotate(-20deg) scale(2.6); }
+  70% { opacity: 1; transform: rotate(-8deg) scale(0.94); }
+  to { opacity: 1; transform: rotate(-8deg) scale(1); }
+}
+
+/* Respiro: a carta parada nunca fica morta */
+.fsq-float { animation: fsq-float 5s ease-in-out infinite; }
+@keyframes fsq-float {
+  0%, 100% { transform: translateY(0) rotate(-0.6deg); }
+  50% { transform: translateY(-10px) rotate(0.6deg); }
+}
+.fsq-blink { animation: fsq-blink 1.3s ease-in-out infinite; }
+@keyframes fsq-blink { 50% { opacity: 0.35; } }
+
+.fsq-rays { animation: fsq-spin 40s linear infinite; }
+@keyframes fsq-spin { to { transform: rotate(360deg); } }
+
+.fsq-rise { transform-origin: bottom; animation: fsq-rise 700ms cubic-bezier(0.2, 1.1, 0.4, 1) both; }
+@keyframes fsq-rise { from { transform: scaleY(0); } }
+
+/* Mão do celular: desliza com o dedo, sem barra */
+.fsq-hand { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.fsq-hand::-webkit-scrollbar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fsq-flip, .fsq-deal, .fsq-fill, .fsq-pop, .fsq-stamp, .fsq-float, .fsq-blink, .fsq-rays, .fsq-rise { animation: none; }
+  .fsq-flip, .fsq-deal { transform: rotate(var(--fsq-tilt, 0deg)); }
+  .fsq-stamp { transform: rotate(-8deg); }
+}

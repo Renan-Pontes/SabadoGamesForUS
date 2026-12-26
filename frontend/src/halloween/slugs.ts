@@ -43,9 +43,7 @@ export function isHalloweenSlug(slug: string | null | undefined): slug is Hallow
  * catálogo (`listGames`) até ficarem prontos. Cada jogo sai daqui no deploy
  * em que fica pronto e testado.
  */
-export const HALLOWEEN_WIP: readonly HalloweenSlug[] = [
-  'foi-sem-querer',
-]
+export const HALLOWEEN_WIP: readonly HalloweenSlug[] = []
 
 export function isHalloweenWip(slug: string | null | undefined): boolean {
   return Boolean(slug) && (HALLOWEEN_WIP as readonly string[]).includes(slug as string)
