@@ -115,3 +115,39 @@ class Profile(models.Model):
 
     def __str__(self) -> str:
         return self.nickname
+
+
+class CorreioSala(models.Model):
+    """Sala de um jogo que mora fora daqui (ver api/correio.py): só a caixa de recados."""
+
+    codigo = models.CharField(max_length=4, unique=True)
+    # sha256 da chave que só a TV tem
+    chave = models.CharField(max_length=64)
+    posto = models.PositiveIntegerField(default=1)
+    vista_em = models.DateTimeField(db_index=True)
+
+    def __str__(self):
+        return self.codigo
+
+
+class CorreioAparelho(models.Model):
+    sala = models.ForeignKey(CorreioSala, on_delete=models.CASCADE, related_name="aparelhos")
+    endereco = models.CharField(max_length=40)
+    visto_em = models.DateTimeField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["sala", "endereco"], name="correio_aparelho_unico")]
+
+
+class CorreioRecado(models.Model):
+    # O id (sempre crescente, nunca reaproveitado) é a ordem de chegada.
+    id = models.BigAutoField(primary_key=True)
+    sala = models.ForeignKey(CorreioSala, on_delete=models.CASCADE, related_name="recados")
+    de = models.CharField(max_length=40, blank=True, default="")
+    para = models.CharField(max_length=40, blank=True, default="")
+    vaga = models.CharField(max_length=12, blank=True, default="")
+    corpo = models.TextField()
+    criado_em = models.DateTimeField()
+
+    class Meta:
+        indexes = [models.Index(fields=["sala", "para", "id"], name="correio_caixa")]
