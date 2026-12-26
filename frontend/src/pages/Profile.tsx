@@ -8,12 +8,15 @@ import { useAuth } from '../context/useAuth'
 import { useRequireAuth } from '../context/useRequireAuth'
 import { friendlyError, updatePassword, updateProfile } from '../lib/api'
 import { AppShell, LoadingScreen, MIST, Panel, SnowCap } from '../components/ui'
-import { avatarColor } from '../games/utils'
+import { AVATARS, ChristmasAvatar, preferredAvatarIndex, type AvatarInfo } from '../natal/avatars'
+import AvatarEditor from '../components/avatar/AvatarEditor'
+import { useSaveAvatar } from '../components/avatar/useAvatarAccount'
 
 const NICKNAME_MAX = 20
 
 export default function Profile() {
   const navigate = useNavigate()
+  const saveAvatar = useSaveAvatar()
   const { isAuthenticated, isLoading, user, logout, refreshUser } = useAuth()
   useRequireAuth()
 
@@ -29,9 +32,11 @@ export default function Profile() {
   const [passwordSuccess, setPasswordSuccess] = useState(false)
   const [passwordError, setPasswordError] = useState('')
 
+  // Só quando o apelido muda: salvar o avatar não apaga o que está sendo digitado.
+  const savedNickname = user?.nickname
   useEffect(() => {
-    if (user?.nickname) setNickname(user.nickname)
-  }, [user])
+    if (savedNickname) setNickname(savedNickname)
+  }, [savedNickname])
 
   async function handleSave() {
     const trimmed = nickname.trim()
@@ -98,13 +103,15 @@ export default function Profile() {
 
   if (isLoading || !isAuthenticated) return <LoadingScreen label="CARREGANDO PERFIL" accent="var(--neon-purple)" />
 
-  const color = avatarColor(user?.nickname)
+  // Fora da sala não há mesa: um mascote de exemplo (cada mesa sorteia o seu).
+  const mascot: AvatarInfo = AVATARS[preferredAvatarIndex(user?.id ?? 0)]
+  const color = mascot.color
   const nicknameChanged = nickname.trim() !== (user?.nickname ?? '')
 
   return (
     <AppShell
       title="MEU PERFIL"
-      subtitle="É este nome que aparece na mesa."
+      subtitle="É assim que você aparece na mesa."
       accent="var(--neon-purple)"
       backdropTint={MIST.witch}
       onBack={() => navigate('/lobby')}
@@ -146,17 +153,12 @@ export default function Profile() {
               width: 100,
               height: 100,
               borderRadius: '50%',
-              display: 'grid',
-              placeItems: 'center',
-              fontFamily: 'var(--font-numeric)',
-              fontSize: '3rem',
-              color: '#080a24',
-              background: `radial-gradient(circle at 32% 28%, ${color}, ${color}b3 70%)`,
+              boxSizing: 'content-box',
               border: '4px solid var(--bg-card)',
               boxShadow: `0 12px 34px rgba(0,0,0,0.5), 0 0 30px ${color}44`,
             }}
           >
-            {(user?.nickname ?? 'J').charAt(0).toUpperCase()}
+            <ChristmasAvatar avatar={{ ...mascot, look: user?.avatar ?? undefined }} size={100} animated title="" />
           </Box>
 
           <Typography
@@ -178,8 +180,13 @@ export default function Profile() {
         </Box>
       </Panel>
 
+      {/* Avatar */}
+      <Panel title="MEU AVATAR" accent="var(--accent-gold)" sx={{ mt: 2.5 }} index={1}>
+        <AvatarEditor value={user?.avatar ?? null} mascot={mascot} exclusives={user?.exclusives} onSave={saveAvatar} />
+      </Panel>
+
       {/* Apelido */}
-      <Panel title="APELIDO" accent="var(--pumpkin)" sx={{ mt: 2.5 }} index={1}>
+      <Panel title="APELIDO" accent="var(--pumpkin)" sx={{ mt: 2.5 }} index={2}>
         {success && (
           <Alert severity="success" sx={{ mb: 2 }}>
             Apelido atualizado! A mesa já vai te chamar assim.
@@ -224,7 +231,7 @@ export default function Profile() {
 
       {user?.isGuest ? (
         /* Convidado não tem senha: no lugar do formulário, o aviso que importa */
-        <Panel title="CONTA DE CONVIDADO" icon="🎟️" accent="var(--neon-cyan)" sx={{ mt: 2.5 }} index={2}>
+        <Panel title="CONTA DE CONVIDADO" icon="🎟️" accent="var(--neon-cyan)" sx={{ mt: 2.5 }} index={3}>
           <Typography sx={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
             Você entrou só com o apelido, sem e-mail nem senha. A conta vive neste aparelho: se sair ou
             limpar o navegador, ela some feito onda na areia — e na próxima vez é só digitar o apelido de novo.
@@ -232,7 +239,7 @@ export default function Profile() {
         </Panel>
       ) : (
         /* Senha */
-        <Panel title="SENHA" accent="var(--neon-cyan)" sx={{ mt: 2.5 }} index={2}>
+        <Panel title="SENHA" accent="var(--neon-cyan)" sx={{ mt: 2.5 }} index={3}>
           {passwordSuccess && (
             <Alert severity="success" sx={{ mb: 2 }}>
               Senha atualizada!
@@ -295,7 +302,7 @@ export default function Profile() {
       )}
 
       {/* Conta */}
-      <Panel title="CONTA" accent="var(--accent-red)" sx={{ mt: 2.5 }} index={3}>
+      <Panel title="CONTA" accent="var(--accent-red)" sx={{ mt: 2.5 }} index={4}>
         <Button
           fullWidth
           variant="outlined"

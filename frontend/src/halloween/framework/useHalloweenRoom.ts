@@ -13,7 +13,7 @@ import { fetchSync, pushRoomState, type SyncPlayer, type SyncRoom } from '../net
 import { getStateWriter } from '../net/stateWriter'
 import { authorityStep, canJudge, type JudgeKind } from './authority'
 import { judgeDeviceId } from './device'
-import { isFresh, isInput, readRoomState, toHPlayers, type HalloweenRoomState } from './roomState'
+import { isFresh, isInput, readRoomState, toViewPlayers, type HalloweenRoomState } from './roomState'
 
 /**
  * A sala de um jogo de Halloween, vista por um aparelho.
@@ -310,7 +310,7 @@ export function useHalloweenRoom<S extends BaseState>(
   // --- O que as telas veem -------------------------------------------------
 
   const roomState = useMemo(() => readRoomState<S>(snap?.room.state), [snap])
-  const players = useMemo(() => toHPlayers(snap?.players ?? []), [snap])
+  const players = useMemo(() => toViewPlayers(snap?.players ?? []), [snap])
   const meId = view === 'tv' ? null : (snap?.me ?? null)
   const me = useMemo(() => players.find((player) => player.id === meId) ?? null, [players, meId])
   const isHost = Boolean(me?.isHost)

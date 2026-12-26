@@ -28,6 +28,7 @@ from . import (
     sintonia,
     souma,
 )
+from .avatar import clean_avatar
 from .halloween import is_halloween
 from .models import Game, Player, Profile, Room
 
@@ -113,7 +114,7 @@ def redact_room_state(slug, status, state):
 class ProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = Profile
-        fields = ["nickname"]
+        fields = ["nickname", "avatar"]
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -122,6 +123,19 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ["id", "username", "email", "profile"]
+
+
+class OwnProfileSerializer(ProfileSerializer):
+    """O perfil para o próprio dono: só ele vê que exclusivos tem liberados."""
+
+    class Meta(ProfileSerializer.Meta):
+        fields = [*ProfileSerializer.Meta.fields, "avatar_grants"]
+
+
+class AccountSerializer(UserSerializer):
+    """A conta de quem está logado (nunca use para listar outras pessoas)."""
+
+    profile = OwnProfileSerializer(read_only=True)
 
 
 class RegisterSerializer(serializers.Serializer):
@@ -540,7 +554,22 @@ class PlayerStateSerializer(serializers.Serializer):
 
 
 class ProfileUpdateSerializer(serializers.Serializer):
-    nickname = serializers.CharField(max_length=80)
+    """Apelido, avatar ou os dois: cada tela manda só o que mudou."""
+
+    nickname = serializers.CharField(max_length=80, required=False)
+    avatar = serializers.JSONField(required=False)
+
+    def validate(self, attrs):
+        if not attrs:
+            raise serializers.ValidationError({"nickname": ["This field is required."]})
+        return attrs
+
+    def validate_avatar(self, value):
+        profile = getattr(self.context["request"].user, "profile", None)
+        try:
+            return clean_avatar(value, profile.avatar_grants if profile else ())
+        except ValueError as error:
+            raise serializers.ValidationError(str(error)) from error
 
     def validate_nickname(self, value):
         nickname = value.strip()
@@ -553,15 +582,24 @@ class ProfileUpdateSerializer(serializers.Serializer):
         return nickname
 
     def create(self, validated_data):
-        request = self.context["request"]
-        nickname = validated_data["nickname"]
-        profile = getattr(request.user, "profile", None)
-        if profile:
-            profile.nickname = nickname
-            profile.save(update_fields=["nickname"])
-        else:
-            profile = Profile.objects.create(user=request.user, nickname=nickname)
-        Player.objects.filter(user=request.user).update(name=nickname)
+        user = self.context["request"].user
+        nickname = validated_data.get("nickname")
+        with transaction.atomic():
+            profile = getattr(user, "profile", None)
+            if profile is None:
+                # Conta sem perfil que só mandou o avatar: ganha um apelido livre.
+                profile = (
+                    Profile.objects.create(user=user, nickname=nickname)
+                    if nickname
+                    else _create_guest_profile(user, "Jogador")
+                )
+            for field, value in validated_data.items():
+                setattr(profile, field, value)
+            profile.save(update_fields=list(validated_data))
+            if nickname:
+                Player.objects.filter(user=user).update(name=nickname)
+            # TV e celulares das salas em que a pessoa está veem a mudança.
+            deposito.bump_user_rooms(user.pk)
         return profile
 
 
@@ -694,6 +732,28 @@ class PalavraChaveClueSerializer(serializers.Serializer):
 
 class PalavraChaveGuessSerializer(serializers.Serializer):
     index = serializers.IntegerField(min_value=0, max_value=24)
+
+
+class PalavraChavePointSerializer(serializers.Serializer):
+    # None tira o dedo da mesa.
+    index = serializers.IntegerField(min_value=0, max_value=24, allow_null=True)
+
+
+class PalavraChaveSetupSerializer(serializers.Serializer):
+    """Arrumação da mesa: times, mestres, opções e o "Começar"."""
+
+    op = serializers.ChoiceField(choices=["team", "master", "shuffle", "options", "start"])
+    team = serializers.ChoiceField(choices=list(palavra_chave.TEAMS), required=False)
+    wants = serializers.BooleanField(required=False, default=True)
+    pack = serializers.ChoiceField(choices=list(palavra_chave.PACK_CHOICES), required=False)
+    seconds = serializers.ChoiceField(choices=list(palavra_chave.TIMER_CHOICES), required=False)
+    # Sem default: num formulário sem o campo, BooleanField viraria False.
+    double_check = serializers.BooleanField(required=False, allow_null=True, default=None)
+
+
+class PalavraChaveHostSerializer(serializers.Serializer):
+    op = serializers.ChoiceField(choices=["undo", "skip", "master", "rematch"])
+    player_id = serializers.IntegerField(required=False)
 
 
 # --- O Infiltrado -----------------------------------------------------------

@@ -349,8 +349,8 @@ class Command(BaseCommand):
                 "slug": "palavra-chave",
                 "name": "Palavra-Chave",
                 "description": (
-                    "Dois times, 25 palavras e um espião-mestre que só pode dizer "
-                    "uma palavra e um número. Cuidado com o assassino."
+                    "Dois times, 25 palavras e um mestre que só pode dizer uma "
+                    "palavra e um número. Cuidado com a palavra morta."
                 ),
                 "min_players": 4,
                 "max_players": 15,

@@ -1,4 +1,5 @@
 import { createContext } from 'react'
+import type { AvatarLook } from '../natal/avatars'
 
 export interface User {
   id: number
@@ -6,6 +7,10 @@ export interface User {
   nickname: string
   /** Entrou só com apelido: não tem e-mail nem senha para voltar depois. */
   isGuest: boolean
+  /** Avatar montado; null = mascote. */
+  avatar: AvatarLook | null
+  /** Avatares exclusivos que esta conta pode usar. */
+  exclusives: string[]
 }
 
 export interface AuthContextType {

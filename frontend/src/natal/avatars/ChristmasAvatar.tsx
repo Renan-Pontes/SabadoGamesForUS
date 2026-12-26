@@ -1,9 +1,13 @@
 import { useId, type CSSProperties, type ReactNode } from 'react'
 import { getAvatar, type AvatarId, type AvatarInfo } from './avatars'
+import { isSpecial } from './look'
+import PersonArt from './PersonArt'
+import ZeniteArt from './ZeniteArt'
 import './avatars.css'
 
 /*
- * Os 15 avatares da Virada, em SVG puro (viewBox 64×64, círculo de fundo na
+ * Os 15 mascotes da Virada (quem montou o próprio avatar vai para PersonArt),
+ * em SVG puro (viewBox 64×64, círculo de fundo na
  * cor da pessoa). Formas grandes e poucas: precisam ler a 28 px no celular
  * e a 120 px na TV.
  */
@@ -341,7 +345,7 @@ export default function ChristmasAvatar({
       role={label ? 'img' : undefined}
       aria-label={label || undefined}
       aria-hidden={label ? undefined : true}
-      data-avatar={info.id}
+      data-avatar={info.look ? 'look' : info.id}
       style={{
         display: 'block',
         flexShrink: 0,
@@ -363,7 +367,13 @@ export default function ChristmasAvatar({
           className={moving ? 'xa-bob' : 'xa-off'}
           style={moving ? ({ '--xa-blink-delay': blinkDelay, animationDelay: bobDelay } as CSSProperties) : undefined}
         >
-          {ART[info.id]()}
+          {!info.look ? (
+            ART[info.id]()
+          ) : isSpecial(info.look) ? (
+            <ZeniteArt uid={clipId} />
+          ) : (
+            <PersonArt look={info.look} uid={clipId} />
+          )}
         </g>
         {frozen && <circle cx={32} cy={32} r={32} fill="rgba(190, 225, 255, 0.35)" />}
       </g>

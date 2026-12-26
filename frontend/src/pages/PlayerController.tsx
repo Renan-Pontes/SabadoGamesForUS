@@ -1,6 +1,7 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { Box, Typography, Button } from '@mui/material'
+import EditRoundedIcon from '@mui/icons-material/EditRounded'
 import { useAuth } from '../context/useAuth'
 import { useRequireAuth } from '../context/useRequireAuth'
 import { friendlyError, getRoom, joinRoom, sendHeartbeat, setReady } from '../lib/api'
@@ -11,7 +12,9 @@ import { isHalloweenSlug } from '../halloween/slugs'
 import { AppShell, LoadingScreen, MIST, Panel, RoomCode, Snowman, TutorialOverlay, withAlpha } from '../components/ui'
 import { PlayerRoster } from '../games/ui'
 import { haptic } from '../games/utils'
-import { assignAvatars, ChristmasAvatar, type AvatarInfo } from '../natal/avatars'
+import { assignAvatars, ChristmasAvatar, type AvatarInfo, type AvatarLook } from '../natal/avatars'
+import AvatarDialog from '../components/avatar/AvatarDialog'
+import { useAvatarWindow, useSaveAvatar } from '../components/avatar/useAvatarAccount'
 
 /** Recadinho da espera (um por pessoa, sempre o mesmo: sai do id do jogador). */
 const WAITING_TIPS = [
@@ -36,6 +39,13 @@ export default function PlayerController() {
   const [joinError, setJoinError] = useState('')
   const [joining, setJoining] = useState(true)
   const [togglingReady, setTogglingReady] = useState(false)
+  const avatarWindow = useAvatarWindow()
+  // O host começou com o editor aberto: o rascunho é salvo no caminho para o jogo.
+  const saveAvatar = useSaveAvatar()
+  const avatarDraft = useRef<AvatarLook | null | undefined>(undefined)
+  const setAvatarDraft = useCallback((look: AvatarLook | null | undefined) => {
+    avatarDraft.current = look
+  }, [])
 
   useEffect(() => {
     if (code) saveLastRoom(code, 'player')
@@ -80,7 +90,11 @@ export default function PlayerController() {
         setRoom(data)
         setError('')
         if (data.status === 'live') {
-          if (!getStayInLobby(roomCode)) navigate(gameRoute(roomCode, 'player'))
+          if (!getStayInLobby(roomCode)) {
+            if (avatarDraft.current !== undefined) saveAvatar(avatarDraft.current).catch(() => undefined)
+            avatarDraft.current = undefined
+            navigate(gameRoute(roomCode, 'player'))
+          }
         } else if (getStayInLobby(roomCode)) {
           clearStayInLobby(roomCode)
         }
@@ -96,7 +110,7 @@ export default function PlayerController() {
       active = false
       window.clearInterval(interval)
     }
-  }, [code, navigate])
+  }, [code, navigate, saveAvatar])
 
   // Presença: sem isso o host vê você como offline.
   useEffect(() => {
@@ -138,6 +152,11 @@ export default function PlayerController() {
     } finally {
       setTogglingReady(false)
     }
+  }
+
+  // Avatar novo: busca a mesa já, sem esperar o próximo ciclo.
+  function handleAvatarSaved() {
+    if (code) getRoom(code).then(setRoom).catch(() => undefined)
   }
 
   const players = useMemo(() => room?.players ?? [], [room?.players])
@@ -190,7 +209,18 @@ export default function PlayerController() {
       error={error}
       headerRight={<RoomCode code={roomCode} size="sm" accent={accent} label="SALA" />}
     >
-      {myAvatar && <YouAre avatar={myAvatar} name={player?.name || user?.nickname || 'Você'} />}
+      {myAvatar && (
+        <>
+          <YouAre avatar={myAvatar} name={player?.name || user?.nickname || 'Você'} onEdit={avatarWindow.show} />
+          <AvatarDialog
+            open={avatarWindow.open}
+            onClose={avatarWindow.hide}
+            mascot={myAvatar}
+            onSaved={handleAvatarSaved}
+            onDraft={setAvatarDraft}
+          />
+        </>
+      )}
 
       {/* Status grande — é o que a pessoa checa de relance */}
       <Panel accent={statusColor} highlight snow>
@@ -347,7 +377,7 @@ export default function PlayerController() {
 }
 
 /** "Esse é você na TV": o seu avatar grande, para achar a si mesmo na mesa. */
-function YouAre({ avatar, name }: { avatar: AvatarInfo; name: string }) {
+function YouAre({ avatar, name, onEdit }: { avatar: AvatarInfo; name: string; onEdit: () => void }) {
   return (
     <Box
       className="animate-pop-in"
@@ -365,7 +395,7 @@ function YouAre({ avatar, name }: { avatar: AvatarInfo; name: string }) {
       }}
     >
       <Box sx={{ flexShrink: 0, borderRadius: '50%', boxShadow: `0 0 0 4px ${withAlpha(avatar.color, 0.35)}, 0 10px 24px rgba(0,0,0,0.45)` }}>
-        <ChristmasAvatar avatar={avatar} size={104} animated title={`Seu avatar: ${avatar.label}`} />
+        <ChristmasAvatar avatar={avatar} size={104} animated title={avatar.look ? 'Seu avatar' : `Seu avatar: ${avatar.label}`} />
       </Box>
       <Box sx={{ minWidth: 0 }}>
         <Typography sx={{ fontSize: '0.72rem', letterSpacing: '0.18em', fontWeight: 800, color: 'var(--text-muted)' }}>
@@ -381,11 +411,23 @@ function YouAre({ avatar, name }: { avatar: AvatarInfo; name: string }) {
             textShadow: `0 0 16px ${withAlpha(avatar.color, 0.45)}`,
           }}
         >
-          {avatar.article === 'a' ? 'A' : 'O'} {avatar.label}
+          {avatar.look ? name : `${avatar.article === 'a' ? 'A' : 'O'} ${avatar.label}`}
         </Typography>
-        <Typography noWrap sx={{ color: 'var(--text-secondary)', fontSize: '0.92rem', fontWeight: 700, mt: 0.25 }}>
-          {name}
-        </Typography>
+        {!avatar.look && (
+          <Typography noWrap sx={{ color: 'var(--text-secondary)', fontSize: '0.92rem', fontWeight: 700, mt: 0.25 }}>
+            {name}
+          </Typography>
+        )}
+        <Button
+          size="small"
+          variant="text"
+          color="inherit"
+          startIcon={<EditRoundedIcon sx={{ fontSize: '1rem !important' }} />}
+          onClick={onEdit}
+          sx={{ ml: -1, mt: 0.25, px: 1, minHeight: 40, textTransform: 'none', fontSize: '0.85rem', color: 'var(--text-secondary)' }}
+        >
+          {avatar.look ? 'Editar avatar' : 'Montar meu avatar'}
+        </Button>
       </Box>
     </Box>
   )

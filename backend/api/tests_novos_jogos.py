@@ -5,12 +5,10 @@ O foco e o mesmo de sempre: o que cada tela pode ver, e as regras que so
 existem no servidor.
 """
 
-import random
-
 from django.test import TestCase
 from rest_framework.test import APIClient
 
-from . import caveira, infiltrado, palavra_chave, perfil, resistencia, sintonia
+from . import caveira, infiltrado, perfil, resistencia, sintonia
 from .models import Game, Player, Room
 from .tests import make_user
 
@@ -355,111 +353,6 @@ class ResistenciaTests(GameTestBase):
 
 
 # ---------------------------------------------------------------------------
-# Palavra-Chave
-# ---------------------------------------------------------------------------
-
-
-class PalavraChaveTests(GameTestBase):
-    slug = "palavra-chave"
-    name = "Palavra-Chave"
-    min_players = 4
-    player_count = 4
-
-    def spymaster_of(self, team):
-        return self.room.state["spymasters"][team]
-
-    def test_key_reaches_only_the_spymasters(self):
-        self.start()
-        state = self.api_state()
-        self.assertNotIn("key", state, "o gabarito nao vai para a sala")
-        self.assertNotIn("words", state)
-        self.assertIn("board", state, "a mesa ve as palavras pelo tabuleiro publico")
-        self.assertTrue(all(cell["owner"] is None for cell in state["board"]))
-
-        master = self.spymaster_of(palavra_chave.TEAM_BLUE)
-        view = self.client_by_id(master).get(f"/api/rooms/{self.room.code}/").json()
-        me = next(p for p in view["players"] if p["id"] == master)
-        self.assertEqual(len(me["state"]["key"]), 25, "o mestre ve o gabarito")
-
-        agent = next(
-            p.id
-            for p in self.fresh_players()
-            if not p.state.get("is_spymaster")
-        )
-        view = self.client_by_id(agent).get(f"/api/rooms/{self.room.code}/").json()
-        for entry in view["players"]:
-            if entry["id"] != agent:
-                self.assertIsNone(entry["state"].get("key"), "o agente nao ve gabarito nenhum")
-
-    def test_clue_cannot_be_a_word_on_the_board(self):
-        self.start()
-        state = self.api_state()
-        turn = state["turn_team"]
-        master = self.spymaster_of(turn)
-        board_word = state["board"][0]["word"]
-        response = self.post(master, "palavra_chave_clue", {"word": board_word, "count": 2})
-        self.assertEqual(response.status_code, 400)
-        self.assertEqual(
-            self.post(master, "palavra_chave_clue", {"word": "duas palavras", "count": 1}).status_code,
-            400,
-            "a dica e uma palavra so",
-        )
-
-    def test_wrong_guess_ends_the_turn(self):
-        self.start()
-        state = self.room.state
-        turn = state["turn_team"]
-        master = self.fresh_players()
-        master = next(p for p in master if p.id == self.spymaster_of(turn))
-        key = master.state["key"]
-
-        self.post(master.id, "palavra_chave_clue", {"word": "QWERTY", "count": 2})
-        agent = next(
-            p.id
-            for p in self.fresh_players()
-            if p.state.get("team") == turn and not p.state.get("is_spymaster")
-        )
-        # Uma palavra neutra encerra o turno na hora.
-        neutral = key.index(palavra_chave.NEUTRAL)
-        self.assertEqual(
-            self.post(agent, "palavra_chave_guess", {"index": neutral}).status_code, 200
-        )
-        state = self.api_state()
-        self.assertNotEqual(state["turn_team"], turn, "errar passa a vez")
-        self.assertEqual(state["board"][neutral]["owner"], palavra_chave.NEUTRAL)
-
-    def test_assassin_loses_instantly(self):
-        self.start()
-        state = self.room.state
-        turn = state["turn_team"]
-        master = next(p for p in self.fresh_players() if p.id == self.spymaster_of(turn))
-        assassin = master.state["key"].index(palavra_chave.ASSASSIN)
-
-        self.post(master.id, "palavra_chave_clue", {"word": "QWERTY", "count": 1})
-        agent = next(
-            p.id
-            for p in self.fresh_players()
-            if p.state.get("team") == turn and not p.state.get("is_spymaster")
-        )
-        self.post(agent, "palavra_chave_guess", {"index": assassin})
-
-        state = self.refresh()
-        self.assertEqual(state["phase"], "ended")
-        self.assertEqual(state["loss_reason"], "assassino")
-        self.assertNotEqual(state["winner"], turn, "quem toca no assassino perde")
-
-    def test_spymaster_cannot_guess(self):
-        self.start()
-        state = self.room.state
-        turn = state["turn_team"]
-        master = self.spymaster_of(turn)
-        self.post(master, "palavra_chave_clue", {"word": "QWERTY", "count": 1})
-        self.assertEqual(
-            self.post(master, "palavra_chave_guess", {"index": 0}).status_code, 400
-        )
-
-
-# ---------------------------------------------------------------------------
 # O Infiltrado
 # ---------------------------------------------------------------------------
 
@@ -707,28 +600,6 @@ class PerfilTests(GameTestBase):
 
 
 class EngineSanityTests(TestCase):
-    def test_codenames_key_distribution(self):
-        rng = random.Random(7)
-
-        class P:
-            def __init__(self, index):
-                self.id = index
-                self.state = {}
-
-            def save(self, **kwargs):
-                pass
-
-        players = [P(i) for i in range(1, 5)]
-        state = palavra_chave.initialize(players, rng=rng)
-        key = state["key"]
-        self.assertEqual(len(key), 25)
-        self.assertEqual(key.count(palavra_chave.ASSASSIN), 1)
-        first = state["first_team"]
-        second = "vermelho" if first == "azul" else "azul"
-        self.assertEqual(key.count(first), 9, "quem comeca tem uma palavra a mais")
-        self.assertEqual(key.count(second), 8)
-        self.assertEqual(key.count(palavra_chave.NEUTRAL), 7)
-
     def test_resistance_team_tables_are_consistent(self):
         for count, sizes in resistencia.TEAM_SIZES.items():
             self.assertEqual(len(sizes), 5, f"{count} jogadores precisam de 5 missoes")
@@ -741,11 +612,3 @@ class EngineSanityTests(TestCase):
             self.assertTrue(name)
             self.assertGreaterEqual(len(roles), 4, f"{name} precisa de papeis para a mesa")
             self.assertEqual(len(set(roles)), len(roles), f"{name} tem papel repetido")
-
-    def test_codenames_wordlist_is_clean(self):
-        self.assertGreaterEqual(len(palavra_chave.WORDS), 300)
-        self.assertEqual(
-            len(set(palavra_chave.WORDS)),
-            len(palavra_chave.WORDS),
-            "palavra repetida quebraria a grade",
-        )

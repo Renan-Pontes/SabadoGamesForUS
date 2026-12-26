@@ -1,0 +1,65 @@
+/* Duvido! Top 10 (prefixo dt-). Laço só com transform e opacity. */
+
+.dt-pop { animation: dtPop 420ms cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+@keyframes dtPop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+
+.dt-rise { animation: dtRise 480ms cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+@keyframes dtRise { from { opacity: 0; transform: translateY(34px); } to { opacity: 1; transform: none; } }
+
+.dt-stamp { animation: dtStamp 460ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+@keyframes dtStamp {
+  0% { opacity: 0; transform: rotate(-24deg) scale(3.4); }
+  60% { opacity: 1; transform: rotate(-7deg) scale(0.92); }
+  100% { opacity: 1; transform: rotate(-9deg) scale(1); }
+}
+
+.dt-beat { animation: dtBeat 1.1s ease-in-out infinite; }
+@keyframes dtBeat { 0%, 100% { transform: scale(1); } 20% { transform: scale(1.09); } 40% { transform: scale(1); } }
+
+.dt-suspense { animation: dtBeat 420ms ease-in-out infinite; }
+
+.dt-shake-1 { animation: dtShake 1.9s ease-in-out infinite; }
+.dt-shake-2 { animation: dtShake 760ms ease-in-out infinite; }
+.dt-shake-3 { animation: dtShake 300ms linear infinite; }
+@keyframes dtShake {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  25% { transform: translate(-2px, 1px) rotate(-0.35deg); }
+  50% { transform: translate(2px, -1px) rotate(0.3deg); }
+  75% { transform: translate(-1px, -2px) rotate(0.2deg); }
+}
+
+.dt-hit { animation: dtHit 700ms ease-in-out both; }
+@keyframes dtHit {
+  0%, 100% { transform: none; }
+  15% { transform: translateX(-16px) rotate(-7deg); }
+  35% { transform: translateX(14px) rotate(6deg); }
+  55% { transform: translateX(-9px) rotate(-4deg); }
+  75% { transform: translateX(6px) rotate(2deg); }
+}
+
+/* O coração perdido: pula, racha e cai. */
+.dt-heart-lost { animation: dtHeart 1700ms 350ms ease-in both; }
+@keyframes dtHeart {
+  0% { transform: scale(1); opacity: 1; }
+  22% { transform: scale(1.5) rotate(-10deg); opacity: 1; }
+  34% { transform: scale(1.35) rotate(10deg); }
+  100% { transform: translateY(130px) rotate(70deg) scale(0.5); opacity: 0; }
+}
+
+.dt-glow { animation: dtGlow 2.6s ease-in-out infinite; }
+@keyframes dtGlow { 0%, 100% { opacity: 0.65; } 50% { opacity: 1; } }
+.dt-seat { transition: transform 380ms cubic-bezier(0.3, 1.4, 0.4, 1), opacity 380ms ease; }
+
+.dt-row { animation: dtRow 420ms cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+@keyframes dtRow { from { opacity: 0; transform: rotateX(-88deg); } to { opacity: 1; transform: none; } }
+
+.dt-bulb-on { animation: dtPop 380ms cubic-bezier(0.2, 1.8, 0.4, 1) both; }
+
+.dt-press { transition: transform 90ms ease; }
+.dt-press:active { transform: scale(0.95); }
+
+@media (prefers-reduced-motion: reduce) {
+  .dt-beat, .dt-glow, .dt-suspense, .dt-shake-1, .dt-shake-2, .dt-shake-3 { animation: none; }
+  .dt-pop, .dt-rise, .dt-stamp, .dt-hit, .dt-row, .dt-bulb-on, .dt-heart-lost { animation-duration: 1ms; }
+  .dt-seat { transition: none; }
+}

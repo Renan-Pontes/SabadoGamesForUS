@@ -1,5 +1,6 @@
 import { isHalloweenWip } from '../halloween/slugs'
 import { splitSeason } from '../season'
+import type { AvatarLook } from '../natal/avatars'
 import type { AuthUser, Game, Player, Room } from './types'
 
 const DEFAULT_API = 'https://sabadogames.pythonanywhere.com'
@@ -175,7 +176,11 @@ export async function getMe(): Promise<{ user: AuthUser }> {
   return request('/auth/me/')
 }
 
-export async function updateProfile(payload: { nickname: string }): Promise<{ profile: { nickname: string } }> {
+/** Apelido, avatar ({} = voltar ao mascote) ou os dois: só muda o que for mandado. */
+export async function updateProfile(payload: {
+  nickname?: string
+  avatar?: AvatarLook | Record<string, never>
+}): Promise<{ profile: { nickname: string; avatar?: unknown } }> {
   return request('/auth/profile/', {
     method: 'PUT',
     body: JSON.stringify(payload),
@@ -528,6 +533,48 @@ export async function palavraChaveGuess(code: string, index: number): Promise<Ro
 
 export async function palavraChavePass(code: string): Promise<Room> {
   return request<Room>(`/rooms/${code}/palavra_chave_pass/`, { method: 'POST' })
+}
+
+/** Aponta uma palavra (sem virar); null tira o dedo. */
+export async function palavraChavePoint(code: string, index: number | null): Promise<Room> {
+  return request<Room>(`/rooms/${code}/palavra_chave_point/`, {
+    method: 'POST',
+    body: JSON.stringify({ index }),
+  })
+}
+
+export type PalavraChaveSetupOp =
+  | { op: 'team'; team: 'azul' | 'vermelho' }
+  | { op: 'master'; wants: boolean }
+  | { op: 'shuffle' }
+  | { op: 'options'; pack?: string; seconds?: number; double_check?: boolean }
+  | { op: 'start' }
+
+/** Arrumação da mesa: times, mestres, opções e o "Começar". */
+export async function palavraChaveSetup(code: string, payload: PalavraChaveSetupOp): Promise<Room> {
+  return request<Room>(`/rooms/${code}/palavra_chave_setup/`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export type PalavraChaveHostOp =
+  | { op: 'undo' }
+  | { op: 'skip' }
+  | { op: 'rematch' }
+  | { op: 'master'; player_id: number }
+
+/** Só o host: corrigir a última jogada, pular a vez, trocar mestre, revanche. */
+export async function palavraChaveHost(code: string, payload: PalavraChaveHostOp): Promise<Room> {
+  return request<Room>(`/rooms/${code}/palavra_chave_host/`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+/** Relógio da mesa: chame quando um prazo vencer. */
+export async function palavraChaveTick(code: string): Promise<Room> {
+  return request<Room>(`/rooms/${code}/palavra_chave_tick/`, { method: 'POST' })
 }
 
 // --- O Infiltrado -----------------------------------------------------------

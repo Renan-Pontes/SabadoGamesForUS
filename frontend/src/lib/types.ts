@@ -17,7 +17,12 @@ export type AuthUser = {
   id: number
   username: string
   email: string
-  profile?: { nickname: string } | null
+  profile?: {
+    nickname: string
+    avatar?: unknown
+    /** Avatares exclusivos liberados: só vem na própria conta. */
+    avatar_grants?: string[]
+  } | null
 }
 
 export type Player = {
@@ -29,6 +34,8 @@ export type Player = {
     email: string
     profile?: {
       nickname: string
+      /** Avatar montado pela pessoa ({} = mascote); leia com `parseLook`. */
+      avatar?: unknown
     }
   }
   device_id: string

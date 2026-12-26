@@ -1,7 +1,8 @@
 from datetime import timedelta
 import secrets
 
-from django.db.models import Prefetch
+from django.db import transaction
+from django.db.models import F, Prefetch
 from django.utils import timezone
 from rest_framework import mixins, permissions, status, viewsets
 from rest_framework.decorators import action
@@ -65,6 +66,9 @@ from .serializers import (
     InfiltradoVoteSerializer,
     PalavraChaveClueSerializer,
     PalavraChaveGuessSerializer,
+    PalavraChaveHostSerializer,
+    PalavraChavePointSerializer,
+    PalavraChaveSetupSerializer,
     PerfilGuessSerializer,
     ResistenciaMissionSerializer,
     ResistenciaProposeSerializer,
@@ -97,7 +101,7 @@ from .serializers import (
     RoomCreateSerializer,
     RoomDetailSerializer,
     RoomSerializer,
-    UserSerializer,
+    AccountSerializer,
 )
 
 READ_MY_MIND_SLUG = "read-my-mind"
@@ -1568,7 +1572,7 @@ class AuthViewSet(viewsets.ViewSet):
         serializer.is_valid(raise_exception=True)
         result = serializer.save()
         return Response(
-            {"token": result["token"].key, "user": UserSerializer(result["user"]).data},
+            {"token": result["token"].key, "user": AccountSerializer(result["user"]).data},
             status=status.HTTP_201_CREATED,
         )
 
@@ -1579,7 +1583,7 @@ class AuthViewSet(viewsets.ViewSet):
         serializer.is_valid(raise_exception=True)
         result = serializer.save()
         return Response(
-            {"token": result["token"].key, "user": UserSerializer(result["user"]).data},
+            {"token": result["token"].key, "user": AccountSerializer(result["user"]).data},
             status=status.HTTP_201_CREATED,
         )
 
@@ -1588,18 +1592,18 @@ class AuthViewSet(viewsets.ViewSet):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         result = serializer.save()
-        return Response({"token": result["token"].key, "user": UserSerializer(result["user"]).data})
+        return Response({"token": result["token"].key, "user": AccountSerializer(result["user"]).data})
 
     @action(detail=False, methods=["get"], permission_classes=[permissions.IsAuthenticated])
     def me(self, request):
-        return Response({"user": UserSerializer(request.user).data})
+        return Response({"user": AccountSerializer(request.user).data})
 
     @action(detail=False, methods=["put"], permission_classes=[permissions.IsAuthenticated])
     def profile(self, request):
         serializer = ProfileUpdateSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         profile = serializer.save()
-        return Response({"profile": {"nickname": profile.nickname}})
+        return Response({"profile": {"nickname": profile.nickname, "avatar": profile.avatar}})
 
     @action(detail=False, methods=["put"], permission_classes=[permissions.IsAuthenticated])
     def password(self, request):
@@ -1629,6 +1633,7 @@ class RoomViewSet(mixins.CreateModelMixin, mixins.RetrieveModelMixin, viewsets.G
             "leilao_tick",
             "tv_ping",
             "sintonia_tick",
+            "palavra_chave_tick",
             "infiltrado_tick",
             "perfil_tick",
             "perfil_next",
@@ -1679,6 +1684,9 @@ class RoomViewSet(mixins.CreateModelMixin, mixins.RetrieveModelMixin, viewsets.G
             "palavra_chave_clue",
             "palavra_chave_guess",
             "palavra_chave_pass",
+            "palavra_chave_point",
+            "palavra_chave_setup",
+            "palavra_chave_host",
             "infiltrado_accuse",
             "infiltrado_vote",
             "infiltrado_spy_guess",
@@ -1787,6 +1795,12 @@ class RoomViewSet(mixins.CreateModelMixin, mixins.RetrieveModelMixin, viewsets.G
             return PalavraChaveClueSerializer
         if self.action == "palavra_chave_guess":
             return PalavraChaveGuessSerializer
+        if self.action == "palavra_chave_point":
+            return PalavraChavePointSerializer
+        if self.action == "palavra_chave_setup":
+            return PalavraChaveSetupSerializer
+        if self.action == "palavra_chave_host":
+            return PalavraChaveHostSerializer
         if self.action == "infiltrado_accuse":
             return InfiltradoAccuseSerializer
         if self.action == "infiltrado_vote":
@@ -2771,45 +2785,125 @@ class RoomViewSet(mixins.CreateModelMixin, mixins.RetrieveModelMixin, viewsets.G
     # Palavra-Chave
     # ------------------------------------------------------------------
 
+    def _palavra_chave_apply(self, request, run):
+        """
+        Uma jogada por vez: o UPDATE pega a trava da sala antes da leitura (como
+        em deposito.write_room_state), então dois toques simultâneos entram em
+        fila e o segundo já enxerga a mesa mudada pelo primeiro. O relógio
+        anda antes da jogada; `run(state, player, data, players)` devolve o erro.
+        """
+        room = self.get_object()
+        if room.game.slug != PALAVRA_CHAVE_SLUG:
+            return Response({"detail": "Invalid game."}, status=status.HTTP_400_BAD_REQUEST)
+        data = {}
+        if run is not None and self.get_serializer_class() is not RoomSerializer:
+            serializer = self.get_serializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            data = serializer.validated_data
+
+        with transaction.atomic():
+            Room.objects.filter(pk=room.pk).update(version=F("version") + 1)
+            room = Room.objects.select_related("game").get(pk=room.pk)
+            state = _room_state(room)
+            # Sala encerrada no meio, voltou ao lobby ou trocou de jogo: não reabre.
+            closed = room.status != Room.STATUS_LIVE and state.get("phase") != "ended"
+            if room.game.slug != PALAVRA_CHAVE_SLUG or not state.get("phase") or closed:
+                transaction.set_rollback(True)
+                return self._respond(room, "A partida não está aberta.")
+            players = _all_players(room)
+            changed = palavra_chave.tick(state)
+            error = None
+            if run is not None:
+                player = next((p for p in players if p.user_id == request.user.id), None)
+                if player is None:
+                    error = "Player not in room."
+                else:
+                    error = run(state, player, data, players)
+            if error and not changed:
+                transaction.set_rollback(True)
+                return self._respond(room, error)
+            if changed or run is not None:
+                _set_room_state(room, state)
+                # Corrigir a última jogada pode reabrir a partida; revanche também.
+                wanted = Room.STATUS_ENDED if state.get("phase") == "ended" else Room.STATUS_LIVE
+                if room.status != wanted:
+                    room.status = wanted
+                    room.save(update_fields=["status"])
+            else:
+                transaction.set_rollback(True)
+        return self._respond(room, error)
+
+    @action(detail=True, methods=["post"])
+    def palavra_chave_setup(self, request, code=None):
+        def run(state, player, data, players):
+            op = data["op"]
+            if op == "team":
+                return palavra_chave.choose_team(state, player, data.get("team"), players)
+            if op == "master":
+                return palavra_chave.volunteer(state, player, data["wants"], players)
+            if not palavra_chave.is_boss(player, players):
+                return "Só o host mexe nisso."
+            if op == "shuffle":
+                return palavra_chave.shuffle_teams(state, players)
+            if op == "options":
+                return palavra_chave.set_options(
+                    state, data.get("pack"), data.get("seconds"), data.get("double_check")
+                )
+            return palavra_chave.begin(state, players)
+
+        return self._palavra_chave_apply(request, run)
+
     @action(detail=True, methods=["post"])
     def palavra_chave_clue(self, request, code=None):
-        room, player, failure = self._game_context(request, PALAVRA_CHAVE_SLUG)
-        if failure:
-            return failure
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        state = _room_state(room)
-        error = palavra_chave.give_clue(
-            state, player, serializer.validated_data["word"], serializer.validated_data["count"]
+        return self._palavra_chave_apply(
+            request,
+            lambda state, player, data, players: palavra_chave.give_clue(
+                state, player, data["word"], data["count"]
+            ),
         )
-        if not error:
-            _set_room_state(room, state)
-        return self._respond(room, error)
+
+    @action(detail=True, methods=["post"])
+    def palavra_chave_point(self, request, code=None):
+        return self._palavra_chave_apply(
+            request,
+            lambda state, player, data, players: palavra_chave.point(state, player, data["index"]),
+        )
 
     @action(detail=True, methods=["post"])
     def palavra_chave_guess(self, request, code=None):
-        room, player, failure = self._game_context(request, PALAVRA_CHAVE_SLUG)
-        if failure:
-            return failure
-        serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        state = _room_state(room)
-        error = palavra_chave.guess_word(state, player, serializer.validated_data["index"])
-        if not error:
-            _set_room_state(room, state)
-            self._finish_if_ended(room, state)
-        return self._respond(room, error)
+        return self._palavra_chave_apply(
+            request,
+            lambda state, player, data, players: palavra_chave.guess_word(
+                state, player, data["index"], players=players
+            ),
+        )
 
     @action(detail=True, methods=["post"])
     def palavra_chave_pass(self, request, code=None):
-        room, player, failure = self._game_context(request, PALAVRA_CHAVE_SLUG)
-        if failure:
-            return failure
-        state = _room_state(room)
-        error = palavra_chave.end_turn(state, player)
-        if not error:
-            _set_room_state(room, state)
-        return self._respond(room, error)
+        return self._palavra_chave_apply(
+            request, lambda state, player, data, players: palavra_chave.end_turn(state, player)
+        )
+
+    @action(detail=True, methods=["post"])
+    def palavra_chave_host(self, request, code=None):
+        def run(state, player, data, players):
+            if not palavra_chave.is_boss(player, players):
+                return "Só o host mexe nisso."
+            op = data["op"]
+            if op == "undo":
+                return palavra_chave.undo(state)
+            if op == "skip":
+                return palavra_chave.skip_turn(state)
+            if op == "master":
+                return palavra_chave.change_master(state, data.get("player_id"), players)
+            return palavra_chave.rematch(state, players)
+
+        return self._palavra_chave_apply(request, run)
+
+    @action(detail=True, methods=["post"])
+    def palavra_chave_tick(self, request, code=None):
+        """Relógio: a TV e os celulares só chamam quando algum prazo venceu."""
+        return self._palavra_chave_apply(request, None)
 
     # ------------------------------------------------------------------
     # O Infiltrado

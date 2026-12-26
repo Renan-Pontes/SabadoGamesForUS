@@ -56,6 +56,9 @@ import {
 import { hasSeenTutorial, markTutorialSeen } from '../lib/narrator'
 import { PlayerRoster } from '../games/ui'
 import { haptic, playerLabel } from '../games/utils'
+import { assignAvatars } from '../natal/avatars'
+import AvatarDialog from '../components/avatar/AvatarDialog'
+import { useAvatarWindow } from '../components/avatar/useAvatarAccount'
 
 export default function HostRoom() {
   const { code } = useParams()
@@ -66,6 +69,7 @@ export default function HostRoom() {
   const [room, setRoom] = useState<Room | null>(null)
   const [games, setGames] = useState<Game[]>([])
   const [players, setPlayers] = useState<Player[]>([])
+  const avatarWindow = useAvatarWindow()
   const [rulesOpen, setRulesOpen] = useState(false)
   const [qrOpen, setQrOpen] = useState(false)
   const [error, setError] = useState('')
@@ -254,6 +258,8 @@ export default function HostRoom() {
   const meta = selectedGame ? getGameMeta(selectedGame.slug) : null
   const origin = window.location.origin
   const tvUrl = `${origin}/tv/${roomCode}`
+  const mySeat = players.find((item) => item.user?.id === user?.id)
+  const myAvatar = mySeat && assignAvatars(players).get(mySeat.id)
   const playUrl = `${origin}/play/${roomCode}`
 
   const startLabel = !selectedGame
@@ -484,6 +490,14 @@ export default function HostRoom() {
                 highlight: player.ready,
               })}
             />
+            {myAvatar && (
+              <>
+                <Button size="small" variant="text" color="inherit" onClick={avatarWindow.show} sx={{ mt: 1, minHeight: 40, textTransform: 'none', color: 'var(--text-secondary)' }}>
+                  {myAvatar.look ? 'Editar meu avatar' : 'Montar meu avatar'}
+                </Button>
+                <AvatarDialog open={avatarWindow.open} onClose={avatarWindow.hide} mascot={myAvatar} />
+              </>
+            )}
           </Panel>
 
           {/* Sustos e música na TV */}
