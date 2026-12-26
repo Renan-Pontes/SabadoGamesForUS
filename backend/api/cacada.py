@@ -229,7 +229,7 @@ def clue_text(clue):
     """Frase da pista, do jeito que o jogador lê no celular."""
     kind = clue["kind"]
     negated = clue.get("negated", False)
-    prefix = "A criatura NÃO está" if negated else "A criatura está"
+    prefix = "O caramelo NÃO está" if negated else "O caramelo está"
 
     if kind == "terrain_pair":
         a = TERRAIN_LABELS[clue["a"]]

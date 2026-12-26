@@ -287,6 +287,9 @@ def redact_state(state):
     O gabarito nunca vai para a sala — os espiões-mestres recebem uma cópia
     no próprio estado de jogador. A mesa só vê a cor do que já foi virado.
     """
+    if not state.get("words") or not state.get("key"):
+        # Sala ainda no lobby: não há quadro para mostrar.
+        return {k: v for k, v in state.items() if k not in ("key", "words")}
     safe = dict(state)
     safe.pop("key", None)
     safe.pop("words", None)

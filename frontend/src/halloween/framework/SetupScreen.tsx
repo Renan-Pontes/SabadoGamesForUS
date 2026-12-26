@@ -107,7 +107,7 @@ export function TvSetupScreen({
 
       <Box>
         <Typography sx={{ fontSize: 'clamp(1.6rem, 2.2vw, 2.2rem)', color: 'var(--text-secondary)', mb: 1.5 }}>
-          Na sala ({online}) · {missing > 0 ? `faltam ${missing} para começar` : 'o host aperta “Começar” no celular'}
+          Na sala ({online}) · {missing > 0 ? `${missing === 1 ? 'falta' : 'faltam'} ${missing} para começar` : 'o host aperta “Começar” no celular'}
         </Typography>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5 }}>
           {players.map((player) => (

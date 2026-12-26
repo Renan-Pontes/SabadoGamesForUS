@@ -88,6 +88,9 @@ def redact_room_state(slug, status, state):
     """
     # Copia obrigatoria: o estado e o proprio dict do modelo.
     state = dict(state or {})
+    if not state:
+        # Sala no lobby: ainda não há partida, logo não há segredo nem quadro.
+        return state
     if is_halloween(slug):
         return state
     if slug == "confinamento-solitario":
